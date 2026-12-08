@@ -1,0 +1,45 @@
+# Gradle and build files
+.gradle/
+**/build/
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Firebase configuration
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+.env.*
+!.env.example
+
+# Generated application files
+*.apk
+*.aab
+
+# Python and AI training
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Temporary files
+*.log
+*.tmp
