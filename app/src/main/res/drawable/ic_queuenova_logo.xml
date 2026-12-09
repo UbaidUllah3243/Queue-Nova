@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.82"
+        android:scaleY="0.82"
+        android:translateX="19.15"
+        android:translateY="23.66">
+
+        <!-- Nova Spark Q Ring -->
+        <path
+            android:pathData="M36,15 A22,22 0,1 1,36 59 A22,22 0,1 1,36 15 Z"
+            android:fillColor="#00000000"
+            android:strokeColor="#6366F1"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- Q Tail -->
+        <path
+            android:pathData="M44,46 L61,62"
+            android:fillColor="#00000000"
+            android:strokeColor="#6366F1"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+
+        <!-- Nova Star -->
+        <path
+            android:pathData="M59,8 L63,20 L75,24 L63,28 L59,40 L55,28 L43,24 L55,20 Z"
+            android:fillColor="#22D3EE" />
+
+    </group>
+
+</vector>
