@@ -4,6 +4,7 @@ plugins {
 
 android {
     namespace 'com.ubaid.queuepilot'
+
     compileSdk {
         version = release(37)
     }
@@ -25,17 +26,39 @@ android {
             }
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
+
+    buildFeatures {
+        viewBinding true
+    }
 }
 
 dependencies {
+
+    // Core Android libraries
     implementation libs.activity.ktx
     implementation libs.appcompat
     implementation libs.constraintlayout
     implementation libs.material
+
+    // Navigation
+    implementation libs.navigation.fragment
+    implementation libs.navigation.ui
+
+    // Fragments
+    implementation libs.fragment
+
+    // RecyclerView
+    implementation libs.recyclerview
+
+    // Native splash screen
+    implementation libs.core.splashscreen
+
+    // Testing
     testImplementation libs.junit
     androidTestImplementation libs.espresso.core
     androidTestImplementation libs.ext.junit
