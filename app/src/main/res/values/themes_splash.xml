@@ -1,0 +1,21 @@
+
+<resources>
+
+    <style name="Theme.QueueNova.Starting"
+        parent="Theme.SplashScreen">
+
+        <item name="windowSplashScreenBackground">
+            #0B1020
+        </item>
+
+        <item name="windowSplashScreenAnimatedIcon">
+            @drawable/ic_queuenova_logo
+        </item>
+
+        <item name="postSplashScreenTheme">
+            @style/Theme.QueuePilotAI
+        </item>
+
+    </style>
+
+</resources>
