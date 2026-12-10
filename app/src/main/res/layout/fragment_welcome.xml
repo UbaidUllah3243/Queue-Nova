@@ -40,29 +40,39 @@
                 android:orientation="vertical"
                 android:gravity="center">
 
-                <!-- Logo and decorative orbital rings -->
+                <!-- Logo container -->
 
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/welcome_logo_size">
 
+                    <!-- Decorative orbital rings -->
+
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+
                         android:src="@drawable/bg_minimal_orbits"
                         android:scaleType="fitCenter"
                         android:importantForAccessibility="no" />
 
+                    <!-- Enlarged official Nova Spark logo -->
+
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+
                         android:src="@drawable/ic_queuenova_logo"
+
                         android:scaleType="fitCenter"
+                        android:scaleX="1.30"
+                        android:scaleY="1.30"
+
                         android:importantForAccessibility="no" />
 
                 </FrameLayout>
 
-                <!-- Official application wordmark -->
+                <!-- QueueNova wordmark -->
 
                 <TextView
                     android:id="@+id/tvWelcomeBrand"
@@ -71,6 +81,7 @@
                     android:layout_height="wrap_content"
 
                     android:gravity="center"
+                    android:includeFontPadding="false"
 
                     android:text="@string/app_name"
 
@@ -89,16 +100,20 @@
 
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_xl"
+
+                android:layout_marginTop="@dimen/spacing_lg"
 
                 android:orientation="vertical"
                 android:gravity="center">
 
                 <TextView
+                    android:id="@+id/tvWelcomeHeadlineFirst"
+
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
 
                     android:gravity="center"
+                    android:includeFontPadding="false"
 
                     android:text="@string/welcome_headline_first"
 
@@ -109,10 +124,15 @@
                     android:textColor="?attr/colorOnSurface" />
 
                 <TextView
+                    android:id="@+id/tvWelcomeHeadlineSecond"
+
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
 
+                    android:layout_marginTop="4dp"
+
                     android:gravity="center"
+                    android:includeFontPadding="false"
 
                     android:text="@string/welcome_headline_second"
 
@@ -122,9 +142,11 @@
 
                     android:textColor="?attr/colorSecondary" />
 
-                <!-- Welcome description -->
+                <!-- Description -->
 
                 <TextView
+                    android:id="@+id/tvWelcomeDescription"
+
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
 
@@ -141,7 +163,7 @@
 
             </LinearLayout>
 
-            <!-- Application feature labels -->
+            <!-- Feature labels -->
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/welcomeFeatures"
@@ -149,7 +171,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
 
-                android:layout_marginTop="@dimen/spacing_lg"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:layout_gravity="center_horizontal"
 
                 app:chipSpacingHorizontal="8dp"
@@ -191,10 +213,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
 
-                android:layout_marginTop="@dimen/spacing_xl"
-                android:orientation="vertical">
+                android:layout_marginTop="@dimen/spacing_lg"
 
-                <!-- Get Started button -->
+                android:orientation="vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnContinue"
@@ -213,8 +234,6 @@
                     app:icon="@drawable/ic_nova_forward"
                     app:iconGravity="textEnd"
                     app:iconTint="?attr/colorOnPrimary" />
-
-                <!-- Sign In button -->
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSignIn"

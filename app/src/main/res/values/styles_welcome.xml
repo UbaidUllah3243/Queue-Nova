@@ -12,6 +12,18 @@
             @style/TextAppearance.QueueNova.Caption
         </item>
 
+        <item name="fontFamily">
+            @font/plus_jakarta_medium
+        </item>
+
+        <item name="android:fontFamily">
+            @font/plus_jakarta_medium
+        </item>
+
+        <item name="android:textSize">
+            @dimen/welcome_feature_text_size
+        </item>
+
         <item name="android:textColor">
             ?attr/colorOnSurfaceVariant
         </item>

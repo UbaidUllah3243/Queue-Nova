@@ -2,6 +2,7 @@
 package com.ubaid.queuepilot.fragments.auth;
 
 import android.animation.ValueAnimator;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
@@ -13,6 +14,7 @@ import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
@@ -25,8 +27,8 @@ public class WelcomeFragment extends Fragment {
 
     private FragmentWelcomeBinding binding;
 
-    private ViewTreeObserver.OnGlobalLayoutListener
-            splashLayoutListener;
+    private ViewTreeObserver.OnPreDrawListener
+            splashPreDrawListener;
 
     public WelcomeFragment() {
         super(R.layout.fragment_welcome);
@@ -41,13 +43,79 @@ public class WelcomeFragment extends Fragment {
 
         binding = FragmentWelcomeBinding.bind(view);
 
+        applyTypography();
+
         applyBrandWordmark();
 
         configureButtons();
 
         if (savedInstanceState == null) {
 
+            // Hide the entire Welcome content immediately.
+            // INVISIBLE preserves the layout measurements.
+
+            binding.welcomeContent.setVisibility(
+                    View.INVISIBLE
+            );
+
             waitForSplashCompletion(view);
+
+        } else {
+
+            binding.welcomeContent.setVisibility(
+                    View.VISIBLE
+            );
+        }
+    }
+
+    private void applyTypography() {
+
+        Typeface boldFont = ResourcesCompat.getFont(
+                requireContext(),
+                R.font.plus_jakarta_bold
+        );
+
+        Typeface regularFont = ResourcesCompat.getFont(
+                requireContext(),
+                R.font.plus_jakarta_regular
+        );
+
+        Typeface semiboldFont = ResourcesCompat.getFont(
+                requireContext(),
+                R.font.plus_jakarta_semibold
+        );
+
+        if (boldFont != null) {
+
+            binding.tvWelcomeBrand.setTypeface(
+                    boldFont
+            );
+
+            binding.tvWelcomeHeadlineFirst.setTypeface(
+                    boldFont
+            );
+
+            binding.tvWelcomeHeadlineSecond.setTypeface(
+                    boldFont
+            );
+        }
+
+        if (regularFont != null) {
+
+            binding.tvWelcomeDescription.setTypeface(
+                    regularFont
+            );
+        }
+
+        if (semiboldFont != null) {
+
+            binding.btnContinue.setTypeface(
+                    semiboldFont
+            );
+
+            binding.btnSignIn.setTypeface(
+                    semiboldFont
+            );
         }
     }
 
@@ -112,25 +180,21 @@ public class WelcomeFragment extends Fragment {
                 registrationRequested
         );
 
-        // Temporary authentication entry.
-        // Separate registration and login screens
-        // will be connected during Phase 4.
-
         navController.navigate(
                 R.id.action_welcome_to_login,
                 arguments
         );
     }
 
-    private void waitForSplashCompletion(View view) {
+    private void waitForSplashCompletion(View rootView) {
 
-        view.post(() -> {
+        splashPreDrawListener = () -> {
 
-            if (binding == null
-                    || binding.getRoot() != view
-                    || !isAdded()) {
+            if (binding == null || !isAdded()) {
 
-                return;
+                removeSplashListener();
+
+                return true;
             }
 
             View splashOverlay =
@@ -138,115 +202,138 @@ public class WelcomeFragment extends Fragment {
                             R.id.splashContainer
                     );
 
-            if (splashOverlay == null) {
+            // Keep the Welcome content hidden
+            // while the custom splash overlay exists.
 
-                startEntranceAnimations();
+            if (splashOverlay != null) {
 
-                return;
+                return true;
             }
 
-            splashLayoutListener = () -> {
+            // Splash overlay has been removed.
 
-                if (binding == null || !isAdded()) {
-                    return;
-                }
+            removeSplashListener();
 
-                View currentSplash =
-                        requireActivity().findViewById(
-                                R.id.splashContainer
-                        );
+            revealWelcomeScreen();
 
-                if (currentSplash == null) {
+            return true;
+        };
 
-                    removeSplashLayoutListener();
-
-                    startEntranceAnimations();
-                }
-            };
-
-            view.getViewTreeObserver()
-                    .addOnGlobalLayoutListener(
-                            splashLayoutListener
-                    );
-        });
+        rootView.getViewTreeObserver()
+                .addOnPreDrawListener(
+                        splashPreDrawListener
+                );
     }
 
-    private void removeSplashLayoutListener() {
+    private void removeSplashListener() {
 
         if (binding != null
-                && splashLayoutListener != null) {
+                && splashPreDrawListener != null) {
 
             ViewTreeObserver observer =
                     binding.getRoot().getViewTreeObserver();
 
             if (observer.isAlive()) {
 
-                observer.removeOnGlobalLayoutListener(
-                        splashLayoutListener
+                observer.removeOnPreDrawListener(
+                        splashPreDrawListener
                 );
             }
         }
 
-        splashLayoutListener = null;
+        splashPreDrawListener = null;
     }
 
-    private void startEntranceAnimations() {
+    private void revealWelcomeScreen() {
 
         if (binding == null) {
+
             return;
         }
+
+        // Respect Android's animation settings.
 
         if (Build.VERSION.SDK_INT
                 >= Build.VERSION_CODES.O
                 && !ValueAnimator.areAnimatorsEnabled()) {
 
+            binding.welcomeContent.setVisibility(
+                    View.VISIBLE
+            );
+
             return;
         }
+
+        // Prepare all animation states BEFORE
+        // making the Welcome content visible.
+
+        prepareEntrance(
+                binding.welcomeBrand,
+                12f
+        );
+
+        prepareEntrance(
+                binding.welcomeHeadline,
+                16f
+        );
+
+        prepareEntrance(
+                binding.welcomeFeatures,
+                10f
+        );
+
+        prepareEntrance(
+                binding.welcomeActions,
+                12f
+        );
+
+        binding.welcomeContent.setVisibility(
+                View.VISIBLE
+        );
 
         animateEntrance(
                 binding.welcomeBrand,
                 0L,
-                400L,
-                12f
+                300L
         );
 
         animateEntrance(
                 binding.welcomeHeadline,
-                100L,
-                400L,
-                18f
+                70L,
+                350L
         );
 
         animateEntrance(
                 binding.welcomeFeatures,
-                180L,
-                350L,
-                12f
+                140L,
+                300L
         );
 
         animateEntrance(
                 binding.welcomeActions,
-                260L,
-                350L,
-                16f
+                200L,
+                350L
         );
     }
 
-    private void animateEntrance(
+    private void prepareEntrance(
             View view,
-            long delay,
-            long duration,
             float distanceDp) {
 
-        float density =
-                view.getResources()
-                        .getDisplayMetrics().density;
+        float density = view.getResources()
+                .getDisplayMetrics().density;
 
         view.setAlpha(0f);
 
         view.setTranslationY(
                 distanceDp * density
         );
+    }
+
+    private void animateEntrance(
+            View view,
+            long delay,
+            long duration) {
 
         view.animate()
                 .alpha(1f)
@@ -262,7 +349,7 @@ public class WelcomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
 
-        removeSplashLayoutListener();
+        removeSplashListener();
 
         if (binding != null) {
 

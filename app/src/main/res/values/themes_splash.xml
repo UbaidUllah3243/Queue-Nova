@@ -9,7 +9,7 @@
         </item>
 
         <item name="windowSplashScreenAnimatedIcon">
-            @drawable/ic_queuenova_logo
+            @drawable/ic_nova_splash_placeholder
         </item>
 
         <item name="postSplashScreenTheme">
