@@ -1,0 +1,20 @@
+
+<resources>
+
+    <!-- Welcome headline -->
+    <string name="welcome_headline_first">Waiting,</string>
+    <string name="welcome_headline_second">reinvented.</string>
+
+    <!-- Welcome description -->
+    <string name="welcome_description">Less waiting. More time for what matters.</string>
+
+    <!-- Feature labels -->
+    <string name="welcome_feature_queues">Queues</string>
+    <string name="welcome_feature_appointments">Appointments</string>
+    <string name="welcome_feature_ai">Nova AI</string>
+
+    <!-- Account entry buttons -->
+    <string name="welcome_get_started">Get Started</string>
+    <string name="welcome_sign_in">Sign In</string>
+
+</resources>

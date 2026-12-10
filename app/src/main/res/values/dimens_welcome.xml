@@ -1,0 +1,18 @@
+
+<resources>
+
+    <dimen name="welcome_content_max_width">480dp</dimen>
+
+    <dimen name="welcome_logo_size">220dp</dimen>
+
+    <dimen name="welcome_brand_size">30sp</dimen>
+
+    <dimen name="welcome_headline_size">36sp</dimen>
+
+    <dimen name="welcome_button_height">56dp</dimen>
+
+    <dimen name="welcome_feature_height">32dp</dimen>
+
+    <dimen name="welcome_feature_radius">16dp</dimen>
+
+</resources>

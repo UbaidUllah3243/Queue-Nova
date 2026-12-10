@@ -1,0 +1,22 @@
+
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="220dp"
+    android:viewportWidth="220"
+    android:viewportHeight="220">
+
+    <!-- Outer decorative ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#306366F1"
+        android:strokeWidth="1"
+        android:pathData="M110,12 A98,98 0,1 1,110 208 A98,98 0,1 1,110 12 Z" />
+
+    <!-- Inner decorative ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#266366F1"
+        android:strokeWidth="1"
+        android:pathData="M110,32 A78,78 0,1 1,110 188 A78,78 0,1 1,110 32 Z" />
+
+</vector>

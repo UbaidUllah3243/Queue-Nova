@@ -1,0 +1,31 @@
+
+<com.google.android.material.textfield.TextInputLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+
+    android:id="@+id/searchInputLayout"
+    style="@style/Widget.QueueNova.Input"
+
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+
+    android:hint="@string/search_services"
+
+    app:startIconDrawable="@drawable/ic_nova_search"
+    app:startIconTint="?attr/colorOnSurfaceVariant"
+    app:endIconMode="clear_text">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/etSearch"
+
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/input_min_height"
+
+        android:inputType="text"
+        android:imeOptions="actionSearch"
+        android:maxLines="1"
+
+        android:textAppearance="@style/TextAppearance.QueueNova.BodyLarge" />
+
+</com.google.android.material.textfield.TextInputLayout>

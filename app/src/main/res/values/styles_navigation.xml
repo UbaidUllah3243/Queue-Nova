@@ -1,0 +1,50 @@
+
+<resources>
+
+    <!-- Bottom navigation -->
+
+    <style name="Widget.QueueNova.BottomNavigation"
+        parent="Widget.Material3.BottomNavigationView">
+
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+
+        <item name="itemIconTint">@color/nova_navigation_tint</item>
+
+        <item name="itemTextColor">@color/nova_navigation_tint</item>
+
+        <item name="itemIconSize">@dimen/icon_medium</item>
+
+        <item name="labelVisibilityMode">labeled</item>
+
+        <item name="itemHorizontalTranslationEnabled">false</item>
+
+        <item name="itemTextAppearanceActive">
+            @style/TextAppearance.QueueNova.Caption
+        </item>
+
+        <item name="itemTextAppearanceInactive">
+            @style/TextAppearance.QueueNova.Caption
+        </item>
+
+    </style>
+
+    <!-- Top application bar -->
+
+    <style name="Widget.QueueNova.Toolbar"
+        parent="Widget.Material3.Toolbar">
+
+        <item name="android:background">?attr/colorSurface</item>
+
+        <item name="titleTextColor">?attr/colorOnSurface</item>
+
+        <item name="subtitleTextColor">?attr/colorOnSurfaceVariant</item>
+
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+
+        <item name="titleTextAppearance">
+            @style/TextAppearance.QueueNova.HeadingSmall
+        </item>
+
+    </style>
+
+</resources>

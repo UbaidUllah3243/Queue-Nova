@@ -1,4 +1,13 @@
 <resources>
     <string name="app_name">QueueNova</string>
     <string name="splash_tagline">The Future of Waiting.</string>
+    <!-- Navigation labels -->
+    <string name="nav_home">Home</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_ai">Nova AI</string>
+    <string name="nav_back">Go back</string>
+
+    <!-- Search -->
+    <string name="search_services">Search services...</string>
 </resources>

@@ -1,0 +1,44 @@
+
+<resources>
+
+    <style name="Widget.QueueNova.WelcomeFeature"
+        parent="Widget.Material3.Chip.Assist">
+
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:checkable">false</item>
+
+        <item name="android:textAppearance">
+            @style/TextAppearance.QueueNova.Caption
+        </item>
+
+        <item name="android:textColor">
+            ?attr/colorOnSurfaceVariant
+        </item>
+
+        <item name="chipBackgroundColor">
+            ?attr/colorSurfaceContainer
+        </item>
+
+        <item name="chipStrokeColor">
+            ?attr/colorOutlineVariant
+        </item>
+
+        <item name="chipStrokeWidth">1dp</item>
+
+        <item name="chipMinHeight">
+            @dimen/welcome_feature_height
+        </item>
+
+        <item name="chipCornerRadius">
+            @dimen/welcome_feature_radius
+        </item>
+
+        <item name="chipStartPadding">8dp</item>
+        <item name="chipEndPadding">8dp</item>
+
+        <item name="ensureMinTouchTargetSize">false</item>
+
+    </style>
+
+</resources>
