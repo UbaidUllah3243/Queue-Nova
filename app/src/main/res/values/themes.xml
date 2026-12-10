@@ -1,13 +1,72 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Base application theme. -->
     <style name="Base.Theme.QueuePilotAI"
         parent="Theme.Material3.DayNight.NoActionBar">
 
-        <!-- QueueNova official typography -->
+        <!-- Official typography -->
         <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
+
+        <!-- Primary colors -->
+        <item name="colorPrimary">@color/nova_primary</item>
+        <item name="colorOnPrimary">@color/nova_on_primary</item>
+        <item name="colorPrimaryContainer">@color/nova_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/nova_on_primary_container</item>
+
+        <!-- Secondary colors -->
+        <item name="colorSecondary">@color/nova_secondary</item>
+        <item name="colorOnSecondary">@color/nova_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/nova_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/nova_on_secondary_container</item>
+
+        <!-- Tertiary colors -->
+        <item name="colorTertiary">@color/nova_tertiary</item>
+        <item name="colorOnTertiary">@color/nova_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/nova_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/nova_on_tertiary_container</item>
+
+        <!-- Background -->
+        <item name="android:colorBackground">@color/nova_background</item>
+        <item name="android:windowBackground">@color/nova_background</item>
+        <item name="colorOnBackground">@color/nova_on_surface</item>
+
+        <!-- Surface colors -->
+        <item name="colorSurface">@color/nova_surface</item>
+        <item name="colorOnSurface">@color/nova_on_surface</item>
+        <item name="colorSurfaceVariant">@color/nova_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/nova_on_surface_variant</item>
+
+        <!-- Material 3 surface containers -->
+        <item name="colorSurfaceContainerLowest">@color/nova_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/nova_surface_low</item>
+        <item name="colorSurfaceContainer">@color/nova_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/nova_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/nova_surface_highest</item>
+
+        <!-- Borders -->
+        <item name="colorOutline">@color/nova_outline</item>
+        <item name="colorOutlineVariant">@color/nova_outline_variant</item>
+
+        <!-- Error colors -->
+        <item name="colorError">@color/nova_error</item>
+        <item name="colorOnError">@color/nova_on_error</item>
+        <item name="colorErrorContainer">@color/nova_error_container</item>
+        <item name="colorOnErrorContainer">@color/nova_on_error_container</item>
+
+        <!-- Inverse surfaces -->
+        <item name="colorSurfaceInverse">@color/nova_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/nova_inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/nova_inverse_primary</item>
+
+        <!-- Default text colors -->
+        <item name="android:textColorPrimary">@color/nova_on_surface</item>
+        <item name="android:textColorSecondary">@color/nova_on_surface_variant</item>
+
+        <!-- Reusable UI components -->
+        <item name="materialButtonStyle">@style/Widget.QueueNova.Button.Primary</item>
+        <item name="textInputStyle">@style/Widget.QueueNova.Input</item>
+        <item name="materialCardViewStyle">@style/Widget.QueueNova.Card</item>
 
     </style>
 
