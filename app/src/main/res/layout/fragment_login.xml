@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="24dp">
+    android:padding="@dimen/screen_padding">
 
     <TextView
         android:layout_width="wrap_content"
@@ -14,10 +14,10 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBack"
+        style="@style/Widget.QueueNova.Button.Secondary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:text="Go Back"
-        android:textAppearance="@style/TextAppearance.QueueNova.Button" />
+        android:layout_marginTop="@dimen/spacing_xl"
+        android:text="Go Back" />
 
 </LinearLayout>

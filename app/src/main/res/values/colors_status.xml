@@ -1,0 +1,28 @@
+
+<resources>
+
+    <!-- Waiting -->
+    <color name="status_waiting_bg">#FEF3C7</color>
+    <color name="status_waiting_text">#92400E</color>
+
+    <!-- Called / Your turn -->
+    <color name="status_called_bg">#CFFAFE</color>
+    <color name="status_called_text">#155E75</color>
+
+    <!-- Completed -->
+    <color name="status_completed_bg">#DCFCE7</color>
+    <color name="status_completed_text">#166534</color>
+
+    <!-- Cancelled -->
+    <color name="status_cancelled_bg">#FEE2E2</color>
+    <color name="status_cancelled_text">#991B1B</color>
+
+    <!-- Pending -->
+    <color name="status_pending_bg">#E0E7FF</color>
+    <color name="status_pending_text">#3730A3</color>
+
+    <!-- No show -->
+    <color name="status_no_show_bg">#E2E8F0</color>
+    <color name="status_no_show_text">#334155</color>
+
+</resources>
