@@ -266,6 +266,7 @@ public class MainActivity extends AppCompatActivity {
         splashOverlay.animate()
                 .alpha(0f)
                 .setDuration(180)
+                .setStartDelay(900L)
                 .withEndAction(() -> {
 
                     if (splashOverlay != null) {
