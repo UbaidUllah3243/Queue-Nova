@@ -6,6 +6,8 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreSettings;
+import com.google.firebase.firestore.MemoryCacheSettings;
 
 public final class FirebaseManager {
     private static FirebaseManager instance;
@@ -17,6 +19,11 @@ public final class FirebaseManager {
         firebaseApp = FirebaseApp.getInstance();
         firebaseAuth = FirebaseAuth.getInstance(firebaseApp);
         firestore = FirebaseFirestore.getInstance(firebaseApp);
+        // Configure before any database operations are started.
+        firestore.setFirestoreSettings(new FirebaseFirestoreSettings.Builder(
+                firestore.getFirestoreSettings())
+                .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
+                .build());
     }
     @NonNull public static synchronized FirebaseManager getInstance() {
         if (instance == null) instance = new FirebaseManager();

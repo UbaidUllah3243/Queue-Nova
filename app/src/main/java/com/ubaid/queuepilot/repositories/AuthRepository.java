@@ -41,5 +41,9 @@ public final class AuthRepository extends BaseRepository {
                 ignored -> sessionResult(user.getUid(), user.isEmailVerified()));
     }
     public FirebaseUser getCurrentUser() { return manager.getCurrentUser(); }
-    public void signOut() { manager.getAuth().signOut(); }
+    public void signOut() {
+        manager.getAuth().signOut();
+        new com.ubaid.queuepilot.offline.CatalogCache(
+                manager.getFirebaseApp().getApplicationContext()).clear();
+    }
 }
