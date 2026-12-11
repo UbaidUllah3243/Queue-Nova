@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function active() {
+      return signedIn() && exists(profilePath()) && get(profilePath()).data.accountStatus == 'ACTIVE';
+    }
+    function membershipPath(org) {
+      return /databases/$(database)/documents/organizations/$(org)/memberships/$(request.auth.uid);
+    }
+    function admin(org) {
+      return active() && exists(membershipPath(org))
+        && get(membershipPath(org)).data.isActive == true
+        && get(membershipPath(org)).data.role == 'ADMIN';
+    }
+    function manages(org, serviceId) {
+      return active() && exists(membershipPath(org))
+        && get(membershipPath(org)).data.isActive == true
+        && (get(membershipPath(org)).data.role == 'ADMIN'
+          || (get(membershipPath(org)).data.role == 'STAFF'
+            && serviceId in get(membershipPath(org)).data.assignedServiceIds));
+    }
+    function limited() { return request.query.limit != null && request.query.limit <= 50; }
+    function textBetween(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+    function phone(v) {
+      return v is string && v.size() <= 32
+        && (v == '' || v.matches('[+]?[0-9][0-9 -]{5,29}[0-9]'));
+    }
+    function profileFields(d) {
+      return textBetween(d.fullName, 2, 100) && phone(d.phoneNumber);
+    }
+    function vehicleFields(d) {
+      return textBetween(d.manufacturer, 1, 80) && textBetween(d.model, 1, 80)
+        && d.manufacturingYear is int && d.manufacturingYear >= 1900
+        && d.manufacturingYear <= request.time.year() + 1
+        && textBetween(d.registrationNumber, 2, 20)
+        && d.registrationNumber.matches('[A-Za-z0-9 -]+')
+        && d.registrationNumber.matches('.*[A-Za-z0-9].*')
+        && d.vehicleType in ['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER']
+        && d.fuelType in ['PETROL','DIESEL','HYBRID','ELECTRIC','CNG','OTHER']
+        && textBetween(d.color, 0, 50);
+    }
+    function ownRecord() { return active() && resource.data.userId == request.auth.uid; }
+    function serviceOperator() { return manages(resource.data.organizationId, resource.data.serviceId); }
+
+    match /users/{uid} {
+      // Own missing profile must be readable for the initialization transaction.
+      allow get: if own(uid);
+      allow create: if own(uid)
+        && request.resource.data.keys().hasAll(['uid','fullName','email','phoneNumber','role','profileImageUrl','accountStatus','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid','fullName','email','phoneNumber','role','profileImageUrl','accountStatus','createdAt','updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'CUSTOMER'
+        && request.resource.data.accountStatus == 'ACTIVE'
+        && request.resource.data.profileImageUrl == ''
+        && profileFields(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if own(uid) && active()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName','phoneNumber','updatedAt'])
+        && profileFields(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+    }
+    match /organizations/{org} {
+      allow get: if active() && ((resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE') || admin(org));
+      allow list: if active() && limited() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
+      match /memberships/{uid} {
+        allow get: if active() && (own(uid) || admin(org));
+        // Privileged provisioning is console/trusted-admin only at this stage.
+      }
+    }
+    match /services/{id} {
+      allow get: if active() && (resource.data.isActive == true || serviceOperator());
+      allow list: if active() && limited() && (resource.data.isActive == true || admin(resource.data.organizationId));
+    }
+    match /vehicles/{id} {
+      // A create transaction reads the proposed document first; a missing record contains no private data.
+      allow get: if active() && (!exists(/databases/$(database)/documents/vehicles/$(id)) || ownRecord());
+      allow list: if limited() && ownRecord();
+      allow create: if active() && get(profilePath()).data.role == 'CUSTOMER'
+        && request.resource.data.keys().hasAll(['vehicleId','userId','manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','isActive','createdAt','updatedAt'])
+        && request.resource.data.keys().hasOnly(['vehicleId','userId','manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','isActive','createdAt','updatedAt'])
+        && request.resource.data.vehicleId == id && request.resource.data.userId == request.auth.uid
+        && request.resource.data.isActive == true && vehicleFields(request.resource.data)
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if ownRecord() && resource.data.isActive == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','updatedAt'])
+        && vehicleFields(request.resource.data) && request.resource.data.updatedAt == request.time;
+    }
+    match /queues/{id} {
+      // Queue summaries must never contain private customer or vehicle details.
+      allow get: if active();
+      allow list: if active() && limited();
+      match /active_tokens/{uid} { allow get: if active() && own(uid); }
+    }
+    match /tokens/{id} {
+      allow get: if ownRecord() || serviceOperator();
+      allow list: if limited() && (ownRecord() || serviceOperator());
+    }
+    match /appointments/{id} {
+      allow get: if ownRecord() || serviceOperator();
+      allow list: if limited() && (ownRecord() || serviceOperator());
+    }
+    match /appointment_slots/{id} {
+      // Only AVAILABLE slot documents (with no private data) are customer-visible.
+      allow get: if active() && (resource.data.status == 'AVAILABLE' || serviceOperator());
+      allow list: if active() && limited() && (resource.data.status == 'AVAILABLE' || serviceOperator());
+    }
+    match /counters/{id} {
+      // Includes staff and current token IDs; not a public customer projection.
+      allow get: if serviceOperator();
+      allow list: if limited() && serviceOperator();
+    }
+    match /service_records/{id} {
+      allow get: if ownRecord() || serviceOperator();
+      allow list: if limited() && (ownRecord() || serviceOperator());
+    }
+    match /notifications/{id} {
+      allow get: if ownRecord();
+      allow list: if limited() && ownRecord();
+      allow update: if ownRecord()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead == true;
+    }
+    match /feedback/{id} {
+      allow get: if ownRecord() || serviceOperator();
+      allow list: if limited() && (ownRecord() || serviceOperator());
+    }
+    match /audit_logs/{id} {
+      allow get: if admin(resource.data.organizationId);
+      allow list: if limited() && admin(resource.data.organizationId);
+    }
+    // All unmatched operations, including unfinished queue and booking mutations, are denied.
+    match /{document=**} { allow read, write: if false; }
+  }
+}
