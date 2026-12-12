@@ -30,6 +30,7 @@ public final class LoginFragment extends Fragment {
     private FragmentLoginBinding binding;
     private AuthViewModel model;
     private Mode rendered;
+    private boolean firstResume = true;
 
     public LoginFragment() { super(R.layout.fragment_login); }
 
@@ -55,6 +56,9 @@ public final class LoginFragment extends Fragment {
         });
         binding.etEmail.addTextChangedListener(clearError(binding.emailLayout));
         binding.etConfirm.addTextChangedListener(clearError(binding.confirmationLayout));
+        binding.etFullName.addTextChangedListener(clearError(binding.nameLayout));
+        binding.etPhone.addTextChangedListener(clearError(binding.phoneLayout));
+        binding.etOrganization.addTextChangedListener(clearError(binding.organizationLayout));
         binding.etEmail.setOnEditorActionListener((v, action, event) -> {
             if (action == EditorInfo.IME_ACTION_DONE) { primary(); return true; }
             return false;
@@ -93,7 +97,15 @@ public final class LoginFragment extends Fragment {
         if (binding == null || model.current() == null || model.current().busy) return;
         Mode mode = model.current().mode;
         if (mode == Mode.VERIFY) { model.refreshVerification(); return; }
-        if (mode == Mode.VERIFIED) { returnToWelcome(); return; }
+        switch (mode) {
+            case SESSION: case CUSTOMER: case STAFF: case ADMIN: case BLOCKED:
+                model.recheckSession(); return;
+            case PROFILE: case EDIT_PROFILE:
+                hideKeyboard(); model.saveProfile(value(binding.etFullName), value(binding.etPhone)); return;
+            case ORGANIZATION:
+                hideKeyboard(); model.selectOrganization(value(binding.etOrganization)); return;
+            default: break;
+        }
         String email = value(binding.etEmail).trim();
         String password = value(binding.etPassword);
         String confirmation = value(binding.etConfirm);
@@ -129,6 +141,9 @@ public final class LoginFragment extends Fragment {
             case REGISTER:
             case RESET: switchMode(Mode.LOGIN); break;
             case VERIFY: model.resendVerification(); break;
+            case CUSTOMER: model.editProfile(); break;
+            case EDIT_PROFILE: model.recheckSession(); break;
+            case STAFF: case ADMIN: model.changeOrganization(); break;
             default: break;
         }
     }
@@ -140,6 +155,8 @@ public final class LoginFragment extends Fragment {
         }
         Mode mode = model.current().mode;
         if (mode == Mode.RESET || mode == Mode.REGISTER) switchMode(Mode.LOGIN);
+        else if (mode == Mode.EDIT_PROFILE) model.recheckSession();
+        else if (model.hasSession()) requireActivity().finish();
         else returnToWelcome();
     }
     private void returnToWelcome() {
@@ -151,6 +168,7 @@ public final class LoginFragment extends Fragment {
         InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (keyboard != null) keyboard.hideSoftInputFromWindow(binding.getRoot().getWindowToken(), 0);
         binding.etEmail.clearFocus(); binding.etPassword.clearFocus(); binding.etConfirm.clearFocus();
+        binding.etFullName.clearFocus(); binding.etPhone.clearFocus(); binding.etOrganization.clearFocus();
     }
     private void updateStrength() {
         int score = AuthFormPolicy.passwordScore(value(binding.etPassword));
@@ -165,10 +183,16 @@ public final class LoginFragment extends Fragment {
         boolean form = mode == Mode.LOGIN || mode == Mode.REGISTER || mode == Mode.RESET;
         boolean register = mode == Mode.REGISTER;
         boolean verify = mode == Mode.VERIFY;
-        boolean verified = mode == Mode.VERIFIED;
+        boolean profileForm = mode == Mode.PROFILE || mode == Mode.EDIT_PROFILE;
+        boolean organizationForm = mode == Mode.ORGANIZATION;
+        boolean signedInScreen = !form;
         if (changed) {
             rendered = mode;
             binding.etEmail.setText(form ? state.email : "");
+            binding.etFullName.setText(mode == Mode.EDIT_PROFILE ? model.profileName() : "");
+            binding.etPhone.setText(mode == Mode.EDIT_PROFILE ? model.profilePhone() : "");
+            binding.etOrganization.setText(organizationForm ? model.selectedOrganization() : "");
+            binding.nameLayout.setError(null); binding.phoneLayout.setError(null); binding.organizationLayout.setError(null);
             binding.etPassword.setText(""); binding.etConfirm.setText("");
             binding.emailLayout.setError(null); binding.passwordLayout.setError(null); binding.confirmationLayout.setError(null);
             binding.etEmail.setImeOptions(mode == Mode.RESET ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_NEXT);
@@ -179,7 +203,14 @@ public final class LoginFragment extends Fragment {
                 case REGISTER: labels(R.string.auth_register_title, R.string.auth_register_subtitle, R.string.auth_create, R.string.auth_existing); break;
                 case RESET: labels(R.string.auth_reset_title, R.string.auth_reset_subtitle, R.string.auth_send_reset, R.string.auth_return_login); break;
                 case VERIFY: labels(R.string.auth_verify_title, R.string.auth_verify_subtitle, R.string.auth_check, R.string.auth_resend); break;
-                case VERIFIED: labels(R.string.auth_verified_title, R.string.auth_verified_subtitle, R.string.auth_welcome, R.string.auth_sign_out); break;
+                case SESSION: labels(R.string.onboard_session_title, R.string.onboard_session_subtitle, R.string.onboard_retry, R.string.auth_sign_out); break;
+                case PROFILE: labels(R.string.onboard_profile_title, R.string.onboard_profile_subtitle, R.string.onboard_save, R.string.auth_sign_out); break;
+                case EDIT_PROFILE: labels(R.string.onboard_edit_title, R.string.onboard_edit_subtitle, R.string.onboard_save, R.string.onboard_cancel); break;
+                case ORGANIZATION: labels(R.string.onboard_org_title, R.string.onboard_org_subtitle, R.string.onboard_continue, R.string.auth_sign_out); break;
+                case CUSTOMER: labels(R.string.onboard_customer_title, R.string.onboard_ready_subtitle, R.string.onboard_refresh, R.string.onboard_edit_title); break;
+                case STAFF: labels(R.string.onboard_staff_title, R.string.onboard_ready_subtitle, R.string.onboard_refresh, R.string.onboard_change_org); break;
+                case ADMIN: labels(R.string.onboard_admin_title, R.string.onboard_ready_subtitle, R.string.onboard_refresh, R.string.onboard_change_org); break;
+                case BLOCKED: labels(R.string.onboard_blocked_title, R.string.onboard_blocked_subtitle, R.string.onboard_retry, R.string.auth_sign_out); break;
             }
             if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
                 binding.authContent.animate().cancel();
@@ -189,13 +220,15 @@ public final class LoginFragment extends Fragment {
             binding.getRoot().smoothScrollTo(0, 0);
         }
         visible(binding.authForm, form);
+        visible(binding.profileForm, profileForm);
+        visible(binding.organizationLayout, organizationForm);
         visible(binding.passwordLayout, mode == Mode.LOGIN || register);
         visible(binding.passwordChecklist, register);
         visible(binding.confirmationLayout, register);
         visible(binding.btnForgot, mode == Mode.LOGIN);
-        visible(binding.btnSecondary, !verified);
-        visible(binding.btnSignOut, verify || verified);
-        visible(binding.tvAccountEmail, verify || verified);
+        visible(binding.btnSecondary, form || verify || mode == Mode.EDIT_PROFILE || mode == Mode.CUSTOMER || mode == Mode.STAFF || mode == Mode.ADMIN);
+        visible(binding.btnSignOut, signedInScreen);
+        visible(binding.tvAccountEmail, signedInScreen);
         binding.tvAccountEmail.setText(state.email);
         visible(binding.loadingRow, state.busy);
         visible(binding.tvMessage, state.message != null && !state.message.isEmpty());
@@ -205,6 +238,9 @@ public final class LoginFragment extends Fragment {
         binding.emailLayout.setEnabled(!state.busy);
         binding.passwordLayout.setEnabled(!state.busy);
         binding.confirmationLayout.setEnabled(!state.busy);
+        binding.nameLayout.setEnabled(!state.busy);
+        binding.phoneLayout.setEnabled(!state.busy);
+        binding.organizationLayout.setEnabled(!state.busy);
         binding.btnPrimary.setEnabled(!state.busy);
         binding.btnSecondary.setEnabled(!state.busy);
         binding.btnForgot.setEnabled(!state.busy);
@@ -215,6 +251,11 @@ public final class LoginFragment extends Fragment {
     private void labels(int title, int subtitle, int primary, int secondary) {
         binding.tvAuthTitle.setText(title); binding.tvAuthSubtitle.setText(subtitle);
         binding.btnPrimary.setText(primary); binding.btnSecondary.setText(secondary);
+    }
+    @Override public void onResume() {
+        super.onResume();
+        if (firstResume) firstResume = false;
+        else if (model != null) model.onForeground();
     }
     @Override public void onDestroyView() {
         if (binding != null) binding.authContent.animate().cancel();

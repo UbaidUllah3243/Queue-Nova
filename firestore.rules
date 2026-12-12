@@ -2,10 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function own(uid) { return signedIn() && request.auth.uid == uid; }
     function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function active() {
-      return signedIn() && exists(profilePath()) && get(profilePath()).data.accountStatus == 'ACTIVE';
+      return verified() && exists(profilePath()) && get(profilePath()).data.accountStatus == 'ACTIVE';
     }
     function membershipPath(org) {
       return /databases/$(database)/documents/organizations/$(org)/memberships/$(request.auth.uid);
@@ -47,8 +48,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       // Own missing profile must be readable for the initialization transaction.
-      allow get: if own(uid);
-      allow create: if own(uid)
+      allow get: if verified() && own(uid);
+      allow create: if verified() && own(uid)
         && request.resource.data.keys().hasAll(['uid','fullName','email','phoneNumber','role','profileImageUrl','accountStatus','createdAt','updatedAt'])
         && request.resource.data.keys().hasOnly(['uid','fullName','email','phoneNumber','role','profileImageUrl','accountStatus','createdAt','updatedAt'])
         && request.resource.data.uid == uid

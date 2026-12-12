@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboard_session_title">Checking your account.</string>
+    <string name="onboard_session_subtitle">Connect securely to confirm your profile and access.</string>
+    <string name="onboard_profile_title">Make it yours.</string>
+    <string name="onboard_profile_subtitle">Complete your customer profile to get started with QueueNova.</string>
+    <string name="onboard_edit_title">Edit profile</string>
+    <string name="onboard_edit_subtitle">Keep your name and contact number up to date.</string>
+    <string name="onboard_org_title">Connect your workspace.</string>
+    <string name="onboard_org_subtitle">Use the service center ID provided by your administrator. Access is checked securely.</string>
+    <string name="onboard_customer_title">Your customer account</string>
+    <string name="onboard_staff_title">Staff workspace</string>
+    <string name="onboard_admin_title">Admin workspace</string>
+    <string name="onboard_ready_subtitle">Your verified account is ready. Manage your session here.</string>
+    <string name="onboard_blocked_title">Access unavailable.</string>
+    <string name="onboard_blocked_subtitle">Contact your administrator if you believe this is an error.</string>
+    <string name="onboard_name">Full name</string>
+    <string name="onboard_phone">Phone number (optional)</string>
+    <string name="onboard_org_id">Service center ID</string>
+    <string name="onboard_save">Save profile</string>
+    <string name="onboard_continue">Check access</string>
+    <string name="onboard_retry">Try again</string>
+    <string name="onboard_refresh">Refresh account</string>
+    <string name="onboard_cancel">Cancel</string>
+    <string name="onboard_change_org">Change service center</string>
+</resources>

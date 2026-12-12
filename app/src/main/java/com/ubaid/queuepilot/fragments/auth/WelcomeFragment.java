@@ -366,4 +366,9 @@ public class WelcomeFragment extends Fragment {
 
         super.onDestroyView();
     }
+    @Override
+    public void onResume() {
+        super.onResume();
+        SessionResume.openIfSignedIn(this);
+    }
 }

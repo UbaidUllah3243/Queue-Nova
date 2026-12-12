@@ -29,7 +29,7 @@ const op = (db, path) => getDoc(doc(db,path));
 const put = (db,path,data) => setDoc(doc(db,path),data);
 const edit = (db,path,data) => updateDoc(doc(db,path),data);
 const list = (db,path,...clauses) => getDocs(query(collection(db,path),...clauses));
-const client = uid => env.authenticatedContext(uid,{email:`${uid}@example.test`}).firestore();
+const client = uid => env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:true}).firestore();
 let passed=0, failed=0;
 async function check(name, allowed, action) {
   try {
@@ -163,6 +163,13 @@ try {
   await check('Slot reservation still locked',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
   await check('Service record creation still locked',false,()=>put(s,'service_records/forged',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
   await check('Membership provisioning still locked for app admins',false,()=>put(admin,'organizations/orgA/memberships/bob',membership('bob','STAFF')));
+  const unverified = uid => env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:false}).firestore();
+  await check('Unverified account cannot read own profile',false,()=>op(unverified('alice'),'users/alice'));
+  await check('Unverified account cannot create profile',false,()=>put(unverified('unverifiedNew'),'users/unverifiedNew',newProfile('unverifiedNew')));
+  await check('Unverified existing customer cannot read vehicle',false,()=>op(unverified('alice'),'vehicles/carA'));
+  await check('Unverified customer cannot edit profile',false,()=>edit(unverified('alice'),'users/alice',{fullName:'Denied Edit',updatedAt:serverTimestamp()}));
+  await check('Unverified staff cannot access assigned token',false,()=>op(unverified('staff'),'tokens/tokenA'));
+  await check('Unverified admin cannot access audit log',false,()=>op(unverified('admin'),'audit_logs/logA'));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

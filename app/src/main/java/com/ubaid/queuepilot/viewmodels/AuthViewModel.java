@@ -1,9 +1,19 @@
 package com.ubaid.queuepilot.viewmodels;
 
 import android.os.SystemClock;
+import android.app.Application;
+import android.content.SharedPreferences;
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import com.ubaid.queuepilot.models.UserModel;
+import com.ubaid.queuepilot.models.MembershipModel;
+import com.ubaid.queuepilot.models.OrganizationModel;
+import com.ubaid.queuepilot.repositories.UserRepository;
+import com.ubaid.queuepilot.repositories.MembershipRepository;
+import com.ubaid.queuepilot.repositories.OrganizationRepository;
+import com.ubaid.queuepilot.utils.AccountAccessPolicy;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseUser;
 import com.ubaid.queuepilot.repositories.AuthRepository;
@@ -14,8 +24,8 @@ import com.ubaid.queuepilot.utils.InputValidator;
 import java.util.function.Consumer;
 
 /** Retained during rotation; never stores passwords or an Activity/View. Main-thread methods. */
-public final class AuthViewModel extends ViewModel {
-    public enum Mode { LOGIN, REGISTER, RESET, VERIFY, VERIFIED }
+public final class AuthViewModel extends AndroidViewModel {
+    public enum Mode { LOGIN, REGISTER, RESET, VERIFY, SESSION, PROFILE, ORGANIZATION, CUSTOMER, STAFF, ADMIN, BLOCKED, EDIT_PROFILE }
     public static final class State {
         public final Mode mode;
         public final boolean busy, error;
@@ -26,6 +36,142 @@ public final class AuthViewModel extends ViewModel {
         }
     }
     private final AuthRepository auth = new AuthRepository();
+    private final UserRepository users = new UserRepository();
+    private final MembershipRepository memberships = new MembershipRepository();
+    private final OrganizationRepository organizations = new OrganizationRepository();
+    private final SharedPreferences preferences;
+    private UserModel profile;
+    private String organizationId = "", organizationName = "";
+    public AuthViewModel(@NonNull Application application) {
+        super(application);
+        preferences = application.getSharedPreferences("queuenova_session", 0);
+    }
+    public String profileName() { return profile == null ? "" : profile.getFullName(); }
+    public String profilePhone() { return profile == null ? "" : profile.getPhoneNumber(); }
+    public String selectedOrganization() { return organizationId; }
+    public boolean hasSession() { return auth.getCurrentUser() != null; }
+    private String uid() { FirebaseUser u = auth.getCurrentUser(); return u == null ? null : u.getUid(); }
+    private boolean same(String expected) { return expected != null && expected.equals(uid()); }
+    private boolean validSession(String expected) {
+        if (same(expected)) return true;
+        profile = null; organizationId = ""; organizationName = "";
+        publish(Mode.SESSION, false, true, "Account changed. Check your session again.", accountEmail());
+        return false;
+    }
+    private void sessionFailure(String message) {
+        profile = null;
+        publish(Mode.SESSION, false, true, message, accountEmail());
+    }
+    public void recheckSession() {
+        if (busy()) return;
+        if (!hasSession()) { signOut(); return; }
+        profile = null;
+        publish(Mode.VERIFY, false, false, "", accountEmail());
+        refreshVerification();
+    }
+    public void onForeground() {
+        State current = current();
+        if (current == null || current.busy) return;
+        switch (current.mode) {
+            case CUSTOMER: case STAFF: case ADMIN: case BLOCKED: recheckSession(); break;
+            default: break;
+        }
+    }
+    private void loadProfile() {
+        final String expected = uid();
+        if (expected == null) { publish(Mode.LOGIN, false, false, "Sign in to continue.", ""); return; }
+        publish(Mode.SESSION, true, false, "Checking account access…", accountEmail());
+        observeTask(users.getMyProfile(), result -> {
+            if (!validSession(expected)) return;
+            if (!result.isSuccess()) {
+                if (result.getError() == RepositoryError.NOT_FOUND) {
+                    profile = null;
+                    publish(Mode.PROFILE, false, false, "Your email is verified. Complete your customer profile.", accountEmail());
+                } else sessionFailure(result.getMessage());
+                return;
+            }
+            profile = result.getData();
+            if (profile == null || !InputValidator.isValidFullName(profile.getFullName())) {
+                sessionFailure("Profile data is incomplete. Contact support or try again."); return;
+            }
+            switch (AccountAccessPolicy.route(expected, profile.getUid(), profile.getRole(), profile.getAccountStatus())) {
+                case CUSTOMER:
+                    organizationId = ""; organizationName = "";
+                    publish(Mode.CUSTOMER, false, false, "Welcome, " + profile.getFullName() + ". Your customer account is ready.", accountEmail());
+                    break;
+                case ORGANIZATION:
+                    organizationId = preferences.getString("org_" + expected, "");
+                    if (organizationId == null) organizationId = "";
+                    publish(Mode.ORGANIZATION, false, false, "Enter the service center ID supplied by your administrator.", accountEmail());
+                    if (!organizationId.isEmpty()) selectOrganization(organizationId);
+                    break;
+                default:
+                    publish(Mode.BLOCKED, false, true, "This account is not active or its access is invalid. Contact your administrator.", accountEmail());
+            }
+        });
+    }
+    public void saveProfile(String name, String phone) {
+        if (busy() || current() == null || (current().mode != Mode.PROFILE && current().mode != Mode.EDIT_PROFILE)) return;
+        Mode mode = current().mode;
+        final String expected = uid();
+        if (!hasSession()) { signOut(); return; }
+        String normalizedPhone = phone == null ? "" : phone.trim().replace(" ", "").replace("-", "");
+        if (!InputValidator.isValidFullName(name) || (!normalizedPhone.isEmpty() && !InputValidator.isValidPhoneNumber(normalizedPhone))) {
+            publish(mode, false, true, "Enter a valid full name and optional phone number.", accountEmail()); return;
+        }
+        publish(mode, true, false, "", accountEmail());
+        Task<RepositoryResult<Void>> task = mode == Mode.PROFILE
+                ? users.initializeCustomerProfile(name, normalizedPhone) : users.updateMyProfile(name, normalizedPhone);
+        observeTask(task, result -> {
+            if (!validSession(expected)) return;
+            if (!result.isSuccess()) { publish(mode, false, true, result.getMessage(), accountEmail()); return; }
+            loadProfile();
+        });
+    }
+    public void editProfile() {
+        if (busy() || profile == null || current() == null || current().mode != Mode.CUSTOMER) return;
+        publish(Mode.EDIT_PROFILE, false, false, "", accountEmail());
+    }
+    public void selectOrganization(String id) {
+        if (busy() || current() == null || current().mode != Mode.ORGANIZATION || profile == null) return;
+        final String expected = uid();
+        final String org = id == null ? "" : id.trim();
+        final String role = profile.getRole();
+        if (!InputValidator.isValidDocumentId(org)) {
+            publish(Mode.ORGANIZATION, false, true, "Enter a valid service center ID.", accountEmail()); return;
+        }
+        publish(Mode.ORGANIZATION, true, false, "Checking assigned access…", accountEmail());
+        observeTask(memberships.getMyMembership(org), result -> {
+            if (!validSession(expected)) return;
+            MembershipModel member = result.getData();
+            if (!result.isSuccess() || member == null || !AccountAccessPolicy.membershipAllowed(expected, org, role,
+                    member.getUserId(), member.getOrganizationId(), member.getRole(), member.getIsActive())) {
+                preferences.edit().remove("org_" + expected).apply();
+                publish(Mode.ORGANIZATION, false, true, !result.isSuccess() && result.getError() == RepositoryError.NETWORK
+                        ? result.getMessage() : "No matching active membership. Check the ID with your administrator.", accountEmail()); return;
+            }
+            observeTask(organizations.getOrganization(org), organization -> {
+                if (!validSession(expected)) return;
+                OrganizationModel data = organization.getData();
+                if (!organization.isSuccess() || data == null || !org.equals(data.getOrganizationId())
+                        || !Boolean.TRUE.equals(data.getIsActive()) || !"AUTOMOTIVE".equals(data.getIndustry())) {
+                    preferences.edit().remove("org_" + expected).apply();
+                    publish(Mode.ORGANIZATION, false, true, "Unable to confirm an active automotive service center.", accountEmail()); return;
+                }
+                organizationId = org; organizationName = data.getName() == null ? org : data.getName();
+                preferences.edit().putString("org_" + expected, org).apply();
+                publish("ADMIN".equals(role) ? Mode.ADMIN : Mode.STAFF, false, false,
+                        "Welcome, " + profile.getFullName() + ". Authorized for " + organizationName + ".", accountEmail());
+            });
+        });
+    }
+    public void changeOrganization() {
+        if (busy() || profile == null || current() == null || (current().mode != Mode.ADMIN && current().mode != Mode.STAFF)) return;
+        if (uid() != null) preferences.edit().remove("org_" + uid()).apply();
+        organizationId = ""; organizationName = "";
+        publish(Mode.ORGANIZATION, false, false, "Enter your assigned service center ID.", accountEmail());
+    }
+
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private boolean initialized, cleared;
     private long nextResendAt;
@@ -125,13 +271,16 @@ public final class AuthViewModel extends ViewModel {
                 publish(Mode.VERIFY, false, true, result.getMessage(), accountEmail()); return;
             }
             boolean verified = Boolean.TRUE.equals(result.getData());
-            publish(verified ? Mode.VERIFIED : Mode.VERIFY, false, false,
-                    verified ? "" : "Email not verified yet. Open the link in your inbox and try again.", accountEmail());
+            if (verified) loadProfile();
+            else publish(Mode.VERIFY, false, false, "Email not verified yet. Open the link in your inbox and try again.", accountEmail());
         });
     }
     public void signOut() {
         if (busy()) return;
+        String oldUid = uid();
         auth.signOut();
+        if (oldUid != null) preferences.edit().remove("org_" + oldUid).apply();
+        profile = null; organizationId = ""; organizationName = "";
         nextResendAt = 0;
         publish(Mode.LOGIN, false, false, "Signed out securely.", "");
     }

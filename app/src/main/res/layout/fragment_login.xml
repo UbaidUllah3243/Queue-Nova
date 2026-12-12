@@ -60,6 +60,27 @@
                         android:imeOptions="actionDone" android:saveEnabled="false" android:importantForAutofill="no" android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
+            <LinearLayout android:id="@+id/profileForm" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginTop="24dp" android:visibility="gone">
+                <com.google.android.material.textfield.TextInputLayout android:id="@+id/nameLayout" style="@style/Widget.QueueNova.Input"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/onboard_name">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/etFullName"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLength="100"
+                        android:inputType="textPersonName|textCapWords" android:singleLine="true" android:imeOptions="actionNext" android:saveEnabled="false" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout android:id="@+id/phoneLayout" style="@style/Widget.QueueNova.Input"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/onboard_phone">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/etPhone"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLength="32"
+                        android:inputType="phone" android:singleLine="true" android:imeOptions="actionDone" android:saveEnabled="false" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/organizationLayout" style="@style/Widget.QueueNova.Input"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:hint="@string/onboard_org_id" android:visibility="gone">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/etOrganization"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:maxLength="150"
+                    android:inputType="textNoSuggestions" android:singleLine="true" android:imeOptions="actionDone" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
             <TextView android:id="@+id/tvAccountEmail" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" android:textAppearance="@style/TextAppearance.QueueNova.HeadingSmall" android:textColor="?attr/colorPrimary" android:visibility="gone" />
             <TextView android:id="@+id/tvMessage" android:layout_width="match_parent" android:layout_height="wrap_content"
