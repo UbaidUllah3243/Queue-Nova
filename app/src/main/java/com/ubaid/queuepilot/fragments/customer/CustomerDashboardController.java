@@ -48,6 +48,7 @@ public final class CustomerDashboardController {
     private List<ServiceModel> serviceRows = new ArrayList<>();
     private boolean catalogLoaded;
     private final GarageEditor garageEditor;
+    private final QueueCustomerDialogs queueDialogs;
     private AlertDialog garageActions;
     private List<VehicleModel> vehicleRows = new ArrayList<>();
     private boolean garageLoaded;
@@ -57,6 +58,7 @@ public final class CustomerDashboardController {
         this.owner = owner; this.host = host; this.name = CustomerDashboardPolicy.name(name);
         this.uid = FirebaseManager.getInstance().getCurrentUserId();
         garageEditor = new GarageEditor(owner, vehicles, uid);
+        queueDialogs = new QueueCustomerDialogs(owner,uid);
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
@@ -86,7 +88,7 @@ public final class CustomerDashboardController {
     }
     public void close() {
         closed = true; generation++;
-        garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
+        queueDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
         host.removeAllViews();
     }
@@ -106,7 +108,7 @@ public final class CustomerDashboardController {
     private void open(Page next) {
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
-        garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
+        queueDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
@@ -167,11 +169,11 @@ public final class CustomerDashboardController {
         read(tokens.listMyTokens(), token, list -> {
             TokenModel active = null;
             for (TokenModel item : list) if (CustomerDashboardPolicy.activeToken(item.getStatus())) { active = item; break; }
-            if (active == null) set(token, "QUEUE", "No active token in recent records", "Token issuance and live position will be available with queue management.", "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
+            if (active == null) set(token, "QUEUE", "No active token in recent records", "Choose a service to join an open queue.", "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
             else {
                 TokenModel selected = active;
                 String title = text(selected.getTokenNumber(), "Active token");
-                String body = text(selected.getStatus(), "Status unavailable") + " • " + text(selected.getVehicleLabel(), "Vehicle not specified") + "\nPersonal queue position and ETA are not calculated yet.";
+                String body = text(selected.getStatus(), "Status unavailable") + " • " + text(selected.getVehicleLabel(), "Vehicle not specified") + "\nOpen bookings to track the token live.";
                 set(token, "ACTIVE TOKEN", title, body, "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
                 if (selected.getQueueId() != null) {
                     int request = generation;
@@ -231,20 +233,20 @@ public final class CustomerDashboardController {
                 count++;
                 String duration = s.getEstimatedDurationMinutes() == null ? "Duration unavailable" : s.getEstimatedDurationMinutes() + " min estimated";
                 String options = (Boolean.TRUE.equals(s.getSupportsAppointments()) ? "Appointments offered" : "No appointments offered") + " • " + (Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Walk-ins offered" : "No walk-ins offered");
-                card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options + "\nBooking actions are not enabled yet.", null, null);
+                card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options, Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Join queue" : null, () -> { int request=generation; queueDialogs.join(s,()->{if(valid(request))go(R.id.dash_bookings,Page.BOOKINGS);}); });
             }
         }
         if (count == 0) card("CATALOG", query.trim().isEmpty() ? "Nothing published yet" : "No matching results", query.trim().isEmpty() ? "Your administrator will publish the catalog. Refresh when ready." : "Try a different search.", null, null);
         if ((orgId == null ? organizationRows.size() : serviceRows.size()) == 50) card("RESULT LIMIT", "Showing up to 50 records", "Search filters the loaded records only.", null, null);
     }
     private void bookings() {
-        heading("My bookings", "Your latest queue tokens and appointments. Refresh for server updates.");
+        heading("My bookings", "Your latest tokens and appointments. Open a token for live tracking.");
         LinearLayout tokenSection = section(); LinearLayout appointmentSection = section();
         ItemDashboardCardBinding t = card(tokenSection, "TOKENS", "Loading tokens…", "Checking your records.", null, null);
         read(tokens.listMyTokens(), t, list -> {
             tokenSection.removeAllViews();
             if (list.isEmpty()) card(tokenSection, "TOKENS", "No tokens yet", "Your confirmed tokens will appear here.", null, null);
-            for (TokenModel item : list) card(tokenSection, "TOKEN • " + text(item.getStatus(), "UNKNOWN"), text(item.getTokenNumber(), "Token"), text(item.getVehicleLabel(), "Vehicle not specified") + "\n" + date(item.getCreatedAt()), null, null);
+            for (TokenModel item : list) card(tokenSection, "TOKEN • " + text(item.getStatus(), "UNKNOWN"), text(item.getTokenNumber(), "Token"), text(item.getVehicleLabel(), "Vehicle not specified") + "\n" + date(item.getCreatedAt()), item.getTokenId()!=null && item.getQueueId()!=null ? "Track token" : null, ()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
             if (list.size() == 50) card(tokenSection, "RESULT LIMIT", "Latest 50 tokens", "Older records are not shown yet.", null, null);
         });
         ItemDashboardCardBinding a = card(appointmentSection, "APPOINTMENTS", "Loading visits…", "Checking your records.", null, null);

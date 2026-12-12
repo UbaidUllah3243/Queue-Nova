@@ -139,13 +139,104 @@ service cloud.firestore {
       // Archive/reactivate only. Existing bookings and history remain intact.
       // Future booking creation must check active vehicle ownership in rules and transaction.
     }
+    function queuePath(q) { return /databases/$(database)/documents/queues/$(q); }
+    function tokenPath(t) { return /databases/$(database)/documents/tokens/$(t); }
+    function lockPath(q) { return /databases/$(database)/documents/queues/$(q)/active_tokens/$(request.auth.uid); }
+    function customer() { return active() && get(profilePath()).data.role == 'CUSTOMER'; }
+    function samePilotDay(q) {
+      return q.openedAt is timestamp && q.openedAt <= request.time
+        && (q.openedAt + duration.value(5, 'h')).date() == (request.time + duration.value(5, 'h')).date();
+    }
+    function queueLink(q, id, t) {
+      return q.queueId == id && t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
+        && t.userId == request.auth.uid;
+    }
+    function allowedServiceVehicle(q, t) {
+      let s = get(/databases/$(database)/documents/services/$(q.serviceId)).data;
+      let v = get(/databases/$(database)/documents/vehicles/$(t.vehicleId)).data;
+      let o = get(/databases/$(database)/documents/organizations/$(q.organizationId)).data;
+      return s.serviceId == q.serviceId && s.organizationId == q.organizationId && s.isActive == true && s.supportsWalkIns == true
+        && s.maximumDailyTokens is int && q.lastIssuedNumber < s.maximumDailyTokens
+        && o.organizationId == q.organizationId && o.industry == 'AUTOMOTIVE' && o.isActive == true
+        && v.vehicleId == t.vehicleId && v.userId == request.auth.uid && v.isActive == true
+        && v.vehicleType in s.supportedVehicleTypes && t.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber;
+    }
+    function issueQueue(id, old, next) {
+      let t = getAfter(tokenPath(next.mutationTokenId)).data;
+      let l = getAfter(lockPath(id)).data;
+      return old.status == 'OPEN' && samePilotDay(old)
+        && old.lastIssuedNumber is int && old.lastIssuedNumber >= 0 && old.waitingCount is int && old.waitingCount >= 0
+        && next.lastIssuedNumber is int && next.waitingCount is int
+        && next.lastIssuedNumber == old.lastIssuedNumber + 1 && next.waitingCount == old.waitingCount + 1
+        && !exists(tokenPath(next.mutationTokenId)) && !exists(lockPath(id))
+        && queueLink(old,id,t) && t.tokenId == next.mutationTokenId && t.sequenceNumber == next.lastIssuedNumber
+        && t.status == 'WAITING' && t.source == 'ONLINE' && t.createdAt == request.time
+        && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId && l.userId == request.auth.uid && l.createdAt == request.time
+        && allowedServiceVehicle(old,t);
+    }
+    function cancelQueue(id, old, next) {
+      let l = get(lockPath(id)).data;
+      let t = get(tokenPath(next.mutationTokenId)).data;
+      let after = getAfter(tokenPath(next.mutationTokenId)).data;
+      return old.waitingCount is int && old.waitingCount > 0 && next.waitingCount is int
+        && next.waitingCount == old.waitingCount - 1 && next.lastIssuedNumber == old.lastIssuedNumber
+        && l.tokenId == next.mutationTokenId && l.userId == request.auth.uid
+        && queueLink(old,id,t) && t.status == 'WAITING' && after.status == 'CANCELLED'
+        && after.cancelledAt == request.time && !existsAfter(lockPath(id));
+    }
+    function queueMutation(id) {
+      let old = resource.data;
+      let next = request.resource.data;
+      return customer() && next.mutationTokenId is string && next.mutationTokenId.matches('[A-Za-z0-9]{20}')
+        && next.updatedAt == request.time
+        && next.diff(old).affectedKeys().hasOnly(['lastIssuedNumber','waitingCount','updatedAt','mutationTokenId'])
+        && ((next.lastIssuedNumber == old.lastIssuedNumber + 1 && issueQueue(id,old,next))
+          || (next.lastIssuedNumber == old.lastIssuedNumber && cancelQueue(id,old,next)));
+    }
+    function issueLinked(q,id) {
+      let old = get(queuePath(q)).data;
+      let next = getAfter(queuePath(q)).data;
+      return next.mutationTokenId == id && next.updatedAt == request.time
+        && next.lastIssuedNumber == old.lastIssuedNumber + 1 && next.waitingCount == old.waitingCount + 1;
+    }
+    function cancelLinked(q,id) {
+      let old = get(queuePath(q)).data;
+      let next = getAfter(queuePath(q)).data;
+      return next.mutationTokenId == id && next.updatedAt == request.time
+        && next.lastIssuedNumber == old.lastIssuedNumber && next.waitingCount == old.waitingCount - 1;
+    }
+    function newOnlineToken(id,t) {
+      let keys = ['tokenId','tokenNumber','userId','vehicleId','vehicleLabel','organizationId','serviceId','queueId','counterId','appointmentId','source','status','sequenceNumber','createdAt','calledAt','serviceStartedAt','completedAt','cancelledAt'];
+      return customer() && t.keys().hasAll(keys) && t.keys().hasOnly(keys)
+        && t.tokenId == id && id.matches('[A-Za-z0-9]{20}') && t.userId == request.auth.uid
+        && t.vehicleId is string && t.vehicleLabel is string && t.queueId is string && t.organizationId is string && t.serviceId is string
+        && t.sequenceNumber is int && t.sequenceNumber > 0 && t.tokenNumber == 'Q-' + string(t.sequenceNumber)
+        && t.source == 'ONLINE' && t.status == 'WAITING' && t.createdAt == request.time
+        && t.counterId == null && t.appointmentId == null && t.calledAt == null && t.serviceStartedAt == null && t.completedAt == null && t.cancelledAt == null
+        && issueLinked(t.queueId,id);
+    }
+
     match /queues/{id} {
       // Queue summaries must never contain private customer or vehicle details.
       allow get: if active();
       allow list: if active() && limited();
-      match /active_tokens/{uid} { allow get: if active() && own(uid); }
+      allow update: if queueMutation(id);
+      match /active_tokens/{uid} {
+        allow get: if active() && own(uid);
+        allow create: if customer() && own(uid)
+          && request.resource.data.keys().hasAll(['userId','tokenId','vehicleId','createdAt'])
+          && request.resource.data.keys().hasOnly(['userId','tokenId','vehicleId','createdAt'])
+          && request.resource.data.userId == uid && request.resource.data.createdAt == request.time
+          && issueLinked(id,request.resource.data.tokenId);
+        allow delete: if customer() && own(uid) && cancelLinked(id,resource.data.tokenId);
+      }
     }
     match /tokens/{id} {
+      allow create: if newOnlineToken(id,request.resource.data);
+      allow update: if customer() && ownRecord() && resource.data.status == 'WAITING'
+        && request.resource.data.status == 'CANCELLED' && request.resource.data.cancelledAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
+        && cancelLinked(resource.data.queueId,id);
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }

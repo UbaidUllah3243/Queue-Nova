@@ -1,8 +1,8 @@
 // Development-only tests. Never connect to a real Firebase project.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, Timestamp, runTransaction } from 'firebase/firestore';
+import { doc, collection, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc,
+  query, where, orderBy, limit, serverTimestamp, Timestamp, runTransaction, writeBatch } from 'firebase/firestore';
 
 const projectId = 'demo-queuenova';
 if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085') {
@@ -158,7 +158,7 @@ try {
   await check('Admin cannot read other organization audit log',false,()=>op(admin,'audit_logs/logB'));
   await check('Staff cannot read admin audit log',false,()=>op(s,'audit_logs/logA'));
   await check('Queue update still locked',false,()=>edit(admin,'queues/queueA',{status:'CLOSED'}));
-  await check('Token issuance still locked',false,()=>put(a,'tokens/newToken',token('newToken','alice')));
+  await check('Standalone token issuance denied',false,()=>put(a,'tokens/newToken',token('newToken','alice')));
   await check('Appointment creation still locked',false,()=>put(a,'appointments/newBooking',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
   await check('Slot reservation still locked',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
   await check('Service record creation still locked',false,()=>put(s,'service_records/forged',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
@@ -237,6 +237,85 @@ try {
   await check('Foreign owner cannot reactivate vehicle',false,()=>edit(b,'vehicles/garageTest',{isActive:true,updatedAt:serverTimestamp()}));
   await check('Owner reactivates vehicle',true,()=>edit(a,'vehicles/garageTest',{isActive:true,updatedAt:serverTimestamp()}));
   await check('Reactivated vehicle can be edited',true,()=>edit(a,'vehicles/garageTest',{color:'Red',updatedAt:serverTimestamp()}));
+  // Package 7A: trusted fixtures simulate queues opened by staff in the next package.
+  const qDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const qNow=Timestamp.now();
+  const queueFixture=(id,status='OPEN',openedAt=qNow)=>({queueId:id,organizationId:'orgA',serviceId:'serviceQueue',serviceDate:qDay,status,lastIssuedNumber:0,currentServingNumber:0,waitingCount:0,completedCount:0,averageWaitMinutes:0,openedAt,closedAt:null,updatedAt:qNow});
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await put(db,'services/serviceQueue',{serviceId:'serviceQueue',organizationId:'orgA',isActive:true,supportsWalkIns:true,maximumDailyTokens:2,supportedVehicleTypes:['CAR'],estimatedDurationMinutes:30});
+    await put(db,'vehicles/carQueueA',vehicle('carQueueA','alice'));
+    await put(db,'vehicles/carQueueB',vehicle('carQueueB','bob'));
+    await put(db,'vehicles/carQueueArchived',{...vehicle('carQueueArchived','alice'),isActive:false});
+    await put(db,'vehicles/carQueueWrong',{...vehicle('carQueueWrong','alice'),vehicleType:'MOTORCYCLE'});
+    await put(db,'queues/qaOpen',queueFixture('qaOpen'));
+    await put(db,'queues/qaPaused',queueFixture('qaPaused','PAUSED'));
+    await put(db,'queues/qaOld',queueFixture('qaOld','OPEN',Timestamp.fromMillis(Date.now()-86400000)));
+    await put(db,'queues/qaRace',queueFixture('qaRace'));
+  });
+  const tid=n=>String(n).padStart(20,'0');
+  const online=(id,uid,q,vid,n)=>({tokenId:id,tokenNumber:'Q-'+n,userId:uid,vehicleId:vid,vehicleLabel:'Test Make Test Model • TEST-123',organizationId:'orgA',serviceId:'serviceQueue',queueId:q,counterId:null,appointmentId:null,source:'ONLINE',status:'WAITING',sequenceNumber:n,createdAt:serverTimestamp(),calledAt:null,serviceStartedAt:null,completedAt:null,cancelledAt:null});
+  async function atomicIssue(db,uid,q,vid,id,overrides={},mode='all',retryOnContention=false){
+    const qref=doc(db,'queues',q), lref=doc(db,'queues',q,'active_tokens',uid), tref=doc(db,'tokens',id);
+    for(let attempt=1;attempt<=3;attempt++){
+      let observed=null;
+      try {
+        return await runTransaction(db,async tx=>{
+          observed=null;
+          const old=(await tx.get(qref)).data();const n=old.lastIssuedNumber+1;
+          observed={issued:old.lastIssuedNumber,waiting:old.waitingCount};
+          if(mode!=='noQueue')tx.update(qref,{lastIssuedNumber:n,waitingCount:old.waitingCount+1,mutationTokenId:id,updatedAt:serverTimestamp()});
+          if(mode!=='noToken')tx.set(tref,{...online(id,uid,q,vid,n),...overrides});
+          if(mode!=='noLock')tx.set(lref,{userId:uid,tokenId:id,vehicleId:vid,createdAt:serverTimestamp()});
+        });
+      } catch(error) {
+        if(!retryOnContention||attempt===3||error.code!=='permission-denied'||!observed)throw error;
+        const current=(await getDocFromServer(qref)).data();
+        if(!current||!Number.isSafeInteger(current.lastIssuedNumber)||!Number.isSafeInteger(current.waitingCount)||current.lastIssuedNumber<observed.issued||current.waitingCount<0||(current.lastIssuedNumber===observed.issued&&current.waitingCount===observed.waiting))throw error;
+        console.log('Queue contention confirmed; retrying complete atomic issuance.');
+      }
+    }
+  }
+  async function atomicCancel(db,uid,q,id,mode='all'){
+    const qref=doc(db,'queues',q),lref=doc(db,'queues',q,'active_tokens',uid),tref=doc(db,'tokens',id);
+    const old=(await getDoc(qref)).data();const batch=writeBatch(db);
+    if(mode!=='noQueue')batch.update(qref,{waitingCount:old.waitingCount-1,mutationTokenId:id,updatedAt:serverTimestamp()});
+    if(mode!=='noToken')batch.update(tref,{status:'CANCELLED',cancelledAt:serverTimestamp()});
+    if(mode!=='noLock')batch.delete(lref);return batch.commit();
+  }
+  await check('Online token alone denied',false,()=>put(a,'tokens/'+tid(1),online(tid(1),'alice','qaOpen','carQueueA',1)));
+  await check('Online issuance without lock denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(2),{},'noLock'));
+  await check('Online issuance without token denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(3),{},'noToken'));
+  await check('Online issuance without queue update denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(4),{},'noQueue'));
+  await check('Foreign vehicle cannot join',false,()=>atomicIssue(a,'alice','qaOpen','carQueueB',tid(5)));
+  await check('Archived vehicle cannot join',false,()=>atomicIssue(a,'alice','qaOpen','carQueueArchived',tid(6)));
+  await check('Incompatible vehicle cannot join',false,()=>atomicIssue(a,'alice','qaOpen','carQueueWrong',tid(7)));
+  await check('Paused queue cannot accept token',false,()=>atomicIssue(a,'alice','qaPaused','carQueueA',tid(8)));
+  await check('Previous-day queue cannot accept token',false,()=>atomicIssue(a,'alice','qaOld','carQueueA',tid(9)));
+  await check('Forged token display number denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(10),{tokenNumber:'Q-999'}));
+  await check('Forged vehicle label denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(11),{vehicleLabel:'Fake'}));
+  await check('Forged token service denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(12),{serviceId:'serviceA'}));
+  await check('Extra token private field denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(13),{secret:'bad'}));
+  await check('Valid atomic online issuance',true,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(14)));
+  await check('Duplicate active token denied',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(15)));
+  await check('Second customer joins same queue',true,()=>atomicIssue(b,'bob','qaOpen','carQueueB',tid(16)));
+  await check('Cancellation without lock deletion denied',false,()=>atomicCancel(a,'alice','qaOpen',tid(14),'noLock'));
+  await check('Cancellation without token transition denied',false,()=>atomicCancel(a,'alice','qaOpen',tid(14),'noToken'));
+  await check('Cancellation without queue update denied',false,()=>atomicCancel(a,'alice','qaOpen',tid(14),'noQueue'));
+  await check('Foreign token cannot be cancelled',false,()=>atomicCancel(a,'alice','qaOpen',tid(16)));
+  await check('Owner cancels waiting token atomically',true,()=>atomicCancel(a,'alice','qaOpen',tid(14)));
+  await check('Cancelled token cannot decrement queue again',false,()=>atomicCancel(a,'alice','qaOpen',tid(14)));
+  await check('Daily capacity counts cancelled issues',false,()=>atomicIssue(a,'alice','qaOpen','carQueueA',tid(17)));
+  await check('Customer cannot change queue status',false,()=>edit(a,'queues/qaOpen',{status:'CLOSED'}));
+  await check('Customer cannot advance serving counter',false,()=>edit(a,'queues/qaOpen',{currentServingNumber:2}));
+  await check('Customer cannot start service',false,()=>edit(b,'tokens/'+tid(16),{status:'SERVING'}));
+  await check('Concurrent customers receive separate sequences',true,async()=>{
+    const results=await Promise.allSettled([atomicIssue(a,'alice','qaRace','carQueueA',tid(18),{},'all',true),atomicIssue(b,'bob','qaRace','carQueueB',tid(19),{},'all',true)]);
+    for(const result of results)if(result.status==='rejected')throw result.reason;
+    const x=(await op(a,'tokens/'+tid(18))).data(),y=(await op(b,'tokens/'+tid(19))).data(),q=(await op(a,'queues/qaRace')).data();
+    const la=(await op(a,'queues/qaRace/active_tokens/alice')).data(),lb=(await op(b,'queues/qaRace/active_tokens/bob')).data();
+    if(!x||!y||!la||!lb||x.userId!=='alice'||y.userId!=='bob'||la.tokenId!==tid(18)||lb.tokenId!==tid(19)||[x.sequenceNumber,y.sequenceNumber].sort((m,n)=>m-n).join(',')!=='1,2'||q.lastIssuedNumber!==2||q.waitingCount!==2)throw new Error('Counter or lock invariant failed');
+  });
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {
