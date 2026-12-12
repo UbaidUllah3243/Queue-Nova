@@ -1,7 +1,11 @@
 package com.ubaid.queuepilot.repositories;
 
 import com.google.android.gms.tasks.Task;
-import com.google.firebase.firestore.Query;
+import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.ubaid.queuepilot.utils.GaragePolicy;
+import java.util.Calendar;
+import java.util.Objects;
 import com.ubaid.queuepilot.constants.FirestoreCollections;
 import com.ubaid.queuepilot.models.*;
 import java.util.List;
@@ -30,7 +34,7 @@ public final class VehicleRepository extends BaseRepository {
     public Task<RepositoryResult<Void>> createVehicle(VehicleModel vehicle) {
         String user = uid();
         if (user == null) return signedOut();
-        if (!ModelValidator.isValidVehicle(vehicle) || !validIds(vehicle.getVehicleId())
+        if (!validVehicle(vehicle) || !validIds(vehicle.getVehicleId())
                 || !user.equals(vehicle.getUserId()) || !Boolean.TRUE.equals(vehicle.getIsActive())) return invalid();
         DocumentReference ref = collection(FirestoreCollections.VEHICLES).document(vehicle.getVehicleId());
         Map<String, Object> data = editableFields(vehicle);
@@ -39,6 +43,7 @@ public final class VehicleRepository extends BaseRepository {
         data.put("isActive", true);
         data.put("createdAt", FieldValue.serverTimestamp());
         return write(db.<Void>runTransaction(tx -> {
+            if (!Objects.equals(user, uid())) throw new FirebaseFirestoreException("Session changed", FirebaseFirestoreException.Code.UNAUTHENTICATED);
             if (tx.get(ref).exists()) throw new FirebaseFirestoreException("Vehicle exists", FirebaseFirestoreException.Code.ALREADY_EXISTS);
             tx.set(ref, data);
             return null;
@@ -47,13 +52,15 @@ public final class VehicleRepository extends BaseRepository {
     public Task<RepositoryResult<Void>> updateVehicle(VehicleModel vehicle) {
         String user = uid();
         if (user == null) return signedOut();
-        if (!ModelValidator.isValidVehicle(vehicle) || !validIds(vehicle.getVehicleId()) || !user.equals(vehicle.getUserId())) return invalid();
+        if (!validVehicle(vehicle) || !validIds(vehicle.getVehicleId()) || !user.equals(vehicle.getUserId())) return invalid();
         DocumentReference ref = collection(FirestoreCollections.VEHICLES).document(vehicle.getVehicleId());
         Map<String, Object> data = editableFields(vehicle);
         return write(db.<Void>runTransaction(tx -> {
-            com.google.firebase.firestore.DocumentSnapshot old = tx.get(ref);
+            if (!Objects.equals(user, uid())) throw new FirebaseFirestoreException("Session changed", FirebaseFirestoreException.Code.UNAUTHENTICATED);
+            DocumentSnapshot old = tx.get(ref);
             if (!old.exists()) throw new FirebaseFirestoreException("Vehicle not found", FirebaseFirestoreException.Code.NOT_FOUND);
             if (!user.equals(old.getString("userId"))) throw new FirebaseFirestoreException("Owner mismatch", FirebaseFirestoreException.Code.PERMISSION_DENIED);
+            if (!Boolean.TRUE.equals(old.getBoolean("isActive")) || !Objects.equals(vehicle.getUpdatedAt(), old.getTimestamp("updatedAt"))) throw new FirebaseFirestoreException("Vehicle changed", FirebaseFirestoreException.Code.ABORTED);
             tx.update(ref, data);
             return null;
         }), user);
@@ -63,13 +70,36 @@ public final class VehicleRepository extends BaseRepository {
         map.put("manufacturer", v.getManufacturer().trim());
         map.put("model", v.getModel().trim());
         map.put("manufacturingYear", v.getManufacturingYear());
-        map.put("registrationNumber", v.getRegistrationNumber().trim());
+        map.put("registrationNumber", GaragePolicy.registration(v.getRegistrationNumber()));
         map.put("vehicleType", v.getVehicleType());
         map.put("fuelType", v.getFuelType());
         map.put("color", v.getColor() == null ? "" : v.getColor().trim());
         map.put("updatedAt", FieldValue.serverTimestamp());
         return map;
     }
-    // Deactivation requires active-booking checks; implement with vehicle UI later.
+    private boolean validVehicle(VehicleModel v) {
+        return v != null && ModelValidator.isValidVehicle(v) && GaragePolicy.valid(v.getManufacturer(),v.getModel(),v.getManufacturingYear(),v.getRegistrationNumber(),v.getVehicleType(),v.getFuelType(),v.getColor(),Calendar.getInstance().get(Calendar.YEAR));
+    }
+    /** Archive excludes new bookings; it never cancels or deletes existing records. */
+    public Task<RepositoryResult<Void>> setActive(String id, Timestamp expectedUpdate, boolean active) {
+        String user=uid(); if(user==null)return signedOut();
+        if(!validIds(id)||expectedUpdate==null)return invalid();
+        DocumentReference ref=collection(FirestoreCollections.VEHICLES).document(id);
+        return write(db.<Void>runTransaction(tx->{
+            if(!Objects.equals(user,uid()))throw new FirebaseFirestoreException("Session changed",FirebaseFirestoreException.Code.UNAUTHENTICATED);
+            DocumentSnapshot old=tx.get(ref);
+            if(!old.exists())throw new FirebaseFirestoreException("Vehicle missing",FirebaseFirestoreException.Code.NOT_FOUND);
+            if(!user.equals(old.getString("userId")))throw new FirebaseFirestoreException("Owner mismatch",FirebaseFirestoreException.Code.PERMISSION_DENIED);
+            if(!Objects.equals(expectedUpdate,old.getTimestamp("updatedAt")))throw new FirebaseFirestoreException("Vehicle changed",FirebaseFirestoreException.Code.ABORTED);
+            if(!Objects.equals(active,old.getBoolean("isActive"))) {
+                Map<String,Object> fields=new HashMap<>(); fields.put("isActive",active); fields.put("updatedAt",FieldValue.serverTimestamp()); tx.update(ref,fields);
+            }
+            return null;
+        }),user);
+    }
+    public Task<RepositoryResult<List<VehicleModel>>> listMyActiveVehicles() {
+        String user=uid(); if(user==null)return signedOut();
+        return list(collection(FirestoreCollections.VEHICLES).whereEqualTo("userId",user).whereEqualTo("isActive",true),VehicleModel.class,user);
+    }
 
 }

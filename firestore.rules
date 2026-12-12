@@ -126,9 +126,18 @@ service cloud.firestore {
         && request.resource.data.vehicleId == id && request.resource.data.userId == request.auth.uid
         && request.resource.data.isActive == true && vehicleFields(request.resource.data)
         && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-      allow update: if ownRecord() && resource.data.isActive == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','updatedAt'])
-        && vehicleFields(request.resource.data) && request.resource.data.updatedAt == request.time;
+      allow update: if ownRecord() && get(profilePath()).data.role == 'CUSTOMER'
+        && request.resource.data.vehicleId == id
+        && request.resource.data.updatedAt == request.time
+        && ((resource.data.isActive == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','updatedAt'])
+          && vehicleFields(request.resource.data))
+        || (resource.data.isActive is bool && request.resource.data.isActive is bool
+          && resource.data.isActive != request.resource.data.isActive
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive','updatedAt'])
+          && (!request.resource.data.isActive || vehicleFields(request.resource.data))));
+      // Archive/reactivate only. Existing bookings and history remain intact.
+      // Future booking creation must check active vehicle ownership in rules and transaction.
     }
     match /queues/{id} {
       // Queue summaries must never contain private customer or vehicle details.

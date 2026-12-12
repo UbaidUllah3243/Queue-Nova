@@ -15,6 +15,9 @@ import com.ubaid.queuepilot.firebase.FirebaseManager;
 import com.ubaid.queuepilot.models.*;
 import com.ubaid.queuepilot.repositories.*;
 import com.ubaid.queuepilot.utils.CustomerDashboardPolicy;
+import com.ubaid.queuepilot.utils.GaragePolicy;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.appcompat.app.AlertDialog;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,11 +47,16 @@ public final class CustomerDashboardController {
     private List<OrganizationModel> organizationRows = new ArrayList<>();
     private List<ServiceModel> serviceRows = new ArrayList<>();
     private boolean catalogLoaded;
+    private final GarageEditor garageEditor;
+    private AlertDialog garageActions;
+    private List<VehicleModel> vehicleRows = new ArrayList<>();
+    private boolean garageLoaded;
 
     public CustomerDashboardController(Fragment owner, FrameLayout host, String name,
                                        Runnable editProfile, Runnable signOut, Runnable recheck) {
         this.owner = owner; this.host = host; this.name = CustomerDashboardPolicy.name(name);
         this.uid = FirebaseManager.getInstance().getCurrentUserId();
+        garageEditor = new GarageEditor(owner, vehicles, uid);
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
@@ -70,6 +78,7 @@ public final class CustomerDashboardController {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if (!suppressSearch && page == Page.SERVICES && catalogLoaded && valid(generation)) renderCatalog();
+                if (!suppressSearch && page == Page.VEHICLES && garageLoaded && valid(generation)) renderGarage();
             }
             @Override public void afterTextChanged(Editable s) { }
         });
@@ -77,6 +86,7 @@ public final class CustomerDashboardController {
     }
     public void close() {
         closed = true; generation++;
+        garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
         host.removeAllViews();
     }
@@ -96,9 +106,11 @@ public final class CustomerDashboardController {
     private void open(Page next) {
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
-        page = next; generation++; catalogLoaded = false;
+        garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
+        page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
-        ui.dashSearchLayout.setVisibility(next == Page.SERVICES ? View.VISIBLE : View.GONE);
+        ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
+        ui.dashSearchLayout.setHint(next == Page.VEHICLES ? "Search vehicles" : owner.getString(R.string.dash_search));
         suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus();
         ui.dashScroll.scrollTo(0, 0);
@@ -248,14 +260,40 @@ public final class CustomerDashboardController {
         ui.dashContent.addView(container, new LinearLayout.LayoutParams(-1, -2)); return container;
     }
     private void vehicleList() {
-        heading("My garage", "Your registered vehicles and their service history.");
+        heading("My Garage", "Register, edit and manage your vehicles.");
         ItemDashboardCardBinding loading = card("VEHICLES", "Loading…", "Checking your vehicles.", null, null);
         read(vehicles.listMyVehicles(), loading, list -> {
-            ui.dashContent.removeAllViews();
-            if (list.isEmpty()) card("GARAGE", "No vehicles registered", "Vehicle registration and editing will be enabled in the vehicle management package.", null, null);
-            for (VehicleModel v : list) card(Boolean.TRUE.equals(v.getIsActive()) ? "ACTIVE VEHICLE" : "VEHICLE", text(v.getManufacturer(), "Vehicle") + " " + text(v.getModel(), ""), text(v.getRegistrationNumber(), "Registration unavailable") + " • " + text(v.getFuelType(), "Fuel unspecified"), v.getVehicleId() == null ? null : "Service history", () -> { historyVehicleId = v.getVehicleId(); open(Page.HISTORY); });
-            if (list.size() == 50) card("RESULT LIMIT", "50 vehicle records shown", "More records are not loaded yet.", null, null);
+            vehicleRows = new ArrayList<>(list); garageLoaded = true; renderGarage();
         });
+    }
+    private void renderGarage(){
+        ui.dashContent.removeAllViews();
+        final int request=generation;
+        Runnable refresh=()->{if(valid(request))open(Page.VEHICLES);};
+        card("GARAGE", "Register a vehicle", "Add your vehicle details for future service bookings.", "Add vehicle", ()->garageEditor.edit(null,refresh));
+        String query=ui.dashSearch.getText()==null?"":ui.dashSearch.getText().toString();
+        int shown=0;
+        for(VehicleModel v:vehicleRows){
+            boolean active=Boolean.TRUE.equals(v.getIsActive());
+            if(!GaragePolicy.matches(query,v.getManufacturer(),v.getModel(),v.getRegistrationNumber(),v.getVehicleType(),v.getFuelType(),v.getColor(),String.valueOf(v.getManufacturingYear()),active?"active":"archived"))continue;
+            shown++;
+            card(active?"ACTIVE VEHICLE":"ARCHIVED VEHICLE",text(v.getManufacturer(),"Vehicle")+" "+text(v.getModel(),""),
+                text(v.getRegistrationNumber(),"Registration unavailable")+" • "+text(v.getVehicleType(),"Type unavailable")+"\n"+String.valueOf(v.getManufacturingYear()==null?"Year unavailable":v.getManufacturingYear())+" • "+text(v.getFuelType(),"Fuel unspecified")+" • "+text(v.getColor(),"Color unspecified"),
+                v.getVehicleId()==null?null:"Manage vehicle",()->vehicleActions(v,refresh,request));
+        }
+        if(shown==0)card("GARAGE",vehicleRows.isEmpty()?"No vehicles registered":"No matching vehicles",vehicleRows.isEmpty()?"Add your first vehicle to get started.":"Try another search.",null,null);
+        if(vehicleRows.size()==50)card("RESULT LIMIT","50 records loaded","Search is limited to the loaded vehicles.",null,null);
+    }
+    private void vehicleActions(VehicleModel v,Runnable refresh,int request){
+        boolean active=Boolean.TRUE.equals(v.getIsActive());
+        String[] choices=active?new String[]{"Edit vehicle","Archive vehicle","Service history"}:new String[]{"Reactivate vehicle","Service history"};
+        garageActions=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(text(v.getRegistrationNumber(),"Vehicle"))
+            .setItems(choices,(d,which)->{
+                if(!valid(request))return;
+                if(active&&which==0)garageEditor.edit(v,refresh);
+                else if((active&&which==1)||(!active&&which==0))garageEditor.lifecycle(v,refresh);
+                else{historyVehicleId=v.getVehicleId();open(Page.HISTORY);}
+            }).setNegativeButton("Close",null).create();garageActions.show();
     }
     private void history() {
         heading("Service history", "Completed services for your selected vehicle.");

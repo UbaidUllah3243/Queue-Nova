@@ -120,7 +120,7 @@ try {
   await check('Cannot create invalid vehicle year',false,()=>put(a,'vehicles/carInvalid',{...newVehicle('carInvalid','alice'),manufacturingYear:1800}));
   await check('Can update own vehicle color',true,()=>edit(a,'vehicles/carA',{color:'Red',updatedAt:serverTimestamp()}));
   await check('Cannot transfer vehicle ownership',false,()=>edit(a,'vehicles/carA',{userId:'bob',updatedAt:serverTimestamp()}));
-  await check('Cannot deactivate vehicle before lifecycle implementation',false,()=>edit(a,'vehicles/carA',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Cannot archive vehicle without server timestamp',false,()=>edit(a,'vehicles/carA',{isActive:false}));
   await check('Cannot delete vehicle',false,()=>deleteDoc(doc(a,'vehicles/carA')));
   await check('Owner token history query',true,()=>list(a,'tokens',where('userId','==','alice'),orderBy('createdAt','desc'),limit(50)));
   await check('Customer cannot read foreign token',false,()=>op(a,'tokens/tokenB'));
@@ -218,6 +218,25 @@ try {
   await check('Admin reactivates service',true,()=>edit(admin,'services/catalogNew',{isActive:true,updatedAt:serverTimestamp()}));
   await check('Customer reads reactivated service',true,()=>op(a,'services/catalogNew'));
   await check('Hard deletion remains denied',false,()=>deleteDoc(doc(admin,'services/catalogNew')));
+  // Garage lifecycle checks: archive never cancels existing bookings.
+  await check('Customer creates lifecycle test vehicle',true,()=>put(a,'vehicles/garageTest',newVehicle('garageTest','alice')));
+  await check('Owner edits vehicle registration',true,()=>edit(a,'vehicles/garageTest',{registrationNumber:'NEW-123',updatedAt:serverTimestamp()}));
+  await check('Invalid registration denied',false,()=>edit(a,'vehicles/garageTest',{registrationNumber:'@@@',updatedAt:serverTimestamp()}));
+  await check('Owner active vehicle query',true,()=>list(a,'vehicles',where('userId','==','alice'),where('isActive','==',true),limit(50)));
+  await check('Foreign owner cannot archive vehicle',false,()=>edit(b,'vehicles/garageTest',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Staff cannot archive customer vehicle',false,()=>edit(s,'vehicles/garageTest',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Admin cannot archive customer vehicle',false,()=>edit(admin,'vehicles/garageTest',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Unverified owner cannot archive vehicle',false,()=>edit(unverified('alice'),'vehicles/garageTest',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Suspended owner cannot archive vehicle',false,()=>edit(suspended,'vehicles/carSuspended',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Archive cannot include unrelated edits',false,()=>edit(a,'vehicles/garageTest',{isActive:false,color:'Red',updatedAt:serverTimestamp()}));
+  await check('Archive cannot forge owner',false,()=>edit(a,'vehicles/garageTest',{isActive:false,userId:'bob',updatedAt:serverTimestamp()}));
+  await check('Owner archives vehicle transaction',true,()=>runTransaction(a,async tx=>{const ref=doc(a,'vehicles/garageTest');await tx.get(ref);tx.update(ref,{isActive:false,updatedAt:serverTimestamp()});}));
+  await check('Archived record remains readable by owner',true,()=>op(a,'vehicles/garageTest'));
+  await check('Archived vehicle cannot be edited',false,()=>edit(a,'vehicles/garageTest',{color:'Red',updatedAt:serverTimestamp()}));
+  await check('Archived record cannot be hard deleted',false,()=>deleteDoc(doc(a,'vehicles/garageTest')));
+  await check('Foreign owner cannot reactivate vehicle',false,()=>edit(b,'vehicles/garageTest',{isActive:true,updatedAt:serverTimestamp()}));
+  await check('Owner reactivates vehicle',true,()=>edit(a,'vehicles/garageTest',{isActive:true,updatedAt:serverTimestamp()}));
+  await check('Reactivated vehicle can be edited',true,()=>edit(a,'vehicles/garageTest',{color:'Red',updatedAt:serverTimestamp()}));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {
