@@ -159,8 +159,8 @@ try {
   await check('Staff cannot read admin audit log',false,()=>op(s,'audit_logs/logA'));
   await check('Queue update still locked',false,()=>edit(admin,'queues/queueA',{status:'CLOSED'}));
   await check('Standalone token issuance denied',false,()=>put(a,'tokens/newToken',token('newToken','alice')));
-  await check('Appointment creation still locked',false,()=>put(a,'appointments/newBooking',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
-  await check('Slot reservation still locked',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
+  await check('Incomplete appointment creation denied',false,()=>put(a,'appointments/newBooking',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
+  await check('Standalone malformed slot reservation denied',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
   await check('Service record creation still locked',false,()=>put(s,'service_records/forged',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
   await check('Membership provisioning still locked for app admins',false,()=>put(admin,'organizations/orgA/memberships/bob',membership('bob','STAFF')));
   const unverified = uid => env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:false}).firestore();
@@ -387,6 +387,69 @@ try {
   await check('Empty queue closes',true,()=>edit(admin,'queues/'+daily,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
   await check('Closed queue cannot reopen',false,()=>edit(admin,'queues/'+daily,{status:'OPEN',closedAt:null,updatedAt:serverTimestamp()}));
   await check('Closed queue cannot accept online token',false,()=>atomicIssue(a,'alice',daily,'carQueueA',tid(35)));
+  // Phase 8A: isolated future slots and compatible vehicles. Slot creation remains trusted-only.
+  const visitStart=Timestamp.fromMillis(Date.now()+86400000), visitEnd=Timestamp.fromMillis(visitStart.toMillis()+1800000);
+  const slotDoc=(id,offset=0,status='AVAILABLE')=>({slotId:id,organizationId:'orgA',serviceId:'serviceVisit',counterId:'bayVisit',status,appointmentId:null,startTime:Timestamp.fromMillis(visitStart.toMillis()+offset),endTime:Timestamp.fromMillis(visitEnd.toMillis()+offset),createdAt:stamp});
+  await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();
+    await put(db,'services/serviceVisit',{serviceId:'serviceVisit',organizationId:'orgA',isActive:true,supportsAppointments:true,supportedVehicleTypes:['CAR'],name:'Test appointment service'});
+    await put(db,'counters/bayVisit',{counterId:'bayVisit',organizationId:'orgA',serviceId:'serviceVisit',isActive:true,supportedVehicleTypes:['CAR']});
+    await put(db,'vehicles/visitCarA',vehicle('visitCarA','alice'));
+    await put(db,'vehicles/visitCarB',vehicle('visitCarB','bob'));
+    await put(db,'vehicles/visitArchived',{...vehicle('visitArchived','alice'),isActive:false});
+    await put(db,'vehicles/visitBike',{...vehicle('visitBike','alice'),vehicleType:'MOTORCYCLE'});
+    for(let i=1;i<=5;i++)await put(db,'appointment_slots/visit'+i,slotDoc('visit'+i,i*3600000));
+    await put(db,'appointment_slots/visitPast',slotDoc('visitPast',-172800000));
+    await put(db,'appointment_slots/visitBlocked',slotDoc('visitBlocked',21600000,'BLOCKED'));
+  });
+  function visitData(id,uid,slot,vid,overrides={}){return {appointmentId:id,userId:uid,vehicleId:vid,vehicleLabel:'Test Make Test Model • TEST-123',organizationId:slot.organizationId,serviceId:slot.serviceId,slotId:slot.slotId,counterId:slot.counterId,status:'CONFIRMED',notes:'',startTime:slot.startTime,endTime:slot.endTime,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),...overrides};}
+  async function reserveVisit(db,id,uid,slotId,vid,overrides={},mode='all'){
+    const slot=slotId==='visitPast'?slotDoc(slotId,-172800000):slotId==='visitBlocked'?slotDoc(slotId,21600000,'BLOCKED'):slotDoc(slotId,Number(slotId.slice(5))*3600000);
+    const batch=writeBatch(db);
+    if(mode!=='noAppointment')batch.set(doc(db,'appointments',id),visitData(id,uid,slot,vid,overrides));
+    if(mode!=='noSlot')batch.update(doc(db,'appointment_slots',slotId),{status:'RESERVED',appointmentId:id});
+    return batch.commit();
+  }
+  async function endVisit(db,id,slotId,mode='all',status='CANCELLED'){
+    const batch=writeBatch(db);if(mode!=='noAppointment')batch.update(doc(db,'appointments',id),{status,updatedAt:serverTimestamp()});
+    if(mode!=='noSlot')batch.update(doc(db,'appointment_slots',slotId),{status:'AVAILABLE',appointmentId:null});return batch.commit();
+  }
+  async function moveVisit(db,oldId,oldSlot,newId,newSlot,mode='all',vid='visitCarA'){
+    const slot=slotDoc(newSlot,Number(newSlot.slice(5))*3600000),batch=writeBatch(db);
+    if(mode!=='noOld')batch.update(doc(db,'appointments',oldId),{status:'RESCHEDULED',replacementAppointmentId:newId,updatedAt:serverTimestamp()});
+    if(mode!=='noRelease')batch.update(doc(db,'appointment_slots',oldSlot),{status:'AVAILABLE',appointmentId:null});
+    if(mode!=='noNew')batch.set(doc(db,'appointments',newId),visitData(newId,'alice',slot,vid,{previousAppointmentId:oldId}));
+    if(mode!=='noReserve')batch.update(doc(db,'appointment_slots',newSlot),{status:'RESERVED',appointmentId:newId});return batch.commit();
+  }
+  await check('Customer lists future available slots',true,()=>list(a,'appointment_slots',where('organizationId','==','orgA'),where('serviceId','==','serviceVisit'),where('status','==','AVAILABLE'),where('startTime','>=',Timestamp.now()),orderBy('startTime'),limit(50)));
+  await check('Appointment without slot update denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{},'noSlot'));
+  await check('Slot without appointment denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{},'noAppointment'));
+  await check('Foreign vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarB'));
+  await check('Archived vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitArchived'));
+  await check('Incompatible vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitBike'));
+  await check('Past booking denied',false,()=>reserveVisit(a,'v1','alice','visitPast','visitCarA'));
+  await check('Blocked slot booking denied',false,()=>reserveVisit(a,'v1','alice','visitBlocked','visitCarA'));
+  await check('Forged vehicle label denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{vehicleLabel:'Forged'}));
+  await check('Forged time denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{startTime:visitStart}));
+  await check('Forged owner denied',false,()=>reserveVisit(a,'v1','bob','visit1','visitCarA'));
+  await check('Unverified appointment denied',false,()=>reserveVisit(unverified('alice'),'v1','alice','visit1','visitCarA'));
+  await check('Valid appointment reservation',true,()=>reserveVisit(a,'v1','alice','visit1','visitCarA'));
+  await check('Owner reads reserved slot',true,()=>op(a,'appointment_slots/visit1'));
+  await check('Other customer cannot read reserved slot',false,()=>op(b,'appointment_slots/visit1'));
+  await check('Reserved slot cannot be booked twice',false,()=>reserveVisit(b,'v2','bob','visit1','visitCarB'));
+  await check('Foreign cancellation denied',false,()=>endVisit(b,'v1','visit1'));
+  await check('Cancellation without slot release denied',false,()=>endVisit(a,'v1','visit1','noSlot'));
+  await check('Slot release without cancellation denied',false,()=>endVisit(a,'v1','visit1','noAppointment'));
+  await check('Reschedule without new appointment denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noNew'));
+  await check('Reschedule without releasing old slot denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noRelease'));
+  await check('Reschedule without reserving new slot denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noReserve'));
+  await check('Atomic rescheduling preserves original on failure',true,async()=>{const old=(await op(a,'appointments/v1')).data();if(old.status!=='CONFIRMED'||(await op(a,'appointment_slots/visit1')).data().appointmentId!=='v1')throw new Error('Original appointment changed');});
+  await check('Valid atomic reschedule',true,()=>moveVisit(a,'v1','visit1','v3','visit2'));
+  await check('Original appointment retained as rescheduled',true,async()=>{const old=(await op(a,'appointments/v1')).data();const next=(await op(a,'appointments/v3')).data();if(old.status!=='RESCHEDULED'||old.replacementAppointmentId!=='v3'||next.previousAppointmentId!=='v1'||next.status!=='CONFIRMED')throw new Error('Replacement link missing');});
+  await check('Old slot available again',true,()=>reserveVisit(b,'v4','bob','visit1','visitCarB'));
+  await check('Valid owner cancellation',true,()=>endVisit(a,'v3','visit2'));
+  await check('Cancelled appointment cannot release again',false,()=>endVisit(a,'v3','visit2'));
+  await check('Two customers compete for one slot',true,async()=>{const results=await Promise.allSettled([reserveVisit(a,'v5','alice','visit3','visitCarA'),reserveVisit(b,'v6','bob','visit3','visitCarB')]);if(results.filter(x=>x.status==='fulfilled').length!==1)throw new Error('Expected exactly one reservation');const winner=results[0].status==='fulfilled'?a:b;const id=results[0].status==='fulfilled'?'v5':'v6';const state=(await op(winner,'appointment_slots/visit3')).data();if(state.status!=='RESERVED'||state.appointmentId!==id)throw new Error('Slot link incorrect');});
+  await check('Customer cannot publish new slot',false,()=>put(a,'appointment_slots/visitNew',slotDoc('visitNew',28800000)));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

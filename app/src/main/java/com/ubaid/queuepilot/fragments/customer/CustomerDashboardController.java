@@ -49,6 +49,7 @@ public final class CustomerDashboardController {
     private boolean catalogLoaded;
     private final GarageEditor garageEditor;
     private final QueueCustomerDialogs queueDialogs;
+    private final CustomerAppointmentDialogs appointmentDialogs;
     private AlertDialog garageActions;
     private List<VehicleModel> vehicleRows = new ArrayList<>();
     private boolean garageLoaded;
@@ -59,6 +60,7 @@ public final class CustomerDashboardController {
         this.uid = FirebaseManager.getInstance().getCurrentUserId();
         garageEditor = new GarageEditor(owner, vehicles, uid);
         queueDialogs = new QueueCustomerDialogs(owner,uid);
+        appointmentDialogs = new CustomerAppointmentDialogs(owner,uid);
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
@@ -88,7 +90,7 @@ public final class CustomerDashboardController {
     }
     public void close() {
         closed = true; generation++;
-        queueDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
+        queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
         host.removeAllViews();
     }
@@ -108,7 +110,7 @@ public final class CustomerDashboardController {
     private void open(Page next) {
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
-        queueDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
+        queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
@@ -234,6 +236,7 @@ public final class CustomerDashboardController {
                 String duration = s.getEstimatedDurationMinutes() == null ? "Duration unavailable" : s.getEstimatedDurationMinutes() + " min estimated";
                 String options = (Boolean.TRUE.equals(s.getSupportsAppointments()) ? "Appointments offered" : "No appointments offered") + " • " + (Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Walk-ins offered" : "No walk-ins offered");
                 card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options, Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Join queue" : null, () -> { int request=generation; queueDialogs.join(s,()->{if(valid(request))go(R.id.dash_bookings,Page.BOOKINGS);}); });
+                if(Boolean.TRUE.equals(s.getSupportsAppointments())) card("APPOINTMENTS",text(s.getName(),"Service"),"Select an available visit time for your vehicle.","Book appointment",()->{int request=generation;appointmentDialogs.book(s,()->{if(valid(request))go(R.id.dash_bookings,Page.BOOKINGS);});});
             }
         }
         if (count == 0) card("CATALOG", query.trim().isEmpty() ? "Nothing published yet" : "No matching results", query.trim().isEmpty() ? "Your administrator will publish the catalog. Refresh when ready." : "Try a different search.", null, null);
@@ -253,7 +256,7 @@ public final class CustomerDashboardController {
         read(appointments.listMyAppointments(), a, list -> {
             appointmentSection.removeAllViews();
             if (list.isEmpty()) card(appointmentSection, "APPOINTMENTS", "No appointments yet", "Your confirmed appointments will appear here.", null, null);
-            for (AppointmentModel item : list) card(appointmentSection, "VISIT • " + text(item.getStatus(), "UNKNOWN"), date(item.getStartTime()), text(item.getVehicleLabel(), "Vehicle not specified") + "\nEnd: " + date(item.getEndTime()), null, null);
+            for (AppointmentModel item : list) card(appointmentSection, "VISIT • " + text(item.getStatus(), "UNKNOWN"), date(item.getStartTime()), text(item.getVehicleLabel(), "Vehicle not specified") + "\nEnd: " + date(item.getEndTime()), item.getAppointmentId()!=null?"View appointment":null, ()->{int request=generation;appointmentDialogs.manage(item,()->{if(valid(request))open(Page.BOOKINGS);});});
             if (list.size() == 50) card(appointmentSection, "RESULT LIMIT", "50 appointments shown", "Older records are not shown yet.", null, null);
         });
     }

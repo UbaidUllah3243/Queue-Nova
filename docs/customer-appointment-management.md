@@ -1,0 +1,12 @@
+# Customer appointment management — Package 8A
+
+Merge over corrected 7B only. The patch preserves all previous queue rules and regression tests. No new Gradle or npm dependencies.
+
+## Workflow
+Services → Book appointment → choose compatible vehicle → choose published future slot (PKT) → confirm → Bookings → View appointment → Cancel or Reschedule. Server-confirmed Firestore transactions only. The old appointment remains RESCHEDULED and linked to a replacement appointment, with its old slot released in the same atomic operation. Cancelled appointments remain in history. Optional notes field is initialized empty; rescheduling preserves existing notes. Only future CONFIRMED appointments can be changed by the customer.
+
+## Data and security
+No production data entry is required yet. 8B will implement slot publication/check-in. The test suite seeds isolated fixtures with active automotive organization, appointment-enabled service, compatible active bay and owned active vehicle. Each slot has one reservation, enforced by linked atomic writes and security rules. Staff/admin reads retain existing scope; customer reads reserved slots only for their own appointment. Slots contain no vehicle/customer names. Counter documents stay private. A customer cannot create slots. `previousAppointmentId` and `replacementAppointmentId` are optional history links in Firestore; older model versions can ignore them, and this UI does not display the link IDs. No cross-slot customer/vehicle overlap guard yet; bay non-overlap is a required slot-publishing invariant for 8B. Clock checks in the UI are advisory; rules enforce server time. Failed/conflicted mutations show an error and require refresh, never an optimistic success. No offline bookings. Slots and history queries currently limited to 50 results.
+
+## Verification
+Run `./gradlew clean testDebugUnitTest assembleDebug` and the existing local Firestore emulator command. Expected 241 total security tests (211 + 30); no new JVM tests. Publish only on successful regression results. Firebase index for `appointment_slots`: organizationId ASC, serviceId ASC, status ASC, startTime ASC. `appointments`: userId ASC, startTime DESC. Use the index creation URL from Firebase when a query needs an index. End-to-end testing requires provisioned service center, service, verified customer, vehicle and valid bay/slots; defer until 8B as agreed. If a valid test fails, retain previous production rules and report log rather than opening rules.
