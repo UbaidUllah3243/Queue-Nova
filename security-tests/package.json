@@ -1,0 +1,19 @@
+{
+  "name": "queuenova-security-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node rules.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.0",
+    "firebase-tools": "15.39.0"
+  },
+  "overrides": {
+    "firebase-tools": {
+      "tar": "8.1.7"
+    }
+  }
+}
