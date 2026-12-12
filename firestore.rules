@@ -70,6 +70,7 @@ service cloud.firestore {
       allow list: if active() && limited() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
       match /memberships/{uid} {
         allow get: if active() && (own(uid) || admin(org));
+        allow list: if limited() && admin(org);
         // Privileged provisioning is console/trusted-admin only at this stage.
       }
     }

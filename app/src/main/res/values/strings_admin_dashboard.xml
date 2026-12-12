@@ -1,0 +1,7 @@
+<resources>
+ <string name="admin_workspace">Admin workspace</string>
+ <string name="admin_search">Search this page</string>
+ <string name="admin_services">Services</string>
+ <string name="admin_team">Team</string>
+ <string name="admin_operations">Operations</string>
+</resources>

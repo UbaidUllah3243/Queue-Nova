@@ -57,7 +57,7 @@ try {
       'services/serviceClosed':{serviceId:'serviceClosed',organizationId:'orgA',isActive:false,name:'Closed Service'},
       'vehicles/carA':vehicle('carA','alice'), 'vehicles/carB':vehicle('carB','bob'),
       'vehicles/carSuspended':vehicle('carSuspended','suspended'),
-      'queues/queueA':{queueId:'queueA',organizationId:'orgA',serviceId:'serviceA',status:'OPEN'},
+      'queues/queueA':{queueId:'queueA',organizationId:'orgA',serviceId:'serviceA',serviceDate:'2026-12-12',status:'OPEN'},
       'queues/queueA/active_tokens/alice':{userId:'alice',tokenId:'tokenA',vehicleId:'carA',createdAt:stamp},
       'tokens/tokenA':token('tokenA','alice'), 'tokens/tokenB':token('tokenB','bob'),
       'tokens/tokenOtherOrg':token('tokenOtherOrg','bob','orgB','serviceB'),
@@ -71,7 +71,7 @@ try {
       'feedback/feedbackA':{userId:'alice',organizationId:'orgA',serviceId:'serviceA',rating:5},
       'notifications/noticeA':{userId:'alice',title:'Test notification',isRead:false},
       'notifications/noticeB':{userId:'bob',title:'Test notification',isRead:false},
-      'audit_logs/logA':{organizationId:'orgA',action:'TEST'},
+      'audit_logs/logA':{organizationId:'orgA',action:'TEST',createdAt:stamp},
       'audit_logs/logB':{organizationId:'orgB',action:'TEST'},
       'unknown/test':{value:'test'}
     };
@@ -170,6 +170,23 @@ try {
   await check('Unverified customer cannot edit profile',false,()=>edit(unverified('alice'),'users/alice',{fullName:'Denied Edit',updatedAt:serverTimestamp()}));
   await check('Unverified staff cannot access assigned token',false,()=>op(unverified('staff'),'tokens/tokenA'));
   await check('Unverified admin cannot access audit log',false,()=>op(unverified('admin'),'audit_logs/logA'));
+  // Admin workspace query regression cases.
+  await check('Admin lists own organization memberships',true,()=>list(admin,'organizations/orgA/memberships',limit(50)));
+  await check('Admin cannot list other organization memberships',false,()=>list(admin,'organizations/orgB/memberships',limit(50)));
+  await check('Staff cannot list organization memberships',false,()=>list(s,'organizations/orgA/memberships',limit(50)));
+  await check('Customer cannot list organization memberships',false,()=>list(a,'organizations/orgA/memberships',limit(50)));
+  await check('Unverified admin cannot list memberships',false,()=>list(unverified('admin'),'organizations/orgA/memberships',limit(50)));
+  await check('Admin membership list requires limit',false,()=>list(admin,'organizations/orgA/memberships'));
+  await check('Admin membership list rejects excessive limit',false,()=>list(admin,'organizations/orgA/memberships',limit(51)));
+  await check('Admin daily queues query',true,()=>list(admin,'queues',where('organizationId','==','orgA'),where('serviceDate','==','2026-12-12'),limit(50)));
+  await check('Admin organization appointments query',true,()=>list(admin,'appointments',where('organizationId','==','orgA'),limit(50)));
+  await check('Admin organization bays query',true,()=>list(admin,'counters',where('organizationId','==','orgA'),limit(50)));
+  await check('Admin organization feedback query',true,()=>list(admin,'feedback',where('organizationId','==','orgA'),limit(50)));
+  await check('Admin organization service history query',true,()=>list(admin,'service_records',where('organizationId','==','orgA'),limit(50)));
+  await check('Admin organization audit query',true,()=>list(admin,'audit_logs',where('organizationId','==','orgA'),orderBy('createdAt','desc'),limit(50)));
+  await check('Admin cannot list foreign appointments',false,()=>list(admin,'appointments',where('organizationId','==','orgB'),limit(50)));
+  await check('Staff cannot list organization-wide bays',false,()=>list(s,'counters',where('organizationId','==','orgA'),limit(50)));
+  await check('Admin cannot change existing membership role',false,()=>edit(admin,'organizations/orgA/memberships/staff',{role:'ADMIN'}));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

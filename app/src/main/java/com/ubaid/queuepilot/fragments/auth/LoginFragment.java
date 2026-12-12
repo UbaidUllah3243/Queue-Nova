@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.ubaid.queuepilot.R;
 import com.ubaid.queuepilot.fragments.customer.CustomerDashboardController;
 import com.ubaid.queuepilot.fragments.staff.StaffDashboardController;
+import com.ubaid.queuepilot.fragments.admin.AdminDashboardController;
 import com.ubaid.queuepilot.databinding.FragmentLoginBinding;
 import com.ubaid.queuepilot.utils.AuthFormPolicy;
 import com.ubaid.queuepilot.utils.InputValidator;
@@ -34,6 +35,7 @@ public final class LoginFragment extends Fragment {
     private Mode rendered;
     private CustomerDashboardController customerDashboard;
     private StaffDashboardController staffDashboard;
+    private AdminDashboardController adminDashboard;
     private boolean firstResume = true;
 
     public LoginFragment() { super(R.layout.fragment_login); }
@@ -160,6 +162,7 @@ public final class LoginFragment extends Fragment {
         Mode mode = model.current().mode;
         if (mode == Mode.CUSTOMER && customerDashboard != null && customerDashboard.handleBack()) return;
         if (mode == Mode.STAFF && staffDashboard != null && staffDashboard.handleBack()) return;
+        if (mode == Mode.ADMIN && adminDashboard != null && adminDashboard.handleBack()) return;
         if (mode == Mode.RESET || mode == Mode.REGISTER) switchMode(Mode.LOGIN);
         else if (mode == Mode.EDIT_PROFILE) model.recheckSession();
         else if (model.hasSession()) requireActivity().finish();
@@ -186,6 +189,7 @@ public final class LoginFragment extends Fragment {
         if (binding == null || state == null) return;
         Mode mode = state.mode;
         if (mode == Mode.CUSTOMER && !state.busy && !state.error) {
+            closeAdminDashboard();
             closeStaffDashboard();
             rendered = null;
             visible(binding.authScroll, false);
@@ -197,6 +201,7 @@ public final class LoginFragment extends Fragment {
             return;
         }
         if (mode == Mode.STAFF && !state.busy && !state.error) {
+            closeAdminDashboard();
             closeCustomerDashboard();
             rendered = null;
             visible(binding.authScroll, false);
@@ -208,6 +213,20 @@ public final class LoginFragment extends Fragment {
             }
             return;
         }
+        if (mode == Mode.ADMIN && !state.busy && !state.error) {
+            closeStaffDashboard();
+            closeCustomerDashboard();
+            rendered = null;
+            visible(binding.authScroll, false);
+            visible(binding.customerDashboardHost, true);
+            if (adminDashboard == null) {
+                adminDashboard = new AdminDashboardController(this, binding.customerDashboardHost,
+                        model.profileName(), model.selectedOrganization(), model::changeOrganization,
+                        model::signOut, model::recheckSession);
+            }
+            return;
+        }
+        closeAdminDashboard();
         closeStaffDashboard();
         closeCustomerDashboard();
         visible(binding.customerDashboardHost, false);
@@ -296,7 +315,11 @@ public final class LoginFragment extends Fragment {
     private void closeStaffDashboard() {
         if (staffDashboard != null) { staffDashboard.close(); staffDashboard = null; }
     }
+    private void closeAdminDashboard() {
+        if (adminDashboard != null) { adminDashboard.close(); adminDashboard = null; }
+    }
     @Override public void onDestroyView() {
+        closeAdminDashboard();
         closeStaffDashboard();
         closeCustomerDashboard();
         if (binding != null) binding.authContent.animate().cancel();

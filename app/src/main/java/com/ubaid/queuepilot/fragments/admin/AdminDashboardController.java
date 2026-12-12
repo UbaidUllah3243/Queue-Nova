@@ -1,0 +1,346 @@
+package com.ubaid.queuepilot.fragments.admin;
+
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.FrameLayout;
+import androidx.fragment.app.Fragment;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.Timestamp;
+import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.databinding.LayoutAdminWorkspaceBinding;
+import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
+import com.ubaid.queuepilot.firebase.FirebaseManager;
+import com.ubaid.queuepilot.models.*;
+import com.ubaid.queuepilot.repositories.*;
+import com.ubaid.queuepilot.utils.AccountAccessPolicy;
+import com.ubaid.queuepilot.utils.CustomerDashboardPolicy;
+import com.ubaid.queuepilot.utils.StaffDashboardPolicy;
+import com.ubaid.queuepilot.utils.AdminDashboardPolicy;
+import java.text.DateFormat;
+import java.util.*;
+import java.util.function.Consumer;
+
+/** Organization administration workspace; operational writes remain locked. */
+public final class AdminDashboardController {
+    private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, NOTIFICATIONS, ACCOUNT }
+    private final Fragment owner;
+    private final FrameLayout host;
+    private final LayoutAdminWorkspaceBinding ui;
+    private final String uid, org, name;
+    private final Runnable changeOrganization, signOut, recheck;
+    private final UserRepository users = new UserRepository();
+    private final MembershipRepository memberships = new MembershipRepository();
+    private final OrganizationRepository organizations = new OrganizationRepository();
+    private final ServiceRepository services = new ServiceRepository();
+    private final QueueRepository queues = new QueueRepository();
+    private final AdminDashboardRepository admin = new AdminDashboardRepository();
+    private final AuditLogRepository audit = new AuditLogRepository();
+    private final TokenRepository tokens = new TokenRepository();
+    private final NotificationRepository notifications = new NotificationRepository();
+    private final Map<View, String> searchRows = new LinkedHashMap<>();
+    private String orgName, zoneId, queueService, queueId, queueDay;
+    private Page page = Page.HOME;
+    private int generation;
+    private boolean closed, suppressSearch;
+
+    public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
+            Runnable changeOrganization, Runnable signOut, Runnable recheck) {
+        this.owner = owner; this.host = host; this.org = organizationId;
+        this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
+        this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
+        ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
+        host.addView(ui.getRoot());
+        ui.dashNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.admin_home) open(Page.HOME);
+            else if (id == R.id.admin_services) open(Page.SERVICES);
+            else if (id == R.id.admin_team) open(Page.TEAM);
+            else if (id == R.id.admin_operations) open(Page.OPERATIONS);
+            else return false;
+            return true;
+        });
+        ui.dashNav.setOnItemReselectedListener(item -> {
+            if (item.getItemId() == R.id.admin_home) open(Page.HOME);
+            else if (item.getItemId() == R.id.admin_services) open(Page.SERVICES);
+            else if (item.getItemId() == R.id.admin_team) open(Page.TEAM);
+            else if (item.getItemId() == R.id.admin_operations) open(Page.OPERATIONS);
+        });
+        ui.dashProfile.setOnClickListener(v -> open(Page.ACCOUNT));
+        ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
+        ui.dashRefresh.setOnClickListener(v -> open(page));
+        ui.dashSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { if (!suppressSearch) filter(); }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        open(Page.HOME);
+    }
+    public void close() { closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    private boolean valid(int request) {
+        return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
+                && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
+    }
+    public boolean handleBack() {
+        if (page == Page.HOME) return false;
+        if (page == Page.TOKENS) { open(Page.QUEUES); return true; }
+        if (EnumSet.of(Page.QUEUES, Page.VISITS, Page.BAYS, Page.FEEDBACK, Page.RECORDS, Page.AUDIT).contains(page)) {
+            open(Page.OPERATIONS); return true;
+        }
+        go(R.id.admin_home, Page.HOME); return true;
+    }
+    private void go(int id, Page target) {
+        if (ui.dashNav.getSelectedItemId() == id) open(target); else ui.dashNav.setSelectedItemId(id);
+    }
+    private static String text(String v, String fallback) { return CustomerDashboardPolicy.text(v, fallback); }
+    private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle); }
+    private void clear() { searchRows.clear(); ui.dashContent.removeAllViews(); }
+    private ItemDashboardCardBinding card(String label, String title, String body, String action, Runnable click) {
+        ItemDashboardCardBinding row = ItemDashboardCardBinding.inflate(owner.getLayoutInflater(), ui.dashContent, false);
+        set(row, label, title, body, action, click); ui.dashContent.addView(row.getRoot()); return row;
+    }
+    private void set(ItemDashboardCardBinding row, String label, String title, String body, String action, Runnable click) {
+        row.cardEyebrow.setText(label); row.cardTitle.setText(title); row.cardBody.setText(body);
+        row.cardAction.setText(action == null ? "" : action);
+        row.cardAction.setVisibility(action != null && click != null ? View.VISIBLE : View.GONE);
+        final int request = generation;
+        row.cardAction.setOnClickListener(v -> { if (click != null && valid(request)) click.run(); });
+    }
+    private void searchable(ItemDashboardCardBinding row, String... fields) {
+        StringBuilder combined = new StringBuilder();
+        for (String field : fields) if (field != null) combined.append(field).append(' ');
+        searchRows.put(row.getRoot(), combined.toString()); filter();
+    }
+    private void filter() {
+        if (!valid(generation)) return;
+        String query = ui.dashSearch.getText() == null ? "" : ui.dashSearch.getText().toString();
+        for (Map.Entry<View,String> e : searchRows.entrySet()) e.getKey().setVisibility(
+                CustomerDashboardPolicy.matches(query, e.getValue()) ? View.VISIBLE : View.GONE);
+    }
+    private String date(Timestamp stamp) {
+        if (stamp == null) return "Time unavailable";
+        DateFormat fmt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
+        fmt.setTimeZone(StaffDashboardPolicy.zone(zoneId)); return fmt.format(stamp.toDate());
+    }
+    private <T> void request(Task<RepositoryResult<T>> task, Consumer<T> success, Consumer<RepositoryResult<T>> failure) {
+        final int request = generation;
+        task.addOnCompleteListener(done -> {
+            if (!valid(request)) return;
+            RepositoryResult<T> result = done.isSuccessful() ? done.getResult() : null;
+            if (result != null && result.isSuccess() && result.getData() != null) success.accept(result.getData());
+            else failure.accept(result);
+        });
+    }
+    private String error(RepositoryResult<?> result) { return result == null ? "Check your connection and try again." : text(result.getMessage(), "Try again."); }
+    private void unavailable(String message) {
+        generation++; clear();
+        heading("Access unavailable", "No new administrator data can be confirmed.");
+        card("ACCESS", "Could not verify this workspace", message, "Check account access", recheck);
+        card("ACCOUNT", "Sign out securely", "Return to the sign-in screen.", "Sign out", signOut);
+    }
+    private void dataFailure(RepositoryResult<?> result) {
+        generation++; clear();
+        if (result != null && (result.getError() == RepositoryError.PERMISSION_DENIED || result.getError() == RepositoryError.NOT_AUTHENTICATED
+                || result.getError() == RepositoryError.SESSION_CHANGED || result.getError() == RepositoryError.ACCOUNT_UNAVAILABLE)) {
+            unavailable("The server did not authorize this request. Check your membership and account."); return;
+        }
+        card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
+    }
+    private void open(Page next) {
+        if (closed) return;
+        if (!valid(generation)) { recheck.run(); return; }
+        page = next; generation++; clear();
+        suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
+        ui.dashSearch.clearFocus(); ui.dashScroll.scrollTo(0,0);
+        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT ? View.GONE : View.VISIBLE);
+        heading("Admin workspace", "Checking your service center access…");
+        card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
+        if (!StaffDashboardPolicy.validId(org)) { unavailable("Invalid service center ID."); return; }
+        request(users.getMyProfile(), profile -> {
+            if (!uid.equals(profile.getUid()) || !"ADMIN".equals(profile.getRole()) || !"ACTIVE".equals(profile.getAccountStatus())) {
+                unavailable("Your administrator account is not active."); return;
+            }
+            request(memberships.getMyMembership(org), member -> {
+                if (!AccountAccessPolicy.membershipAllowed(uid, org, "ADMIN", member.getUserId(), member.getOrganizationId(), member.getRole(), member.getIsActive())) {
+                    unavailable("No matching active administrator membership."); return;
+                }
+                request(organizations.getOrganization(org), organization -> {
+                    if (!org.equals(organization.getOrganizationId()) || !Boolean.TRUE.equals(organization.getIsActive()) || !"AUTOMOTIVE".equals(organization.getIndustry())) {
+                        unavailable("This service center is not active."); return;
+                    }
+                    orgName = text(organization.getName(), org); zoneId = organization.getTimeZone();
+                    clear();
+                    switch (next) {
+                        case HOME: home(); break;
+                        case SERVICES: serviceList(); break;
+                        case TEAM: teamList(); break;
+                        case OPERATIONS: operations(); break;
+                        case QUEUES: queueList(); break;
+                        case TOKENS: tokenList(); break;
+                        case VISITS: visitList(); break;
+                        case BAYS: bayList(); break;
+                        case FEEDBACK: feedbackList(); break;
+                        case RECORDS: recordsList(); break;
+                        case AUDIT: auditList(); break;
+                        case NOTIFICATIONS: notificationList(); break;
+                        case ACCOUNT: account(); break;
+                    }
+                }, r -> unavailable(error(r)));
+            }, r -> unavailable(error(r)));
+        }, r -> unavailable(error(r)));
+    }
+    private void home() {
+        heading("Hello, " + name, orgName + " • Administration");
+        card("ORGANIZATION", orgName, "Service center ID: " + org + "\nTime zone: " + StaffDashboardPolicy.zone(zoneId).getID(), "Manage account", () -> open(Page.ACCOUNT));
+        ItemDashboardCardBinding catalog = card("CATALOG", "Loading services…", "Checking the organization catalog.", null, null);
+        request(services.listOrganizationServices(org), list -> {
+            int count = 0, active = 0;
+            for (ServiceModel item : list) if (AdminDashboardPolicy.inScope(org,item.getOrganizationId())) {
+                count++; if (Boolean.TRUE.equals(item.getIsActive())) active++;
+            }
+            set(catalog,"CATALOG",AdminDashboardPolicy.loadedCount(count),"Active in loaded records: " + active,"View services",() -> go(R.id.admin_services, Page.SERVICES));
+        }, this::dataFailure);
+        ItemDashboardCardBinding today = card("TODAY", "Loading queue summaries…", "Reading today's service date.", null, null);
+        String day = StaffDashboardPolicy.serviceDay(System.currentTimeMillis(), zoneId);
+        request(admin.listDailyQueues(org, day), list -> {
+            int count = 0;
+            for (QueueModel q : list) if (AdminDashboardPolicy.inScope(org,q.getOrganizationId()) && day.equals(q.getServiceDate())) count++;
+            set(today,"TODAY • " + day,AdminDashboardPolicy.loadedCount(count),"Recorded queues, not a lifetime total.","View operations",() -> go(R.id.admin_operations, Page.OPERATIONS));
+        }, this::dataFailure);
+        card("TEAM", "Organization memberships", "Inspect staff and administrator assignments.", "View team", () -> go(R.id.admin_team, Page.TEAM));
+        card("OPERATIONS", "Business activity", "Review queues, appointments, bays, service history, feedback and audit entries.", "Open operations", () -> go(R.id.admin_operations, Page.OPERATIONS));
+    }
+    private void operations() {
+        heading("Operations", orgName + " • Business activity");
+        card("QUEUES", "Today's queues", "Inspect queue summaries and recorded tokens.", "View queues", () -> open(Page.QUEUES));
+        card("VISITS", "Appointments", "Inspect confirmed and historical visit records.", "View appointments", () -> open(Page.VISITS));
+        card("BAYS", "Service bays", "Inspect bay status and assignment information.", "View bays", () -> open(Page.BAYS));
+        card("HISTORY", "Completed service records", "Inspect recorded service history.", "View records", () -> open(Page.RECORDS));
+        card("FEEDBACK", "Customer feedback", "Review recorded ratings and comments.", "View feedback", () -> open(Page.FEEDBACK));
+        card("AUDIT", "Activity log", "Inspect available operational audit entries.", "View activity", () -> open(Page.AUDIT));
+    }
+    private void loadedRow(String label, String title, String body) {
+        ItemDashboardCardBinding row = card(label,title,body,null,null); searchable(row,label,title,body);
+    }
+    private <T> void renderList(Task<RepositoryResult<List<T>>> task, String label, Consumer<T> render) {
+        ItemDashboardCardBinding loading = card(label, "Loading records…", "Reading server-confirmed data.", null, null);
+        request(task, list -> {
+            ui.dashContent.removeView(loading.getRoot());
+            int before = searchRows.size();
+            for (T item : list) if (item != null) render.accept(item);
+            int shown = searchRows.size() - before;
+            if (shown == 0) card(label, "No records to display", "No matching valid records were returned.", null, null);
+            else card("RESULTS",AdminDashboardPolicy.loadedCount(list.size()),"Displayed: " + shown + " • Search applies to loaded records only.",null,null);
+        }, this::dataFailure);
+    }
+    private void serviceList() {
+        heading("Service catalog", orgName + " • Active and inactive services");
+        card("CATALOG", "Organization services", "Service creation and editing will be enabled with service management.",null,null);
+        renderList(services.listOrganizationServices(org),"SERVICES", item -> {
+            if (!AdminDashboardPolicy.inScope(org,item.getOrganizationId())) return;
+            String body = text(item.getDescription(),"No description") + "\n" + CustomerDashboardPolicy.price(item.getPriceMinorUnits(), item.getCurrencyCode())
+                + " • " + StaffDashboardPolicy.count(item.getEstimatedDurationMinutes()) + " min\nService ID: " + text(item.getServiceId(),"Unknown");
+            loadedRow(Boolean.TRUE.equals(item.getIsActive()) ? "ACTIVE" : "INACTIVE",text(item.getName(),"Service"),body);
+        });
+    }
+    private void teamList() {
+        heading("Team", orgName + " • Membership directory");
+        card("MEMBERSHIPS", "Staff and administrators", "Displays membership UIDs and service assignments. Personal profiles and role changes are not available here.",null,null);
+        renderList(admin.listMemberships(org),"TEAM", member -> {
+            if (!AdminDashboardPolicy.memberVisible(org,member.getOrganizationId(),member.getRole(),member.getUserId())) return;
+            List<String> ids = StaffDashboardPolicy.visibleAssignments(member.getAssignedServiceIds());
+            String body = "UID: " + member.getUserId() + "\nAssigned service IDs: " + (ids.isEmpty() ? "None recorded" : android.text.TextUtils.join(", ",ids));
+            loadedRow(Boolean.TRUE.equals(member.getIsActive()) ? "ACTIVE MEMBERSHIP" : "INACTIVE MEMBERSHIP",member.getRole(),body);
+        });
+    }
+    private void queueList() {
+        String day = StaffDashboardPolicy.serviceDay(System.currentTimeMillis(), zoneId);
+        heading("Today's queues", orgName + " • " + day);
+        renderList(admin.listDailyQueues(org,day),"QUEUES",q -> {
+            if (!AdminDashboardPolicy.inScope(org,q.getOrganizationId()) || !day.equals(q.getServiceDate()) || !StaffDashboardPolicy.validId(q.getQueueId()) || !StaffDashboardPolicy.validId(q.getServiceId())) return;
+            String body = "Service: " + q.getServiceId() + "\nWaiting: " + StaffDashboardPolicy.count(q.getWaitingCount()) + "\nCompleted: " + StaffDashboardPolicy.count(q.getCompletedCount());
+            ItemDashboardCardBinding row = card(text(q.getStatus(),"Unknown status"),q.getQueueId(),body,"View tokens",() -> {
+                queueId=q.getQueueId(); queueService=q.getServiceId(); queueDay=day; open(Page.TOKENS);
+            }); searchable(row,q.getQueueId(),q.getStatus(),body);
+        });
+    }
+    private void tokenList() {
+        heading("Queue tokens", orgName + " • " + text(queueDay,"Service date"));
+        if (!StaffDashboardPolicy.validId(queueId) || !StaffDashboardPolicy.validId(queueService)) { open(Page.QUEUES); return; }
+        request(queues.getQueue(queueId), q -> {
+            if (!AdminDashboardPolicy.inScope(org,q.getOrganizationId()) || !queueId.equals(q.getQueueId()) || !queueService.equals(q.getServiceId()) || !Objects.equals(queueDay,q.getServiceDate())) {
+                unavailable("The selected queue no longer matches this organization."); return;
+            }
+            renderList(tokens.listQueueTokensForStaff(org,queueService,queueId),"TOKENS", t -> {
+                if (!AdminDashboardPolicy.inScope(org,t.getOrganizationId()) || !queueService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) return;
+                loadedRow(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),text(t.getVehicleLabel(),"Vehicle unspecified") + "\nCreated: " + date(t.getCreatedAt()));
+            });
+        },this::dataFailure);
+    }
+    private void visitList() {
+        heading("Appointments", orgName + " • Recorded visits");
+        renderList(admin.listAppointments(org),"VISITS", a -> {
+            if (!AdminDashboardPolicy.inScope(org,a.getOrganizationId())) return;
+            loadedRow(text(a.getStatus(),"Unknown status"),text(a.getVehicleLabel(),"Vehicle unspecified"),"Service: " + text(a.getServiceId(),"Unknown") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime()));
+        });
+    }
+    private void bayList() {
+        heading("Service bays", orgName + " • Recorded bay status");
+        renderList(admin.listBays(org),"BAYS", b -> {
+            if (!AdminDashboardPolicy.inScope(org,b.getOrganizationId())) return;
+            loadedRow(text(b.getStatus(),"Unknown status"),text(b.getCounterName(),"Service bay"),"Service: " + text(b.getServiceId(),"Unknown") + "\n" + (Boolean.TRUE.equals(b.getIsActive()) ? "Active" : "Inactive") + "\nAssigned staff UID: " + text(b.getAssignedStaffId(),"Unassigned") + "\nUpdated: " + date(b.getUpdatedAt()));
+        });
+    }
+    private void feedbackList() {
+        heading("Customer feedback", orgName + " • Recorded reviews");
+        renderList(admin.listFeedback(org),"FEEDBACK", f -> {
+            if (!AdminDashboardPolicy.inScope(org,f.getOrganizationId())) return;
+            loadedRow(AdminDashboardPolicy.rating(f.getRating()),"Service: " + text(f.getServiceId(),"Unknown"),text(f.getComment(),"No comment") + "\n" + date(f.getCreatedAt()));
+        });
+    }
+    private void recordsList() {
+        heading("Service history", orgName + " • Completed service records");
+        renderList(admin.listServiceRecords(org),"HISTORY", f -> {
+            if (!AdminDashboardPolicy.inScope(org,f.getOrganizationId())) return;
+            loadedRow("SERVICE RECORD",text(f.getServiceName(),"Service"),"Vehicle ID: " + text(f.getVehicleId(),"Unknown") + "\nCompleted: " + date(f.getCompletedAt()));
+        });
+    }
+    private void auditList() {
+        heading("Activity log", orgName + " • Operational entries (not tamper-proof)");
+        renderList(audit.listOrganizationLogs(org),"ACTIVITY", a -> {
+            if (!AdminDashboardPolicy.inScope(org,a.getOrganizationId())) return;
+            loadedRow(text(a.getEntityType(),"Activity"),text(a.getAction(),"Unknown action"),"Entity: " + text(a.getEntityId(),"Unknown") + "\n" + date(a.getCreatedAt()));
+        });
+    }
+    private void notificationList() {
+        heading("Notifications", "Your latest account notifications");
+        ItemDashboardCardBinding loading = card("INBOX", "Loading notifications…", "Reading server records.", null, null);
+        request(notifications.listMyNotifications(), list -> {
+            ui.dashContent.removeView(loading.getRoot());
+            if (list.isEmpty()) card("INBOX", "You're all caught up", "No notifications recorded.", null, null);
+            for (NotificationModel n : list) {
+                if (!uid.equals(n.getUserId())) continue;
+                String title = text(n.getTitle(), "Notification"), body = text(n.getMessage(), "") + "\n" + date(n.getCreatedAt());
+                boolean read = Boolean.TRUE.equals(n.getIsRead());
+                ItemDashboardCardBinding row = card(read ? "READ" : "UNREAD",title,body,
+                        !read && StaffDashboardPolicy.validId(n.getNotificationId()) ? "Mark as read" : null,
+                        () -> markRead(n.getNotificationId())); searchable(row,title,body);
+            }
+        }, this::dataFailure);
+    }
+    private void markRead(String id) {
+        if (!valid(generation)) return;
+        final int request = ++generation; clear(); card("INBOX", "Updating notification…", "Confirming with server.", null, null);
+        notifications.markRead(id).addOnCompleteListener(done -> {
+            if (!valid(request)) return;
+            RepositoryResult<Void> result = done.isSuccessful() ? done.getResult() : null;
+            if (result != null && result.isSuccess()) open(Page.NOTIFICATIONS); else dataFailure(result);
+        });
+    }
+    private void account() {
+        heading("Admin account", "Verified administrator workspace");
+        card("PROFILE", name, orgName + "\nRole: ADMIN\nService center ID: " + org, "Check account access", recheck);
+        card("WORKSPACE", "Change service center", "Only your authorized memberships can open a workspace.", "Change workspace", changeOrganization);
+        card("SESSION", "Sign out securely", "Clear the current session and catalog cache.", "Sign out", signOut);
+    }
+}
