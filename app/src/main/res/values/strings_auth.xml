@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_back">Go back</string>
+    <string name="auth_brand">QueueNova</string>
+    <string name="auth_section">YOUR TIME. YOUR WAY.</string>
+    <string name="auth_login_title">Welcome back.</string>
+    <string name="auth_login_subtitle">Sign in to manage your vehicle services and appointments.</string>
+    <string name="auth_register_title">Create your account.</string>
+    <string name="auth_register_subtitle">Start your journey to a smarter service experience.</string>
+    <string name="auth_reset_title">Reset your password.</string>
+    <string name="auth_reset_subtitle">Enter your email to request a secure password reset link.</string>
+    <string name="auth_verify_title">Check your inbox.</string>
+    <string name="auth_verify_subtitle">Open the verification link in your inbox, or request a new one. Return here to check your status.</string>
+    <string name="auth_verified_title">Email verified.</string>
+    <string name="auth_verified_subtitle">Your email address has been confirmed successfully.</string>
+    <string name="auth_email">Email address</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm">Confirm password</string>
+    <string name="auth_strength">Password requirements: %1$d/5 met</string>
+    <string name="auth_policy">At least 8 characters, with uppercase, lowercase, a number and a special character.</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_create">Create account</string>
+    <string name="auth_send_reset">Send reset link</string>
+    <string name="auth_check">Check verification</string>
+    <string name="auth_resend">Send verification email again</string>
+    <string name="auth_forgot">Forgot password?</string>
+    <string name="auth_new_account">New to QueueNova? Create an account</string>
+    <string name="auth_existing">Already have an account? Sign in</string>
+    <string name="auth_return_login">Back to sign in</string>
+    <string name="auth_sign_out">Sign out</string>
+    <string name="auth_welcome">Back to welcome</string>
+    <string name="auth_footer">Secure access • Email authentication</string>
+    <string name="auth_loading">Working…</string>
+    <string name="auth_busy_back">Please allow the current request to finish.</string>
+    <string name="auth_invalid_email">Enter a valid email address.</string>
+    <string name="auth_invalid_password">Enter your password.</string>
+    <string name="auth_password_policy_error">Meet all password requirements.</string>
+    <string name="auth_password_mismatch">Passwords do not match.</string>
+    <string name="auth_logo_description">QueueNova Nova Spark logo</string>
+</resources>
