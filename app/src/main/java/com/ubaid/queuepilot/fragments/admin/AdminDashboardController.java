@@ -25,6 +25,8 @@ import java.util.function.Consumer;
 public final class AdminDashboardController {
     private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, NOTIFICATIONS, ACCOUNT }
     private final Fragment owner;
+    private final CatalogEditor catalogEditor;
+    private OrganizationModel currentOrganization;
     private final FrameLayout host;
     private final LayoutAdminWorkspaceBinding ui;
     private final String uid, org, name;
@@ -46,7 +48,7 @@ public final class AdminDashboardController {
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.host = host; this.org = organizationId;
+        this.owner = owner; this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -76,7 +78,7 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -168,7 +170,7 @@ public final class AdminDashboardController {
                     if (!org.equals(organization.getOrganizationId()) || !Boolean.TRUE.equals(organization.getIsActive()) || !"AUTOMOTIVE".equals(organization.getIndustry())) {
                         unavailable("This service center is not active."); return;
                     }
-                    orgName = text(organization.getName(), org); zoneId = organization.getTimeZone();
+                    currentOrganization = organization; orgName = text(organization.getName(), org); zoneId = organization.getTimeZone();
                     clear();
                     switch (next) {
                         case HOME: home(); break;
@@ -192,6 +194,7 @@ public final class AdminDashboardController {
     private void home() {
         heading("Hello, " + name, orgName + " • Administration");
         card("ORGANIZATION", orgName, "Service center ID: " + org + "\nTime zone: " + StaffDashboardPolicy.zone(zoneId).getID(), "Manage account", () -> open(Page.ACCOUNT));
+        card("SETTINGS", "Service center details", "Edit the public name, description, address and contact details.", "Edit service center", () -> catalogEditor.organization(org, currentOrganization, () -> open(Page.HOME)));
         ItemDashboardCardBinding catalog = card("CATALOG", "Loading services…", "Checking the organization catalog.", null, null);
         request(services.listOrganizationServices(org), list -> {
             int count = 0, active = 0;
@@ -235,12 +238,14 @@ public final class AdminDashboardController {
     }
     private void serviceList() {
         heading("Service catalog", orgName + " • Active and inactive services");
-        card("CATALOG", "Organization services", "Service creation and editing will be enabled with service management.",null,null);
+        card("CATALOG", "Organization services", "Create services or edit their pricing, availability and vehicle support.","Add service",() -> catalogEditor.service(org,null,() -> open(Page.SERVICES)));
         renderList(services.listOrganizationServices(org),"SERVICES", item -> {
             if (!AdminDashboardPolicy.inScope(org,item.getOrganizationId())) return;
             String body = text(item.getDescription(),"No description") + "\n" + CustomerDashboardPolicy.price(item.getPriceMinorUnits(), item.getCurrencyCode())
                 + " • " + StaffDashboardPolicy.count(item.getEstimatedDurationMinutes()) + " min\nService ID: " + text(item.getServiceId(),"Unknown");
-            loadedRow(Boolean.TRUE.equals(item.getIsActive()) ? "ACTIVE" : "INACTIVE",text(item.getName(),"Service"),body);
+            if (!StaffDashboardPolicy.validId(item.getServiceId())) return;
+            ItemDashboardCardBinding row = card(Boolean.TRUE.equals(item.getIsActive()) ? "ACTIVE" : "INACTIVE", text(item.getName(),"Service"), body, "Edit service", () -> catalogEditor.service(org,item,() -> open(Page.SERVICES)));
+            searchable(row,item.getName(),item.getCategory(),body);
         });
     }
     private void teamList() {

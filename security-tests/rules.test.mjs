@@ -187,6 +187,37 @@ try {
   await check('Admin cannot list foreign appointments',false,()=>list(admin,'appointments',where('organizationId','==','orgB'),limit(50)));
   await check('Staff cannot list organization-wide bays',false,()=>list(s,'counters',where('organizationId','==','orgA'),limit(50)));
   await check('Admin cannot change existing membership role',false,()=>edit(admin,'organizations/orgA/memberships/staff',{role:'ADMIN'}));
+  // Catalog management regression: only verified active matching admins can write.
+  const freshService=(id,org='orgA')=>({serviceId:id,organizationId:org,name:'Test Brake Service',description:'Fictional service',category:'Maintenance',currencyCode:'PKR',estimatedDurationMinutes:45,priceMinorUnits:250000,maximumDailyTokens:20,supportedVehicleTypes:['CAR','SUV'],supportsAppointments:true,supportsWalkIns:true,isActive:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  const details={name:'Test Service Center',description:'Fictional center',address:'Test Road',contactNumber:'+92 300 1234567'};
+  await check('Admin edits own organization public details',true,()=>edit(admin,'organizations/orgA',details));
+  await check('Admin cannot edit foreign organization',false,()=>edit(admin,'organizations/orgB',details));
+  await check('Staff cannot edit organization details',false,()=>edit(s,'organizations/orgA',details));
+  await check('Admin cannot change organization industry',false,()=>edit(admin,'organizations/orgA',{industry:'HEALTHCARE'}));
+  await check('Admin cannot change organization active status',false,()=>edit(admin,'organizations/orgA',{isActive:false}));
+  await check('Admin creates service in own organization transaction',true,()=>runTransaction(admin,async tx=>{await tx.get(doc(admin,'organizations/orgA'));tx.set(doc(admin,'services/catalogNew'),freshService('catalogNew'));}));
+  await check('Customer cannot create service',false,()=>put(a,'services/catalogCustomer',freshService('catalogCustomer')));
+  await check('Staff cannot create service',false,()=>put(s,'services/catalogStaff',freshService('catalogStaff')));
+  await check('Unverified admin cannot create service',false,()=>put(unverified('admin'),'services/catalogUnverified',freshService('catalogUnverified')));
+  await check('Admin cannot create service in other organization',false,()=>put(admin,'services/catalogForeign',freshService('catalogForeign','orgB')));
+  await check('Mismatched service ID denied',false,()=>put(admin,'services/catalogMismatch',freshService('wrongId')));
+  await check('Negative price denied',false,()=>put(admin,'services/catalogNegative',{...freshService('catalogNegative'),priceMinorUnits:-1}));
+  await check('Fractional minor-unit price denied',false,()=>put(admin,'services/catalogFraction',{...freshService('catalogFraction'),priceMinorUnits:1.5}));
+  await check('Invalid duration denied',false,()=>put(admin,'services/catalogDuration',{...freshService('catalogDuration'),estimatedDurationMinutes:0}));
+  await check('Invalid vehicle type denied',false,()=>put(admin,'services/catalogType',{...freshService('catalogType'),supportedVehicleTypes:['PLANE']}));
+  await check('Duplicate vehicle types denied',false,()=>put(admin,'services/catalogDuplicate',{...freshService('catalogDuplicate'),supportedVehicleTypes:['CAR','CAR']}));
+  await check('Active service needs a booking method',false,()=>put(admin,'services/catalogMethod',{...freshService('catalogMethod'),supportsAppointments:false,supportsWalkIns:false}));
+  await check('Unexpected private field denied',false,()=>put(admin,'services/catalogExtra',{...freshService('catalogExtra'),privateNotes:'not permitted'}));
+  await check('Admin updates own service price',true,()=>edit(admin,'services/catalogNew',{priceMinorUnits:300000,updatedAt:serverTimestamp()}));
+  await check('Staff cannot update service price',false,()=>edit(s,'services/catalogNew',{priceMinorUnits:100,updatedAt:serverTimestamp()}));
+  await check('Organization reassignment denied',false,()=>edit(admin,'services/catalogNew',{organizationId:'orgB',updatedAt:serverTimestamp()}));
+  await check('Changing creation timestamp denied',false,()=>edit(admin,'services/catalogNew',{createdAt:stamp,updatedAt:serverTimestamp()}));
+  await check('Admin retires service',true,()=>edit(admin,'services/catalogNew',{isActive:false,updatedAt:serverTimestamp()}));
+  await check('Customer cannot read retired service',false,()=>op(a,'services/catalogNew'));
+  await check('Admin can read retired service',true,()=>op(admin,'services/catalogNew'));
+  await check('Admin reactivates service',true,()=>edit(admin,'services/catalogNew',{isActive:true,updatedAt:serverTimestamp()}));
+  await check('Customer reads reactivated service',true,()=>op(a,'services/catalogNew'));
+  await check('Hard deletion remains denied',false,()=>deleteDoc(doc(admin,'services/catalogNew')));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

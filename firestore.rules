@@ -46,6 +46,33 @@ service cloud.firestore {
     function ownRecord() { return active() && resource.data.userId == request.auth.uid; }
     function serviceOperator() { return manages(resource.data.organizationId, resource.data.serviceId); }
 
+
+    function catalogAdmin(org) {
+      return admin(org) && get(profilePath()).data.role == 'ADMIN'
+        && exists(/databases/$(database)/documents/organizations/$(org))
+        && get(/databases/$(database)/documents/organizations/$(org)).data.organizationId == org
+        && get(/databases/$(database)/documents/organizations/$(org)).data.isActive == true
+        && get(/databases/$(database)/documents/organizations/$(org)).data.industry == 'AUTOMOTIVE';
+    }
+    function organizationDetails(d) {
+      return textBetween(d.name,2,100) && textBetween(d.description,0,1000)
+        && textBetween(d.address,2,300) && phone(d.contactNumber);
+    }
+    function serviceFields(d) {
+      return d.keys().hasAll(['serviceId','organizationId','name','description','category','currencyCode','estimatedDurationMinutes','priceMinorUnits','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','createdAt','updatedAt'])
+        && d.keys().hasOnly(['serviceId','organizationId','name','description','category','currencyCode','estimatedDurationMinutes','priceMinorUnits','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','createdAt','updatedAt'])
+        && textBetween(d.name,2,100) && textBetween(d.description,0,1000) && textBetween(d.category,2,80)
+        && d.currencyCode == 'PKR' && d.priceMinorUnits is int && d.priceMinorUnits >= 0 && d.priceMinorUnits <= 100000000
+        && d.estimatedDurationMinutes is int && d.estimatedDurationMinutes >= 5 && d.estimatedDurationMinutes <= 480
+        && d.maximumDailyTokens is int && d.maximumDailyTokens >= 1 && d.maximumDailyTokens <= 1000
+        && d.supportedVehicleTypes is list && d.supportedVehicleTypes.size() >= 1 && d.supportedVehicleTypes.size() <= 6
+        && d.supportedVehicleTypes.hasOnly(['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER'])
+        && d.supportedVehicleTypes.toSet().size() == d.supportedVehicleTypes.size()
+        && d.supportsAppointments is bool && d.supportsWalkIns is bool && d.isActive is bool
+        && (!d.isActive || d.supportsAppointments || d.supportsWalkIns)
+        && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+
     match /users/{uid} {
       // Own missing profile must be readable for the initialization transaction.
       allow get: if verified() && own(uid);
@@ -68,6 +95,9 @@ service cloud.firestore {
     match /organizations/{org} {
       allow get: if active() && ((resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE') || admin(org));
       allow list: if active() && limited() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
+      allow update: if catalogAdmin(org)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','address','contactNumber'])
+        && organizationDetails(request.resource.data);
       match /memberships/{uid} {
         allow get: if active() && (own(uid) || admin(org));
         allow list: if limited() && admin(org);
@@ -77,6 +107,14 @@ service cloud.firestore {
     match /services/{id} {
       allow get: if active() && (resource.data.isActive == true || serviceOperator());
       allow list: if active() && limited() && (resource.data.isActive == true || admin(resource.data.organizationId));
+      allow create: if catalogAdmin(request.resource.data.organizationId)
+        && request.resource.data.serviceId == id && serviceFields(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if catalogAdmin(resource.data.organizationId)
+        && request.resource.data.serviceId == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','category','priceMinorUnits','estimatedDurationMinutes','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','updatedAt'])
+        && serviceFields(request.resource.data);
+      // No hard deletion: retain references for bookings and history.
     }
     match /vehicles/{id} {
       // A create transaction reads the proposed document first; a missing record contains no private data.
