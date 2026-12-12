@@ -216,11 +216,127 @@ service cloud.firestore {
         && issueLinked(t.queueId,id);
     }
 
+    // 7B: one processing lane per queue; all token transitions are coupled to the queue.
+    function pilotDate() {
+      let d = request.time + duration.value(5, 'h');
+      return string(d.year()) + '-' + (d.month() < 10 ? '0' : '') + string(d.month()) + '-' + (d.day() < 10 ? '0' : '') + string(d.day());
+    }
+    function operator(org, sid) {
+      return manages(org,sid) && get(profilePath()).data.role == get(membershipPath(org)).data.role;
+    }
+    function servicePath(sid) { return /databases/$(database)/documents/services/$(sid); }
+    function recordPath(id) { return /databases/$(database)/documents/service_records/$(id); }
+    function operatorLockPath(q, uid) { return /databases/$(database)/documents/queues/$(q)/active_tokens/$(uid); }
+    function openable(q) {
+      let s = get(servicePath(q.serviceId)).data;
+      let o = get(/databases/$(database)/documents/organizations/$(q.organizationId)).data;
+      return s.serviceId == q.serviceId && s.organizationId == q.organizationId && s.isActive == true
+        && (s.supportsWalkIns == true || s.supportsAppointments == true)
+        && o.organizationId == q.organizationId && o.isActive == true && o.industry == 'AUTOMOTIVE';
+    }
+    function newDailyQueue(id,q) {
+      let keys = ['queueId','organizationId','serviceId','serviceDate','status','lastIssuedNumber','currentServingNumber','waitingCount','completedCount','averageWaitMinutes','openedAt','closedAt','updatedAt','processingTokenId'];
+      return q.keys().hasAll(keys) && q.keys().hasOnly(keys)
+        && q.organizationId.matches('[^/~]+') && q.serviceId.matches('[^/~]+')
+        && q.queueId == id && id == q.organizationId + '~' + q.serviceId + '~' + q.serviceDate
+        && q.serviceDate == pilotDate() && operator(q.organizationId,q.serviceId) && openable(q)
+        && q.status == 'OPEN' && q.lastIssuedNumber == 0 && q.currentServingNumber == 0
+        && q.waitingCount == 0 && q.completedCount == 0 && q.averageWaitMinutes == 0
+        && q.openedAt == request.time && q.updatedAt == request.time && q.closedAt == null && q.processingTokenId == null;
+    }
+    function queueStateChange(old,next) {
+      return operator(old.organizationId,old.serviceId) && next.updatedAt == request.time
+        && next.diff(old).affectedKeys().hasOnly(['status','updatedAt','closedAt'])
+        && old.waitingCount is int && old.waitingCount >= 0
+        && ((old.status == 'OPEN' && next.status == 'PAUSED' && next.closedAt == null)
+          || (old.status == 'PAUSED' && next.status == 'OPEN' && samePilotDay(old) && openable(old) && next.closedAt == null)
+          || (old.status in ['OPEN','PAUSED'] && next.status == 'CLOSED' && old.waitingCount == 0
+            && old.get('processingTokenId',null) == null && next.closedAt == request.time));
+    }
+    function operatorTokenLink(q,id,t) {
+      return t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
+        && t.source == 'ONLINE' && t.appointmentId == null && t.counterId == null && t.userId is string
+        && t.tokenId is string && t.sequenceNumber is int && t.sequenceNumber > 0 && t.sequenceNumber <= q.lastIssuedNumber;
+    }
+    function matchingLock(q,t) {
+      let l = get(operatorLockPath(q,t.userId)).data;
+      return l.userId == t.userId && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId;
+    }
+    function operatorStep(id,old,next) {
+      let t = get(tokenPath(next.mutationTokenId)).data;
+      let n = getAfter(tokenPath(next.mutationTokenId)).data;
+      let lane = old.get('processingTokenId',null);
+      return operator(old.organizationId,old.serviceId) && old.status in ['OPEN','PAUSED']
+        && old.queueId == id && next.updatedAt == request.time && next.mutationTokenId == t.tokenId
+        && old.waitingCount is int && old.waitingCount >= 0 && old.completedCount is int && old.completedCount >= 0
+        && operatorTokenLink(old,id,t) && matchingLock(id,t)
+        && next.diff(old).affectedKeys().hasOnly(['processingTokenId','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
+        && ((t.status == 'WAITING' && n.status == 'CALLED' && lane == null && old.waitingCount > 0
+            && next.processingTokenId == t.tokenId && next.waitingCount == old.waitingCount - 1
+            && next.completedCount == old.completedCount && next.currentServingNumber == old.currentServingNumber)
+          || (t.status == 'CALLED' && n.status == 'SERVING' && lane == t.tokenId && next.processingTokenId == lane
+            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount && next.currentServingNumber == t.sequenceNumber)
+          || (t.status == 'SERVING' && n.status == 'COMPLETED' && lane == t.tokenId && next.processingTokenId == null
+            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount + 1
+            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId))
+            && !exists(recordPath(t.tokenId)) && existsAfter(recordPath(t.tokenId)))
+          || (t.status == 'CALLED' && n.status == 'NO_SHOW' && lane == t.tokenId && next.processingTokenId == null
+            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
+            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId)))
+          || (t.status == 'WAITING' && n.status == 'CANCELLED' && old.waitingCount > 0 && next.processingTokenId == lane
+            && next.waitingCount == old.waitingCount - 1 && next.completedCount == old.completedCount
+            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId))));
+    }
+    function operatorTokenUpdate(id,t,n) {
+      let q = get(queuePath(t.queueId)).data;
+      let after = getAfter(queuePath(t.queueId)).data;
+      return operator(t.organizationId,t.serviceId) && id == t.tokenId && operatorTokenLink(q,t.queueId,t)
+        && after.mutationTokenId == id && after.updatedAt == request.time && q.updatedAt != request.time
+        && after.diff(q).affectedKeys().hasOnly(['processingTokenId','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
+        && ((t.status == 'WAITING' && n.status == 'CALLED' && n.calledAt == request.time
+            && q.get('processingTokenId',null) == null && after.processingTokenId == id && after.waitingCount == q.waitingCount - 1
+            && n.diff(t).affectedKeys().hasOnly(['status','calledAt']))
+          || (t.status == 'CALLED' && n.status == 'SERVING' && n.serviceStartedAt == request.time
+            && q.get('processingTokenId',null) == id && after.processingTokenId == id && after.currentServingNumber == t.sequenceNumber
+            && n.diff(t).affectedKeys().hasOnly(['status','serviceStartedAt']))
+          || (t.status == 'SERVING' && n.status == 'COMPLETED' && n.completedAt == request.time
+            && q.get('processingTokenId',null) == id && after.processingTokenId == null && after.completedCount == q.completedCount + 1
+            && n.diff(t).affectedKeys().hasOnly(['status','completedAt']))
+          || ((t.status == 'CALLED' && n.status == 'NO_SHOW' || t.status == 'WAITING' && n.status == 'CANCELLED')
+            && n.cancelledAt == request.time && ((t.status == 'CALLED' && q.get('processingTokenId',null) == id && after.processingTokenId == null)
+              || (t.status == 'WAITING' && after.waitingCount == q.waitingCount - 1)) && n.diff(t).affectedKeys().hasOnly(['status','cancelledAt'])));
+    }
+    function operatorRelease(q,uid,l) {
+      let t = get(tokenPath(l.tokenId)).data;
+      let n = getAfter(tokenPath(l.tokenId)).data;
+      let after = getAfter(queuePath(q)).data;
+      return operator(t.organizationId,t.serviceId) && t.queueId == q && t.userId == uid && l.userId == uid
+        && after.mutationTokenId == l.tokenId && after.updatedAt == request.time
+        && ((t.status == 'SERVING' && n.status == 'COMPLETED') || (t.status == 'CALLED' && n.status == 'NO_SHOW')
+          || (t.status == 'WAITING' && n.status == 'CANCELLED'));
+    }
+    function completionRecord(id,r) {
+      let t = get(tokenPath(id)).data;
+      let n = getAfter(tokenPath(id)).data;
+      let q = getAfter(queuePath(t.queueId)).data;
+      let keys = ['recordId','userId','vehicleId','organizationId','serviceId','tokenId','appointmentId','staffId','counterId','serviceName','serviceNotes','odometerKm','startedAt','completedAt','createdAt'];
+      return r.keys().hasAll(keys) && r.keys().hasOnly(keys)
+        && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
+        && q.mutationTokenId == id && q.updatedAt == request.time && n.completedAt == request.time
+        && r.recordId == id && r.tokenId == id && r.userId == t.userId && r.vehicleId == t.vehicleId
+        && r.organizationId == t.organizationId && r.serviceId == t.serviceId && r.appointmentId == t.appointmentId
+        && r.counterId == t.counterId && r.staffId == request.auth.uid
+        && r.serviceName == get(servicePath(t.serviceId)).data.name && textBetween(r.serviceNotes,0,1000)
+        && r.odometerKm == null && t.serviceStartedAt is timestamp && r.startedAt == t.serviceStartedAt && r.completedAt == request.time && r.createdAt == request.time;
+    }
+
     match /queues/{id} {
       // Queue summaries must never contain private customer or vehicle details.
       allow get: if active();
       allow list: if active() && limited();
-      allow update: if queueMutation(id);
+      allow create: if newDailyQueue(id,request.resource.data);
+      allow update: if queueMutation(id) || queueStateChange(resource.data,request.resource.data)
+        || operatorStep(id,resource.data,request.resource.data);
       match /active_tokens/{uid} {
         allow get: if active() && own(uid);
         allow create: if customer() && own(uid)
@@ -228,7 +344,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['userId','tokenId','vehicleId','createdAt'])
           && request.resource.data.userId == uid && request.resource.data.createdAt == request.time
           && issueLinked(id,request.resource.data.tokenId);
-        allow delete: if customer() && own(uid) && cancelLinked(id,resource.data.tokenId);
+        allow delete: if (customer() && own(uid) && cancelLinked(id,resource.data.tokenId))
+          || operatorRelease(id,uid,resource.data);
       }
     }
     match /tokens/{id} {
@@ -237,6 +354,7 @@ service cloud.firestore {
         && request.resource.data.status == 'CANCELLED' && request.resource.data.cancelledAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
         && cancelLinked(resource.data.queueId,id);
+      allow update: if operatorTokenUpdate(id,resource.data,request.resource.data);
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }
@@ -255,6 +373,7 @@ service cloud.firestore {
       allow list: if limited() && serviceOperator();
     }
     match /service_records/{id} {
+      allow create: if completionRecord(id,request.resource.data);
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }

@@ -8,6 +8,9 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
+import com.ubaid.queuepilot.utils.QueueOperatorPolicy;
+import com.ubaid.queuepilot.utils.QueueCustomerPolicy;
 import com.ubaid.queuepilot.databinding.LayoutStaffWorkspaceBinding;
 import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
 import com.ubaid.queuepilot.firebase.FirebaseManager;
@@ -20,7 +23,7 @@ import java.text.DateFormat;
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Read-only service operations workspace; only existing notification read updates are allowed. */
+/** Staff workspace with transactional queue operations. */
 public final class StaffDashboardController {
     private enum Page { HOME, QUEUES, TOKENS, VISITS, BAYS, NOTIFICATIONS, ACCOUNT }
     private final Fragment owner;
@@ -33,6 +36,9 @@ public final class StaffDashboardController {
     private final OrganizationRepository organizations = new OrganizationRepository();
     private final ServiceRepository services = new ServiceRepository();
     private final QueueRepository queues = new QueueRepository();
+    private final QueueOperationsRepository queueOps = new QueueOperationsRepository();
+    private final QueueOperationsDialogs queueDialogs;
+    private String chosenQueueDay;
     private final TokenRepository tokens = new TokenRepository();
     private final AppointmentRepository appointments = new AppointmentRepository();
     private final CounterRepository counters = new CounterRepository();
@@ -46,7 +52,7 @@ public final class StaffDashboardController {
 
     public StaffDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.host = host; this.org = organizationId;
+        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = StaffDashboardPolicy.name(name);
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutStaffWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -76,7 +82,7 @@ public final class StaffDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
+    public void close() { queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -144,6 +150,7 @@ public final class StaffDashboardController {
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
     private void open(Page next) {
+        queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         page = next; generation++; clear();
@@ -223,9 +230,11 @@ public final class StaffDashboardController {
         }
     }
     private void queueList() {
-        final String day = StaffDashboardPolicy.serviceDay(System.currentTimeMillis(), zoneId);
-        heading("Today's queues", serviceName + " • " + day);
-        card("SERVICE", serviceName, "Queue summaries use recorded server counts. Queue processing is not enabled yet.", "Change service", () -> go(R.id.staff_home, Page.HOME));
+        final String day = chosenQueueDay == null ? QueueCustomerPolicy.today(System.currentTimeMillis()) : chosenQueueDay;
+        heading("Service queues", serviceName + " • " + day);
+        card("DATE","Choose service date","Open earlier queues to finish outstanding work.","Change date",()->queueDialogs.pickDate(d->{chosenQueueDay=d;open(Page.QUEUES);}));
+        if(QueueCustomerPolicy.today(System.currentTimeMillis()).equals(day)) card("QUEUE","Open today’s queue","Create a queue if one does not exist.","Open queue",()->queueDialogs.openToday(org,selectedService,()->open(Page.QUEUES)));
+        card("SERVICE", serviceName, "Queue summaries use recorded server counts. Select a queue to manage it.", "Change service", () -> go(R.id.staff_home, Page.HOME));
         ItemDashboardCardBinding loading = card("QUEUE", "Loading queues…", "Checking today's service date.", null, null);
         request(queues.listServiceQueues(org, selectedService, day), list -> {
             ui.dashContent.removeView(loading.getRoot());
@@ -243,24 +252,33 @@ public final class StaffDashboardController {
     private void tokenList() {
         if (!StaffDashboardPolicy.validId(queueId)) { open(Page.QUEUES); return; }
         heading("Queue tokens", serviceName + " • " + text(queueDay, "Service date"));
-        card("QUEUE", "Token list", "First 50 records in sequence order. Call, serve and complete actions will be enabled with queue management.", "Back to queues", () -> open(Page.QUEUES));
+        card("QUEUE", "Token list", "Up to 50 active records. Call next queries the earliest waiting token separately.", "Back to queues", () -> open(Page.QUEUES));
         ItemDashboardCardBinding loading = card("TOKENS", "Loading tokens…", "Reading assigned queue records.", null, null);
         // Confirm queue linkage rather than trusting the selected ID alone.
         request(queues.getQueue(queueId), q -> {
             if (!queueId.equals(q.getQueueId()) || !org.equals(q.getOrganizationId()) || !selectedService.equals(q.getServiceId()) || !Objects.equals(queueDay,q.getServiceDate())) {
                 unavailable("Queue does not belong to this selected service."); return;
             }
-            request(tokens.listQueueTokensForStaff(org, selectedService, queueId), list -> {
+            queueActions(q,selectedService);
+            request(queueOps.activeTokens(org, selectedService, queueId), list -> {
                 ui.dashContent.removeView(loading.getRoot());
                 if (list.isEmpty()) card("TOKENS", "No tokens recorded", "Confirmed tokens will appear here.", null, null);
                 for (TokenModel t : list) {
                     if (!org.equals(t.getOrganizationId()) || !selectedService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) continue;
                     String number = text(t.getTokenNumber(), "Token"), status = text(t.getStatus(), "Unknown status");
                     String body = text(t.getVehicleLabel(), "Vehicle not specified") + "\nCreated: " + date(t.getCreatedAt());
-                    ItemDashboardCardBinding row = card(status,number,body,null,null); searchable(row,status,number,body);
+                    ItemDashboardCardBinding row = card(status,number,body,QueueOperatorPolicy.processing(q.getStatus()) ? "Manage token" : null,()->queueDialogs.token(org,selectedService,queueId,t,()->open(Page.TOKENS))); searchable(row,status,number,body);
                 }
             }, this::dataFailure);
         }, this::dataFailure);
+    }
+    private void queueActions(QueueModel q,String service) {
+        String id=q.getQueueId();String status=q.getStatus();
+        if(!QueueOperatorPolicy.processing(status))return;
+        card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. One token can be called or serving per queue.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
+        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
+        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
+        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,"CLOSED",()->open(Page.TOKENS)));
     }
     private void visitList() {
         heading("Appointments", serviceName + " • Recent scheduled visits");

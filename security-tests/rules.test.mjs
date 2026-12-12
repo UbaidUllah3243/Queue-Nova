@@ -316,6 +316,77 @@ try {
     const la=(await op(a,'queues/qaRace/active_tokens/alice')).data(),lb=(await op(b,'queues/qaRace/active_tokens/bob')).data();
     if(!x||!y||!la||!lb||x.userId!=='alice'||y.userId!=='bob'||la.tokenId!==tid(18)||lb.tokenId!==tid(19)||[x.sequenceNumber,y.sequenceNumber].sort((m,n)=>m-n).join(',')!=='1,2'||q.lastIssuedNumber!==2||q.waitingCount!==2)throw new Error('Counter or lock invariant failed');
   });
+  // Package 7B: staff queue operations (isolated from 7A fixtures).
+  const daily='orgA~serviceQueue~'+qDay;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await edit(db,'organizations/orgA/memberships/staff',{assignedServiceIds:['serviceA','serviceQueue']});
+    await edit(db,'services/serviceQueue',{name:'Test queue service',maximumDailyTokens:10});
+    await put(db,'services/serviceOther',{serviceId:'serviceOther',organizationId:'orgB',isActive:true,supportsWalkIns:true,name:'Other service'});
+  });
+  const dailyDoc=(id=daily,org='orgA',sid='serviceQueue',day=qDay)=>({...queueFixture(id),organizationId:org,serviceId:sid,serviceDate:day,processingTokenId:null,openedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  await check('Customer cannot open queue',false,()=>put(a,'queues/'+daily,dailyDoc()));
+  await check('Inactive staff cannot open queue',false,()=>put(inactive,'queues/'+daily,dailyDoc()));
+  await check('Unverified staff cannot open queue',false,()=>put(unverified('staff'),'queues/'+daily,dailyDoc()));
+  await check('Wrong deterministic queue ID denied',false,()=>put(admin,'queues/forgedDaily',dailyDoc('forgedDaily')));
+  await check('Wrong service date denied',false,()=>put(admin,'queues/orgA~serviceQueue~2020-01-01',dailyDoc('orgA~serviceQueue~2020-01-01','orgA','serviceQueue','2020-01-01')));
+  await check('Cross organization opening denied',false,()=>put(admin,'queues/orgB~serviceOther~'+qDay,dailyDoc('orgB~serviceOther~'+qDay,'orgB','serviceOther')));
+  await check('Initial queue counts cannot be forged',false,()=>put(admin,'queues/'+daily,{...dailyDoc(),waitingCount:10}));
+  await check('Assigned staff opens daily queue',true,()=>put(s,'queues/'+daily,dailyDoc()));
+  await check('Existing queue cannot be reset',false,()=>put(admin,'queues/'+daily,dailyDoc()));
+  await check('Admin pauses queue',true,()=>edit(admin,'queues/'+daily,{status:'PAUSED',updatedAt:serverTimestamp(),closedAt:null}));
+  await check('Paused daily queue denies join',false,()=>atomicIssue(a,'alice',daily,'carQueueA',tid(31)));
+  await check('Assigned staff resumes queue',true,()=>edit(s,'queues/'+daily,{status:'OPEN',updatedAt:serverTimestamp(),closedAt:null}));
+  await check('Alice joins new daily queue',true,()=>atomicIssue(a,'alice',daily,'carQueueA',tid(32)));
+  await check('Bob joins new daily queue',true,()=>atomicIssue(b,'bob',daily,'carQueueB',tid(33)));
+  await check('Nonempty queue cannot close',false,()=>edit(admin,'queues/'+daily,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  async function staffMove(db,id,state,mode='all',recordOverride={}){
+    const qr=doc(db,'queues',daily),tr=doc(db,'tokens',id);
+    const q=(await getDoc(qr)).data(),t=(await getDoc(tr)).data();
+    const batch=writeBatch(db),now=serverTimestamp();
+    const qn={processingTokenId:q.processingTokenId??null,waitingCount:q.waitingCount,completedCount:q.completedCount,currentServingNumber:q.currentServingNumber,mutationTokenId:id,updatedAt:now};
+    let field;
+    if(state==='CALLED'){qn.processingTokenId=id;qn.waitingCount--;field='calledAt';}
+    else if(state==='SERVING'){qn.currentServingNumber=t.sequenceNumber;field='serviceStartedAt';}
+    else if(state==='COMPLETED'){qn.completedCount++;qn.processingTokenId=null;field='completedAt';}
+    else if(state==='NO_SHOW'){qn.processingTokenId=null;field='cancelledAt';}
+    else {qn.waitingCount--;field='cancelledAt';}
+    if(mode!=='noQueue')batch.update(qr,qn);
+    if(mode!=='noToken')batch.update(tr,{status:state,[field]:now});
+    if(['COMPLETED','NO_SHOW','CANCELLED'].includes(state)&&mode!=='noLock')batch.delete(doc(db,'queues',daily,'active_tokens',t.userId));
+    if(state==='COMPLETED'&&mode!=='noRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:t.userId,vehicleId:t.vehicleId,organizationId:t.organizationId,serviceId:t.serviceId,tokenId:id,appointmentId:null,staffId:db===admin?'admin':'staff',counterId:null,serviceName:'Test queue service',serviceNotes:'Test completion',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now,...recordOverride});
+    return batch.commit();
+  }
+  await check('Standalone call denied',false,()=>staffMove(s,tid(32),'CALLED','noQueue'));
+  await check('Queue processing update without token denied',false,()=>staffMove(s,tid(32),'CALLED','noToken'));
+  await check('Customer cannot call own token',false,()=>staffMove(a,tid(32),'CALLED'));
+  await check('Cannot skip called state',false,()=>staffMove(s,tid(32),'SERVING'));
+  await check('Concurrent calls acquire only one lane',true,async()=>{
+    const results=await Promise.allSettled([staffMove(s,tid(32),'CALLED'),staffMove(admin,tid(33),'CALLED')]);
+    if(results.filter(x=>x.status==='fulfilled').length!==1)throw new Error('Expected exactly one call');
+    const q=(await op(admin,'queues/'+daily)).data();if(q.waitingCount!==1||!q.processingTokenId)throw new Error('Lane invariant failed');
+  });
+  const calledId=(await op(admin,'queues/'+daily)).data().processingTokenId;
+  const waitingId=calledId===tid(32)?tid(33):tid(32);
+  await check('Second call while lane busy denied',false,()=>staffMove(s,waitingId,'CALLED'));
+  await check('Called customer cannot cancel as waiting',false,()=>atomicCancel(calledId===tid(32)?a:b,calledId===tid(32)?'alice':'bob',daily,calledId));
+  await check('Cannot complete before serving',false,()=>staffMove(s,calledId,'COMPLETED'));
+  await check('Assigned staff starts service',true,()=>staffMove(s,calledId,'SERVING'));
+  await check('Serving token cannot be marked no-show',false,()=>staffMove(s,calledId,'NO_SHOW'));
+  await check('Completion without record denied',false,()=>staffMove(s,calledId,'COMPLETED','noRecord'));
+  await check('Completion without lock deletion denied',false,()=>staffMove(s,calledId,'COMPLETED','noLock'));
+  await check('Forged history owner denied',false,()=>staffMove(s,calledId,'COMPLETED','all',{userId:'forged'}));
+  await check('Valid completion creates service history',true,()=>staffMove(s,calledId,'COMPLETED'));
+  await check('Completed record is customer readable',true,()=>op(calledId===tid(32)?a:b,'service_records/'+calledId));
+  await check('Completed record cannot be edited',false,()=>edit(admin,'service_records/'+calledId,{serviceNotes:'Tampered'}));
+  await check('Repeated completion denied',false,()=>staffMove(s,calledId,'COMPLETED'));
+  await check('Next waiting token can be called',true,()=>staffMove(admin,waitingId,'CALLED'));
+  await check('Called token no-show releases lane',true,()=>staffMove(admin,waitingId,'NO_SHOW'));
+  await check('No-show lock released and can rejoin',true,()=>atomicIssue(waitingId===tid(32)?a:b,waitingId===tid(32)?'alice':'bob',daily,waitingId===tid(32)?'carQueueA':'carQueueB',tid(34)));
+  await check('Staff cancels waiting token',true,()=>staffMove(s,tid(34),'CANCELLED'));
+  await check('Empty queue closes',true,()=>edit(admin,'queues/'+daily,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await check('Closed queue cannot reopen',false,()=>edit(admin,'queues/'+daily,{status:'OPEN',closedAt:null,updatedAt:serverTimestamp()}));
+  await check('Closed queue cannot accept online token',false,()=>atomicIssue(a,'alice',daily,'carQueueA',tid(35)));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

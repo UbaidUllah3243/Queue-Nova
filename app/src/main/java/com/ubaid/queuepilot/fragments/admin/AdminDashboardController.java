@@ -8,6 +8,9 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
+import com.ubaid.queuepilot.utils.QueueOperatorPolicy;
+import com.ubaid.queuepilot.utils.QueueCustomerPolicy;
 import com.ubaid.queuepilot.databinding.LayoutAdminWorkspaceBinding;
 import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
 import com.ubaid.queuepilot.firebase.FirebaseManager;
@@ -21,7 +24,7 @@ import java.text.DateFormat;
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Organization administration workspace; operational writes remain locked. */
+/** Organization administration workspace with transactional queue operations. */
 public final class AdminDashboardController {
     private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, NOTIFICATIONS, ACCOUNT }
     private final Fragment owner;
@@ -36,6 +39,9 @@ public final class AdminDashboardController {
     private final OrganizationRepository organizations = new OrganizationRepository();
     private final ServiceRepository services = new ServiceRepository();
     private final QueueRepository queues = new QueueRepository();
+    private final QueueOperationsRepository queueOps = new QueueOperationsRepository();
+    private final QueueOperationsDialogs queueDialogs;
+    private String chosenQueueDay;
     private final AdminDashboardRepository admin = new AdminDashboardRepository();
     private final AuditLogRepository audit = new AuditLogRepository();
     private final TokenRepository tokens = new TokenRepository();
@@ -48,7 +54,7 @@ public final class AdminDashboardController {
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
+        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -78,7 +84,7 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -149,6 +155,7 @@ public final class AdminDashboardController {
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
     private void open(Page next) {
+        queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         page = next; generation++; clear();
@@ -204,7 +211,7 @@ public final class AdminDashboardController {
             set(catalog,"CATALOG",AdminDashboardPolicy.loadedCount(count),"Active in loaded records: " + active,"View services",() -> go(R.id.admin_services, Page.SERVICES));
         }, this::dataFailure);
         ItemDashboardCardBinding today = card("TODAY", "Loading queue summaries…", "Reading today's service date.", null, null);
-        String day = StaffDashboardPolicy.serviceDay(System.currentTimeMillis(), zoneId);
+        String day = QueueCustomerPolicy.today(System.currentTimeMillis());
         request(admin.listDailyQueues(org, day), list -> {
             int count = 0;
             for (QueueModel q : list) if (AdminDashboardPolicy.inScope(org,q.getOrganizationId()) && day.equals(q.getServiceDate())) count++;
@@ -215,7 +222,7 @@ public final class AdminDashboardController {
     }
     private void operations() {
         heading("Operations", orgName + " • Business activity");
-        card("QUEUES", "Today's queues", "Inspect queue summaries and recorded tokens.", "View queues", () -> open(Page.QUEUES));
+        card("QUEUES", "Service queues", "Manage daily queues and active tokens.", "View queues", () -> open(Page.QUEUES));
         card("VISITS", "Appointments", "Inspect confirmed and historical visit records.", "View appointments", () -> open(Page.VISITS));
         card("BAYS", "Service bays", "Inspect bay status and assignment information.", "View bays", () -> open(Page.BAYS));
         card("HISTORY", "Completed service records", "Inspect recorded service history.", "View records", () -> open(Page.RECORDS));
@@ -246,6 +253,7 @@ public final class AdminDashboardController {
             if (!StaffDashboardPolicy.validId(item.getServiceId())) return;
             ItemDashboardCardBinding row = card(Boolean.TRUE.equals(item.getIsActive()) ? "ACTIVE" : "INACTIVE", text(item.getName(),"Service"), body, "Edit service", () -> catalogEditor.service(org,item,() -> open(Page.SERVICES)));
             searchable(row,item.getName(),item.getCategory(),body);
+            if(Boolean.TRUE.equals(item.getIsActive())) card("QUEUE",text(item.getName(),"Service"),"Open this service’s daily queue.","Open today’s queue",()->queueDialogs.openToday(org,item.getServiceId(),()->{chosenQueueDay=null;open(Page.QUEUES);}));
         });
     }
     private void teamList() {
@@ -259,8 +267,10 @@ public final class AdminDashboardController {
         });
     }
     private void queueList() {
-        String day = StaffDashboardPolicy.serviceDay(System.currentTimeMillis(), zoneId);
-        heading("Today's queues", orgName + " • " + day);
+        String day = chosenQueueDay == null ? QueueCustomerPolicy.today(System.currentTimeMillis()) : chosenQueueDay;
+        heading("Service queues", orgName + " • " + day);
+        card("DATE","Choose service date","Open earlier queues to finish outstanding work.","Change date",()->queueDialogs.pickDate(d->{chosenQueueDay=d;open(Page.QUEUES);}));
+        card("QUEUE","Open today’s queue","Choose an active service in the catalog.","Services",()->open(Page.SERVICES));
         renderList(admin.listDailyQueues(org,day),"QUEUES",q -> {
             if (!AdminDashboardPolicy.inScope(org,q.getOrganizationId()) || !day.equals(q.getServiceDate()) || !StaffDashboardPolicy.validId(q.getQueueId()) || !StaffDashboardPolicy.validId(q.getServiceId())) return;
             String body = "Service: " + q.getServiceId() + "\nWaiting: " + StaffDashboardPolicy.count(q.getWaitingCount()) + "\nCompleted: " + StaffDashboardPolicy.count(q.getCompletedCount());
@@ -276,11 +286,21 @@ public final class AdminDashboardController {
             if (!AdminDashboardPolicy.inScope(org,q.getOrganizationId()) || !queueId.equals(q.getQueueId()) || !queueService.equals(q.getServiceId()) || !Objects.equals(queueDay,q.getServiceDate())) {
                 unavailable("The selected queue no longer matches this organization."); return;
             }
-            renderList(tokens.listQueueTokensForStaff(org,queueService,queueId),"TOKENS", t -> {
+            queueActions(q,queueService);
+            renderList(queueOps.activeTokens(org,queueService,queueId),"TOKENS", t -> {
                 if (!AdminDashboardPolicy.inScope(org,t.getOrganizationId()) || !queueService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) return;
-                loadedRow(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),text(t.getVehicleLabel(),"Vehicle unspecified") + "\nCreated: " + date(t.getCreatedAt()));
+                String body=text(t.getVehicleLabel(),"Vehicle unspecified") + "\nCreated: " + date(t.getCreatedAt());
+                ItemDashboardCardBinding row=card(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,queueService,queueId,t,()->open(Page.TOKENS))); searchable(row,t.getTokenNumber(),body,t.getStatus());
             });
         },this::dataFailure);
+    }
+    private void queueActions(QueueModel q,String service) {
+        String id=q.getQueueId();String status=q.getStatus();
+        if(!QueueOperatorPolicy.processing(status))return;
+        card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. One token can be called or serving per queue.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
+        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
+        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
+        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,"CLOSED",()->open(Page.TOKENS)));
     }
     private void visitList() {
         heading("Appointments", orgName + " • Recorded visits");
