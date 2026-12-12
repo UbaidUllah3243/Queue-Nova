@@ -1,0 +1,3 @@
+<resources>
+<string name="dash_brand">QueueNova</string><string name="dash_customer">Customer workspace</string><string name="dash_notifications">Notifications</string><string name="dash_profile">Account and profile</string><string name="dash_refresh">Refresh</string><string name="dash_search">Search services or service centers</string><string name="dash_home">Home</string><string name="dash_services">Services</string><string name="dash_bookings">Bookings</string><string name="dash_ai">Nova AI</string>
+</resources>

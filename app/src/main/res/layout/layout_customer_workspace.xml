@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="?android:attr/colorBackground">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ic_queuenova_logo" android:contentDescription="@null"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dash_brand" android:textAppearance="@style/TextAppearance.QueueNova.HeadingSmall" android:textColor="?attr/colorOnSurface"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dash_customer" android:textAppearance="@style/TextAppearance.QueueNova.Caption" android:textColor="?attr/colorOnSurfaceVariant"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/dashNotifications" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_dash_bell" android:tint="?attr/colorOnSurface" android:contentDescription="@string/dash_notifications"/>
+        <ImageButton android:id="@+id/dashProfile" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_dash_person" android:tint="?attr/colorOnSurface" android:contentDescription="@string/dash_profile"/>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/colorOutlineVariant"/>
+    <androidx.core.widget.NestedScrollView android:id="@+id/dashScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="16dp" android:paddingBottom="24dp">
+            <TextView android:id="@+id/dashTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface" android:accessibilityHeading="true"/>
+            <TextView android:id="@+id/dashSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textAppearance="@style/TextAppearance.QueueNova.Body" android:textColor="?attr/colorOnSurfaceVariant"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/dashRefresh" style="@style/Widget.QueueNova.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dash_refresh"/>
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/dashSearchLayout" style="@style/Widget.QueueNova.Input" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:hint="@string/dash_search" android:visibility="gone" app:startIconDrawable="@drawable/ic_nova_search" app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/dashSearch" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="text" android:imeOptions="actionSearch" android:saveEnabled="false"/>
+            </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout android:id="@+id/dashContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@+id/dashNav" android:layout_width="match_parent" android:layout_height="wrap_content" app:menu="@menu/menu_dashboard_customer" app:labelVisibilityMode="labeled" app:itemIconTint="@color/dash_navigation_tint" app:itemTextColor="@color/dash_navigation_tint" app:itemHorizontalTranslationEnabled="false" android:background="?attr/colorSurface" />
+</LinearLayout>

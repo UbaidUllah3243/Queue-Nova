@@ -19,6 +19,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.textfield.TextInputEditText;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.fragments.customer.CustomerDashboardController;
 import com.ubaid.queuepilot.databinding.FragmentLoginBinding;
 import com.ubaid.queuepilot.utils.AuthFormPolicy;
 import com.ubaid.queuepilot.utils.InputValidator;
@@ -30,6 +31,7 @@ public final class LoginFragment extends Fragment {
     private FragmentLoginBinding binding;
     private AuthViewModel model;
     private Mode rendered;
+    private CustomerDashboardController customerDashboard;
     private boolean firstResume = true;
 
     public LoginFragment() { super(R.layout.fragment_login); }
@@ -154,6 +156,7 @@ public final class LoginFragment extends Fragment {
             return;
         }
         Mode mode = model.current().mode;
+        if (mode == Mode.CUSTOMER && customerDashboard != null && customerDashboard.handleBack()) return;
         if (mode == Mode.RESET || mode == Mode.REGISTER) switchMode(Mode.LOGIN);
         else if (mode == Mode.EDIT_PROFILE) model.recheckSession();
         else if (model.hasSession()) requireActivity().finish();
@@ -179,6 +182,19 @@ public final class LoginFragment extends Fragment {
     private void render(AuthViewModel.State state) {
         if (binding == null || state == null) return;
         Mode mode = state.mode;
+        if (mode == Mode.CUSTOMER && !state.busy && !state.error) {
+            rendered = null;
+            visible(binding.authScroll, false);
+            visible(binding.customerDashboardHost, true);
+            if (customerDashboard == null) {
+                customerDashboard = new CustomerDashboardController(this, binding.customerDashboardHost,
+                        model.profileName(), model::editProfile, model::signOut, model::recheckSession);
+            }
+            return;
+        }
+        closeCustomerDashboard();
+        visible(binding.customerDashboardHost, false);
+        visible(binding.authScroll, true);
         boolean changed = rendered != mode;
         boolean form = mode == Mode.LOGIN || mode == Mode.REGISTER || mode == Mode.RESET;
         boolean register = mode == Mode.REGISTER;
@@ -217,7 +233,7 @@ public final class LoginFragment extends Fragment {
                 binding.authContent.setAlpha(0.7f);
                 binding.authContent.animate().alpha(1f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
             }
-            binding.getRoot().smoothScrollTo(0, 0);
+            binding.authScroll.smoothScrollTo(0, 0);
         }
         visible(binding.authForm, form);
         visible(binding.profileForm, profileForm);
@@ -257,7 +273,11 @@ public final class LoginFragment extends Fragment {
         if (firstResume) firstResume = false;
         else if (model != null) model.onForeground();
     }
+    private void closeCustomerDashboard() {
+        if (customerDashboard != null) { customerDashboard.close(); customerDashboard = null; }
+    }
     @Override public void onDestroyView() {
+        closeCustomerDashboard();
         if (binding != null) binding.authContent.animate().cancel();
         binding = null; super.onDestroyView();
     }
