@@ -1,0 +1,7 @@
+<resources>
+ <string name="staff_workspace">Staff workspace</string>
+ <string name="staff_search">Search this page</string>
+ <string name="staff_queues">Queues</string>
+ <string name="staff_visits">Visits</string>
+ <string name="staff_bays">Service bays</string>
+</resources>
