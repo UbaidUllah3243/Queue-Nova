@@ -554,6 +554,61 @@ try {
   await check('10A owner can still cancel confirmed visit',true,()=>edit(a,pathForBay(at1),release));
   await check('10A inactive bay rejects slot publication',false,()=>put(admin,pathForBay(at2+h),slotForBay(at2+h)));
   await check('10A reactivation restores booking eligibility',true,async()=>{await edit(admin,scheduledBayPath,{isActive:true,status:'AVAILABLE',updatedAt:serverTimestamp()});await edit(a,pathForBay(at2),bookForBay(at2));});
+  // Parallel reservations on distinct bays; retain the 320 baseline cases.
+  const bayOne=tid(210),bayTwo=tid(211);
+  await check('Parallel admin creates bay one',true,()=>put(admin,'counters/'+bayOne,bayData({counterId:bayOne})));
+  await check('Parallel admin creates bay two',true,()=>put(admin,'counters/'+bayTwo,bayData({counterId:bayTwo,counterName:'Bay 2'})));
+  async function bayMove(db,id,state,bid,mode='all'){
+    const qr=doc(db,'queues',mixedQ),tr=doc(db,'tokens',id),br=doc(db,'counters',bid),q=(await getDoc(qr)).data(),t=(await getDoc(tr)).data(),batch=writeBatch(db),now=serverTimestamp();
+    const qn={processingTokenId:null,activeBayCount:q.activeBayCount??0,waitingCount:q.waitingCount,completedCount:q.completedCount,currentServingNumber:q.currentServingNumber,mutationTokenId:id,updatedAt:now};let field;
+    if(state==='CALLED'){qn.activeBayCount++;qn.waitingCount--;field='calledAt';}
+    else if(state==='SERVING'){qn.currentServingNumber=Math.max(q.currentServingNumber,t.sequenceNumber);field='serviceStartedAt';}
+    else if(state==='COMPLETED'){qn.completedCount++;qn.activeBayCount--;field='completedAt';}
+    else if(state==='NO_SHOW'){qn.activeBayCount--;field='cancelledAt';}
+    if(mode==='badCount')qn.activeBayCount+=2;
+    if(mode!=='noQueue')batch.update(qr,qn);
+    if(mode!=='noToken')batch.update(tr,{status:state,[field]:now,...(state==='CALLED'?{counterId:bid}:{})});
+    if(mode!=='noBay'&&state==='CALLED')batch.update(br,{status:'BUSY',currentTokenId:id,updatedAt:now});
+    if(mode!=='noBay'&&['COMPLETED','NO_SHOW'].includes(state))batch.update(br,{status:'AVAILABLE',currentTokenId:null,updatedAt:now});
+    if(t.source==='ONLINE'&&['COMPLETED','NO_SHOW'].includes(state)&&mode!=='noLock')batch.delete(doc(db,'queues',mixedQ,'active_tokens',t.userId));
+    if(t.source==='ONLINE'&&state==='COMPLETED'&&mode!=='noRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:t.userId,vehicleId:t.vehicleId,organizationId:t.organizationId,serviceId:t.serviceId,tokenId:id,appointmentId:null,staffId:db===admin?'admin':'staff',counterId:bid,serviceName:'Guest service',serviceNotes:'Parallel completion',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
+    return batch.commit();
+  }
+  await check('Parallel cross service bay denied',false,()=>bayMove(s,tid(105),'CALLED',scheduledBay));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'counters/'+bayOne,{assignedStaffId:'anotherStaff'});});
+  await check('Parallel other staff assignment denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'counters/'+bayOne,{assignedStaffId:'staff',supportedVehicleTypes:['SUV']});});
+  await check('Parallel incompatible bay denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'counters/'+bayOne,{supportedVehicleTypes:['CAR'],isActive:false,status:'INACTIVE'});});
+  await check('Parallel inactive bay denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'counters/'+bayOne,{isActive:true,status:'AVAILABLE'});});
+  await check('Parallel standalone occupancy denied',false,()=>edit(s,'counters/'+bayOne,{status:'BUSY',currentTokenId:tid(105),updatedAt:serverTimestamp()}));
+  await check('Parallel call without bay write denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne,'noBay'));
+  await check('Parallel call without queue denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne,'noQueue'));
+  await check('Parallel call without token denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne,'noToken'));
+  await check('Parallel forged count denied',false,()=>bayMove(s,tid(105),'CALLED',bayOne,'badCount'));
+  await check('Parallel registered token acquires first bay',true,()=>bayMove(s,tid(105),'CALLED',bayOne));
+  await check('Parallel occupied bay rejects second token',false,()=>bayMove(s,tid(106),'CALLED',bayOne));
+  await check('Parallel guest acquires second bay',true,()=>bayMove(s,tid(106),'CALLED',bayTwo));
+  await check('Parallel two occupied bays recorded',true,async()=>{const q=(await op(s,'queues/'+mixedQ)).data();if(q.activeBayCount!==2||q.waitingCount!==0)throw Error('Parallel count mismatch');});
+  await check('Parallel busy queue cannot close',false,()=>edit(s,'queues/'+mixedQ,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+  await check('Parallel start guest',true,()=>bayMove(s,tid(106),'SERVING',bayTwo));
+  await check('Parallel start registered',true,()=>bayMove(s,tid(105),'SERVING',bayOne));
+  await check('Parallel start order does not regress last started',true,async()=>{const q=(await op(s,'queues/'+mixedQ)).data();if(q.currentServingNumber!==2)throw Error('Last started regressed');});
+  await check('Parallel both tokens actually serving',true,async()=>{const first=(await op(s,'tokens/'+tid(105))).data();const second=(await op(s,'tokens/'+tid(106))).data();if(first.status!=='SERVING'||second.status!=='SERVING'||!first.serviceStartedAt||!second.serviceStartedAt)throw Error('Both starts must commit');});
+  await check('Parallel mixed status and sequence mutation denied',false,()=>edit(s,'queues/'+mixedQ,{status:'PAUSED',lastIssuedNumber:99,updatedAt:serverTimestamp()}));
+  await check('Parallel customer forged active bay count denied',false,()=>edit(a,'queues/'+mixedQ,{activeBayCount:0,updatedAt:serverTimestamp()}));
+  await check('Parallel completion without record denied',false,()=>bayMove(s,tid(105),'COMPLETED',bayOne,'noRecord'));
+  await check('Parallel completion without bay release denied',false,()=>bayMove(s,tid(105),'COMPLETED',bayOne,'noBay'));
+  await check('Parallel completion without lock release denied',false,()=>bayMove(s,tid(105),'COMPLETED',bayOne,'noLock'));
+  await check('Parallel registered completion releases first bay',true,()=>bayMove(s,tid(105),'COMPLETED',bayOne));
+  await check('Parallel guest still owns second bay',true,async()=>{const q=(await op(s,'queues/'+mixedQ)).data();const b=(await op(s,'counters/'+bayTwo)).data();if(q.activeBayCount!==1||b.currentTokenId!==tid(106))throw Error('Other reservation changed');});
+  await check('Parallel guest completion releases second bay',true,()=>bayMove(s,tid(106),'COMPLETED',bayTwo));
+  await check('Parallel issue third guest after two completions',true,()=>walkIn(s,tid(107),{},'all',mixedQ));
+  await check('Parallel call third guest into freed bay',true,()=>bayMove(s,tid(107),'CALLED',bayOne));
+  await check('Parallel no-show releases bay',true,()=>bayMove(s,tid(107),'NO_SHOW',bayOne));
+  await check('Parallel all bays available and counts consistent',true,async()=>{const q=(await op(s,'queues/'+mixedQ)).data();const one=(await op(s,'counters/'+bayOne)).data();const two=(await op(s,'counters/'+bayTwo)).data();if(q.activeBayCount!==0||q.waitingCount!==0||q.completedCount!==2||one.status!=='AVAILABLE'||two.status!=='AVAILABLE')throw Error('Release/count mismatch');});
+  await check('Parallel queue closed after both completions',true,()=>edit(s,'queues/'+mixedQ,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

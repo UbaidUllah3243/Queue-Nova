@@ -239,7 +239,10 @@ service cloud.firestore {
       return string(d.year()) + '-' + (d.month() < 10 ? '0' : '') + string(d.month()) + '-' + (d.day() < 10 ? '0' : '') + string(d.day());
     }
     function operator(org, sid) {
-      return manages(org,sid) && get(profilePath()).data.role == get(membershipPath(org)).data.role;
+      let p = get(profilePath()).data;
+      let m = get(membershipPath(org)).data;
+      return verified() && p.accountStatus == 'ACTIVE' && m.isActive == true && p.role == m.role
+        && (m.role == 'ADMIN' || (m.role == 'STAFF' && sid in m.assignedServiceIds));
     }
     function servicePath(sid) { return /databases/$(database)/documents/services/$(sid); }
     function recordPath(id) { return /databases/$(database)/documents/service_records/$(id); }
@@ -268,61 +271,87 @@ service cloud.firestore {
         && ((old.status == 'OPEN' && next.status == 'PAUSED' && next.closedAt == null)
           || (old.status == 'PAUSED' && next.status == 'OPEN' && samePilotDay(old) && openable(old) && next.closedAt == null)
           || (old.status in ['OPEN','PAUSED'] && next.status == 'CLOSED' && old.waitingCount == 0
-            && old.get('processingTokenId',null) == null && next.closedAt == request.time));
+            && old.get('processingTokenId',null) == null && old.get('activeBayCount',0) == 0 && next.closedAt == request.time));
     }
     function operatorTokenLink(q,id,t) {
       return t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
-        && (guestToken(t) || (t.source == 'ONLINE' && t.userId is string && t.vehicleId is string)) && t.appointmentId == null && t.counterId == null
+        && (guestToken(t) || (t.source == 'ONLINE' && t.userId is string && t.vehicleId is string)) && t.appointmentId == null
         && t.tokenId is string && t.sequenceNumber is int && t.sequenceNumber > 0 && t.sequenceNumber <= q.lastIssuedNumber;
     }
     function matchingLock(q,t) {
       let l = get(operatorLockPath(q,t.userId)).data;
       return l.userId == t.userId && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId;
     }
+    // Queue is the authority for counts, and each bay is the authority for occupancy.
+    function bayPath(id) { return /databases/$(database)/documents/counters/$(id); }
+    function bayAccess(b,t) {
+      return b.organizationId == t.organizationId && b.serviceId == t.serviceId
+        && b.counterType == 'SERVICE_BAY' && b.isActive == true
+        && (b.assignedStaffId == null || b.assignedStaffId == request.auth.uid || admin(b.organizationId));
+    }
+    function bayCompatible(b,t) {
+      let type = guestToken(t) ? t.vehicleLabel.split(' • ')[0] : get(/databases/$(database)/documents/vehicles/$(t.vehicleId)).data.vehicleType;
+      return type in b.supportedVehicleTypes;
+    }
+    function bayStep(t,n) {
+      let id = n.counterId;
+      let b = get(bayPath(id)).data;
+      let a = getAfter(bayPath(id)).data;
+      return id is string && b.counterId == id && bayAccess(b,t)
+        && (t.status == 'WAITING' ? t.counterId == null && b.status == 'AVAILABLE' && b.currentTokenId == null
+            && bayCompatible(b,t) && a.status == 'BUSY' && a.currentTokenId == t.tokenId && a.updatedAt == request.time
+          : t.counterId == id && b.status == 'BUSY' && b.currentTokenId == t.tokenId
+            && (n.status == 'SERVING' ? a == b : a.status == 'AVAILABLE' && a.currentTokenId == null && a.updatedAt == request.time));
+    }
+    function laneStep(old,next,t,n) {
+      let lane = old.get('processingTokenId',null);
+      let count = old.get('activeBayCount',0);
+      let after = next.get('activeBayCount',0);
+      return count is int && count >= 0 && after is int && after >= 0
+        && (n.status == 'CANCELLED' ? t.counterId == null && n.counterId == null && after == count && next.get('processingTokenId',null) == lane
+          : n.counterId == null ? t.counterId == null && count == 0 && after == count
+            && (n.status == 'CALLED' ? lane == null && next.processingTokenId == t.tokenId
+              : lane == t.tokenId && next.processingTokenId == (n.status == 'SERVING' ? lane : null))
+          : lane == null && next.get('processingTokenId',null) == null && bayStep(t,n)
+            && after == count + (n.status == 'CALLED' ? 1 : n.status == 'SERVING' ? 0 : -1));
+    }
     function operatorStep(id,old,next) {
       let t = get(tokenPath(next.mutationTokenId)).data;
       let n = getAfter(tokenPath(next.mutationTokenId)).data;
-      let lane = old.get('processingTokenId',null);
       return operator(old.organizationId,old.serviceId) && old.status in ['OPEN','PAUSED']
         && old.queueId == id && next.updatedAt == request.time && next.mutationTokenId == t.tokenId
         && old.waitingCount is int && old.waitingCount >= 0 && old.completedCount is int && old.completedCount >= 0
-        && operatorTokenLink(old,id,t) && (guestToken(t) || (matchingLock(id,t)
-          && (!(n.status in ['COMPLETED','NO_SHOW','CANCELLED']) || !existsAfter(operatorLockPath(id,t.userId)))))
-        && next.diff(old).affectedKeys().hasOnly(['processingTokenId','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
-        && ((t.status == 'WAITING' && n.status == 'CALLED' && lane == null && old.waitingCount > 0
-            && next.processingTokenId == t.tokenId && next.waitingCount == old.waitingCount - 1
-            && next.completedCount == old.completedCount && next.currentServingNumber == old.currentServingNumber)
-          || (t.status == 'CALLED' && n.status == 'SERVING' && lane == t.tokenId && next.processingTokenId == lane
-            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount && next.currentServingNumber == t.sequenceNumber)
-          || (t.status == 'SERVING' && n.status == 'COMPLETED' && lane == t.tokenId && next.processingTokenId == null
+        && operatorTokenLink(old,id,t)
+        && next.diff(old).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
+        && ((t.status == 'WAITING' && n.status in ['CALLED','CANCELLED'] && old.waitingCount > 0
+            && next.waitingCount == old.waitingCount - 1 && next.completedCount == old.completedCount && next.currentServingNumber == old.currentServingNumber)
+          || (t.status == 'CALLED' && n.status == 'SERVING'
+            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
+            && next.currentServingNumber == (n.counterId == null || t.sequenceNumber > old.currentServingNumber ? t.sequenceNumber : old.currentServingNumber))
+          || (t.status == 'SERVING' && n.status == 'COMPLETED'
             && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount + 1
             && next.currentServingNumber == old.currentServingNumber
-            && !exists(recordPath(t.tokenId)) && (guestToken(t) ? !existsAfter(recordPath(t.tokenId)) : existsAfter(recordPath(t.tokenId))))
-          || (t.status == 'CALLED' && n.status == 'NO_SHOW' && lane == t.tokenId && next.processingTokenId == null
-            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
-            && next.currentServingNumber == old.currentServingNumber)
-          || (t.status == 'WAITING' && n.status == 'CANCELLED' && old.waitingCount > 0 && next.processingTokenId == lane
-            && next.waitingCount == old.waitingCount - 1 && next.completedCount == old.completedCount
-            && next.currentServingNumber == old.currentServingNumber));
+            && !exists(recordPath(t.tokenId)) && (t.source == 'WALK_IN' ? !existsAfter(recordPath(t.tokenId)) : existsAfter(recordPath(t.tokenId))))
+          || (t.status == 'CALLED' && n.status == 'NO_SHOW' && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
+            && next.currentServingNumber == old.currentServingNumber))
+        && (t.source == 'WALK_IN' || (matchingLock(id,t)
+          && (!(n.status in ['COMPLETED','NO_SHOW','CANCELLED']) || !existsAfter(operatorLockPath(id,t.userId)))))
+        && laneStep(old,next,t,n);
     }
     function operatorTokenUpdate(id,t,n) {
       let q = get(queuePath(t.queueId)).data;
       let after = getAfter(queuePath(t.queueId)).data;
       return operator(t.organizationId,t.serviceId) && id == t.tokenId && operatorTokenLink(q,t.queueId,t)
         && after.mutationTokenId == id && after.updatedAt == request.time && q.updatedAt != request.time
-        && after.diff(q).affectedKeys().hasOnly(['processingTokenId','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
+        && after.diff(q).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
         && ((t.status == 'WAITING' && n.status == 'CALLED' && n.calledAt == request.time
-            && q.get('processingTokenId',null) == null && after.processingTokenId == id && after.waitingCount == q.waitingCount - 1
-            && n.diff(t).affectedKeys().hasOnly(['status','calledAt']))
+            && n.diff(t).affectedKeys().hasOnly(['status','calledAt','counterId']))
           || (t.status == 'CALLED' && n.status == 'SERVING' && n.serviceStartedAt == request.time
-            && q.get('processingTokenId',null) == id && after.processingTokenId == id && after.currentServingNumber == t.sequenceNumber
             && n.diff(t).affectedKeys().hasOnly(['status','serviceStartedAt']))
           || (t.status == 'SERVING' && n.status == 'COMPLETED' && n.completedAt == request.time
-            && q.get('processingTokenId',null) == id && after.processingTokenId == null && after.completedCount == q.completedCount + 1
             && n.diff(t).affectedKeys().hasOnly(['status','completedAt']))
           || ((t.status == 'CALLED' && n.status == 'NO_SHOW' || t.status == 'WAITING' && n.status == 'CANCELLED')
-            && n.cancelledAt == request.time && ((t.status == 'CALLED' && q.get('processingTokenId',null) == id && after.processingTokenId == null)
-              || (t.status == 'WAITING' && after.waitingCount == q.waitingCount - 1)) && n.diff(t).affectedKeys().hasOnly(['status','cancelledAt'])));
+            && n.cancelledAt == request.time && n.diff(t).affectedKeys().hasOnly(['status','cancelledAt'])));
     }
     function operatorRelease(q,uid,l) {
       let t = get(tokenPath(l.tokenId)).data;
@@ -353,8 +382,15 @@ service cloud.firestore {
       allow get: if active();
       allow list: if active() && limited();
       allow create: if newDailyQueue(id,request.resource.data);
-      allow update: if queueMutation(id) || queueStateChange(resource.data,request.resource.data)
-        || operatorStep(id,resource.data,request.resource.data);
+      // Route mutually exclusive mutations before evaluating expensive transaction checks.
+      // All branches still enforce their original authorization and field restrictions.
+      function authorizedQueueUpdate(id,old,next) {
+        return signedIn() && (next.status != old.status ? queueStateChange(old,next)
+          : next.lastIssuedNumber != old.lastIssuedNumber ? queueMutation(id)
+          : get(profilePath()).data.role == 'CUSTOMER' ? queueMutation(id)
+          : operatorStep(id,old,next));
+      }
+      allow update: if authorizedQueueUpdate(id,resource.data,request.resource.data);
       match /active_tokens/{uid} {
         allow get: if active() && own(uid);
         allow create: if customer() && own(uid)
@@ -476,6 +512,22 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
         && request.resource.data.keys().hasOnly(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
         && request.resource.data.isActive == true && validService(request.resource.data) && idleFields(request.resource.data);
+      function occupancyChange(b,a) {
+        let token = b.currentTokenId == null ? a.currentTokenId : b.currentTokenId;
+        let t = get(tokenPath(token)).data;
+        let n = getAfter(tokenPath(token)).data;
+        let q = get(queuePath(t.queueId)).data;
+        let after = getAfter(queuePath(t.queueId)).data;
+        return operator(b.organizationId,b.serviceId) && bayAccess(b,t) && b.counterId == id
+          && a.diff(b).affectedKeys().hasOnly(['currentTokenId','status','updatedAt']) && a.updatedAt == request.time
+          && q.updatedAt != request.time && after.updatedAt == request.time && after.mutationTokenId == token
+          && after.diff(q).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
+          && n.counterId == id
+          && (b.currentTokenId == null ? b.status == 'AVAILABLE' && a.status == 'BUSY' && a.currentTokenId == token && t.status == 'WAITING' && n.status == 'CALLED'
+            : t.counterId == id && b.status == 'BUSY' && a.currentTokenId == null && a.status == 'AVAILABLE'
+              && ((t.status == 'CALLED' && n.status == 'NO_SHOW') || (t.status == 'SERVING' && n.status == 'COMPLETED')));
+      }
+      allow update: if occupancyChange(resource.data,request.resource.data);
       allow update: if catalogAdmin(resource.data.organizationId) && resource.data.counterId == id
         && resource.data.currentTokenId == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counterName','assignedStaffId','status','isActive','updatedAt'])

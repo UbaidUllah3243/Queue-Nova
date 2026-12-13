@@ -250,7 +250,7 @@ public final class StaffDashboardController {
                 if (!org.equals(q.getOrganizationId()) || !selectedService.equals(q.getServiceId()) || !day.equals(q.getServiceDate()) || !StaffDashboardPolicy.validId(q.getQueueId())) continue;
                 String status = text(q.getStatus(), "Unknown status");
                 String body = "Waiting: " + StaffDashboardPolicy.count(q.getWaitingCount()) + "\nCompleted: " + StaffDashboardPolicy.count(q.getCompletedCount())
-                        + "\nLast started: " + StaffDashboardPolicy.count(q.getCurrentServingNumber());
+                        + "\nLatest started sequence: " + StaffDashboardPolicy.count(q.getCurrentServingNumber());
                 ItemDashboardCardBinding row = card("QUEUE • " + status, serviceName, body, "View tokens", () -> { queueId = q.getQueueId(); queueDay = day; open(Page.TOKENS); });
                 searchable(row,status,body,q.getQueueId());
             }
@@ -284,7 +284,7 @@ public final class StaffDashboardController {
         if(!QueueOperatorPolicy.processing(status))return;
         if("OPEN".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("WALK-IN","Register walk-in","Issue a guest token for a compatible vehicle.","Add walk-in",()->{int request=generation;walkIns.issue(org,service,id,()->valid(request),()->open(Page.TOKENS));});
         card("QR PASS","Verify token pass","Scan or enter a token reference for this queue.","Scan QR",()->{int request=generation;scanner.open("T",org,service,id,()->valid(request),t->queueDialogs.token(org,service,id,t,()->open(Page.TOKENS)),a->{});});
-        card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. One token can be called or serving per queue.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
+        card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. Choose an available bay. Multiple bays can serve simultaneously.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
         if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
         if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
         card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,"CLOSED",()->open(Page.TOKENS)));
@@ -307,7 +307,7 @@ public final class StaffDashboardController {
     }
     private void bayList() {
         heading("Service bays", serviceName + " • Server-confirmed bay records");
-        card("SERVICE", serviceName, "Bay assignments are configured by your administrator. Queue processing remains single-lane.", "Change service", () -> go(R.id.staff_home, Page.HOME));
+        card("SERVICE", serviceName, "Bay assignments are configured by your administrator. Refresh to see current bay occupancy.", "Change service", () -> go(R.id.staff_home, Page.HOME));
         ItemDashboardCardBinding loading = card("BAYS", "Loading service bays…", "Reading assigned service records.", null, null);
         request(counters.listServiceCounters(org, selectedService), list -> {
             ui.dashContent.removeView(loading.getRoot());

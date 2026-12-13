@@ -29,7 +29,7 @@ public final class QueueOperationsRepository extends BaseRepository {
     public Task<RepositoryResult<Void>> state(String org,String sid,String id,String next){
         String u=uid();if(u==null)return signedOut();if(!validIds(org,sid,id))return invalid();DocumentReference q=collection("queues").document(id);
         return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot s=tx.get(q);
-            if(!scope(s,org,sid)||!id.equals(s.getString("queueId"))||!QueueOperatorPolicy.canState(s.getString("status"),next,count(s,"waitingCount"),s.getString("processingTokenId"),QueueCustomerPolicy.today(System.currentTimeMillis()).equals(s.getString("serviceDate"))))throw reject("Queue cannot change state");
+            if(!scope(s,org,sid)||!id.equals(s.getString("queueId"))||("CLOSED".equals(next)&&s.getLong("activeBayCount")!=null&&s.getLong("activeBayCount")!=0L)||!QueueOperatorPolicy.canState(s.getString("status"),next,count(s,"waitingCount"),s.getString("processingTokenId"),QueueCustomerPolicy.today(System.currentTimeMillis()).equals(s.getString("serviceDate"))))throw reject("Queue cannot change state");
             tx.update(q,map("status",next,"updatedAt",FieldValue.serverTimestamp(),"closedAt","CLOSED".equals(next)?FieldValue.serverTimestamp():null));return null;
         }),u);
     }
@@ -42,28 +42,43 @@ public final class QueueOperationsRepository extends BaseRepository {
         return adapt(collection("tokens").whereEqualTo("organizationId",org).whereEqualTo("serviceId",sid).whereEqualTo("queueId",q).whereEqualTo("status","WAITING").orderBy("sequenceNumber").limit(1).get(Source.SERVER),x->sessionResult(u,x.toObjects(TokenModel.class)));
     }
     public Task<RepositoryResult<Void>> move(String org,String sid,String id,String token,String next,String notes){
-        String u=uid();if(u==null)return signedOut();if(!validIds(org,sid,id,token)||notes==null||notes.length()>1000)return invalid();
+        return move(org,sid,id,token,next,notes,null);
+    }
+    public Task<RepositoryResult<Void>> move(String org,String sid,String id,String token,String next,String notes,String selectedBay){
+        String u=uid();if(u==null)return signedOut();if(selectedBay!=null&&!validIds(selectedBay))return invalid();if(!validIds(org,sid,id,token)||notes==null||notes.length()>1000)return invalid();
         DocumentReference q=collection("queues").document(id), t=collection("tokens").document(token);
         return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot qs=tx.get(q),ts=tx.get(t);
-            if(!scope(qs,org,sid)||!scope(ts,org,sid)||!id.equals(qs.getString("queueId"))||!token.equals(ts.getString("tokenId"))||!id.equals(ts.getString("queueId"))||!("ONLINE".equals(ts.getString("source"))||("WALK_IN".equals(ts.getString("source"))&&ts.get("userId")==null&&ts.get("vehicleId")==null))||ts.get("counterId")!=null||ts.get("appointmentId")!=null||!QueueOperatorPolicy.processing(qs.getString("status"))||!QueueOperatorPolicy.canMove(ts.getString("status"),next))throw reject("Token or queue state changed");
+            if(!scope(qs,org,sid)||!scope(ts,org,sid)||!id.equals(qs.getString("queueId"))||!token.equals(ts.getString("tokenId"))||!id.equals(ts.getString("queueId"))||!("ONLINE".equals(ts.getString("source"))||("WALK_IN".equals(ts.getString("source"))&&ts.get("userId")==null&&ts.get("vehicleId")==null))||ts.get("appointmentId")!=null||!QueueOperatorPolicy.processing(qs.getString("status"))||!QueueOperatorPolicy.canMove(ts.getString("status"),next))throw reject("Token or queue state changed");
             String customer=ts.getString("userId"),vehicle=ts.getString("vehicleId"),lane=qs.getString("processingTokenId");
             boolean guest="WALK_IN".equals(ts.getString("source"));
             if(!guest&&!validIds(customer,vehicle))throw reject("Invalid token owner or vehicle");
             long waiting=count(qs,"waitingCount"),completed=count(qs,"completedCount"),started=count(qs,"currentServingNumber"),sequence=count(ts,"sequenceNumber");
             if(sequence<1||sequence>count(qs,"lastIssuedNumber"))throw reject("Invalid sequence");
+            String bay="CALLED".equals(next)?selectedBay:ts.getString("counterId");
+            long bayCount=qs.getLong("activeBayCount")==null?0L:count(qs,"activeBayCount");
+            DocumentReference br=bay==null?null:collection("counters").document(bay);
+            if(br!=null){DocumentSnapshot bs=tx.get(br);
+                if(!scope(bs,org,sid)||!bay.equals(bs.getString("counterId"))||!Boolean.TRUE.equals(bs.getBoolean("isActive"))||!"SERVICE_BAY".equals(bs.getString("counterType"))||lane!=null)throw reject("Bay unavailable or legacy lane occupied");
+                if("CALLED".equals(next)){if(ts.get("counterId")!=null||bs.get("currentTokenId")!=null||!"AVAILABLE".equals(bs.getString("status")))throw reject("Bay is occupied");}
+                else if(!token.equals(bs.getString("currentTokenId"))||!"BUSY".equals(bs.getString("status"))||bayCount<1)throw reject("Bay reservation changed");
+            }
             String timeField;Object now=FieldValue.serverTimestamp();DocumentSnapshot service=null;
             switch(next){
-                case "CALLED": if(lane!=null||waiting<1)throw reject("Another token is processing or queue changed");lane=token;waiting--;timeField="calledAt";break;
-                case "SERVING": if(!token.equals(lane))throw reject("Token not in processing lane");started=sequence;timeField="serviceStartedAt";break;
-                case "COMPLETED": if(!token.equals(lane)||ts.getTimestamp("serviceStartedAt")==null)throw reject("Token not serving");service=tx.get(collection("services").document(sid));if(!scope(service,org,sid)||service.getString("name")==null)throw reject("Service unavailable");lane=null;completed++;timeField="completedAt";break;
-                case "NO_SHOW": if(!token.equals(lane))throw reject("Token not called");lane=null;timeField="cancelledAt";break;
-                case "CANCELLED": if(waiting<1)throw reject("Queue changed");waiting--;timeField="cancelledAt";break;
+                case "CALLED": if(lane!=null||waiting<1||(bay==null&&bayCount!=0))throw reject("Another token is processing or queue changed");if(bay==null)lane=token;else bayCount++;waiting--;timeField="calledAt";break;
+                case "SERVING": if(bay==null&&!token.equals(lane))throw reject("Token not in processing lane");started=bay==null?sequence:Math.max(started,sequence);timeField="serviceStartedAt";break;
+                case "COMPLETED": if((bay==null&&!token.equals(lane))||ts.getTimestamp("serviceStartedAt")==null)throw reject("Token not serving");service=tx.get(collection("services").document(sid));if(!scope(service,org,sid)||service.getString("name")==null)throw reject("Service unavailable");if(bay==null)lane=null;else bayCount--;completed++;timeField="completedAt";break;
+                case "NO_SHOW": if(bay==null&&!token.equals(lane))throw reject("Token not called");if(bay==null)lane=null;else bayCount--;timeField="cancelledAt";break;
+                case "CANCELLED": if(waiting<1||bay!=null)throw reject("Queue changed");waiting--;timeField="cancelledAt";break;
                 default: throw reject("Invalid transition");
             }
-            tx.update(q,map("processingTokenId",lane,"waitingCount",waiting,"completedCount",completed,"currentServingNumber",started,"mutationTokenId",token,"updatedAt",now));
-            tx.update(t,map("status",next,timeField,now));
+            Map<String,Object> qm=map("processingTokenId",lane,"waitingCount",waiting,"completedCount",completed,"currentServingNumber",started,"mutationTokenId",token,"updatedAt",now);
+            if(bay!=null||qs.contains("activeBayCount"))qm.put("activeBayCount",bayCount);
+            tx.update(q,qm);
+            Map<String,Object> tm=map("status",next,timeField,now);if("CALLED".equals(next)&&bay!=null)tm.put("counterId",bay);tx.update(t,tm);
+            if(br!=null&&"CALLED".equals(next))tx.update(br,map("status","BUSY","currentTokenId",token,"updatedAt",now));
+            if(br!=null&&("COMPLETED".equals(next)||"NO_SHOW".equals(next)))tx.update(br,map("status","AVAILABLE","currentTokenId",null,"updatedAt",now));
             if(!guest&&QueueOperatorPolicy.terminal(next))tx.delete(q.collection("active_tokens").document(customer));
-            if(!guest&&"COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",null,"serviceName",service.getString("name"),"serviceNotes",notes,"odometerKm",null,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
+            if(!guest&&"COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",bay,"serviceName",service.getString("name"),"serviceNotes",notes,"odometerKm",null,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
             return null;
         }),u);
     }
