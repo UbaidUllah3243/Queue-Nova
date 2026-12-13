@@ -1,0 +1,9 @@
+# Service bay catalog (Phase 10A)
+
+Creates idle `counters` records from an active service, with inherited vehicle types, optional active staff membership and status AVAILABLE. Organization and service are immutable. An administrator can rename, assign/unassign and deactivate/reactivate an idle bay. No hard deletion. Staff may read their service's bays; customers cannot read private counter records. Assignment is operational metadata, not a permission grant. An employee may be assigned to more than one bay; exclusive scheduling is not implemented.
+
+Deactivation prevents new scheduled-visit reservations (existing appointment rules check `isActive`). Existing confirmed visits may still be checked in and completed, so the admin must honor or arrange those visits. Existing available slots can still appear in customer listings but booking is rejected when the bay is inactive. Block unwanted slots through the existing slot manager. Vehicle compatibility is copied from the service at creation; reactivation requires compatibility still matches the service. Legacy manually provisioned bay types remain readable but are not editable by this editor. No new records are required for verification.
+
+Queue transitions, QR passes and walk-in issuance are unchanged. Parallel lane allocation, automatic release, exclusive staff scheduling and live listeners are deliberately not implemented in this increment; they require a separate transactional design and production verification. Available means configured active, not real-time physical occupancy.
+
+Verification: 285 retained tests + 35 new bay tests = 320 expected. Production dry runs, emulator tests and Android build must pass before deploying. The package was prepared from the Phase 9 archive, not a fresh checkout. Do not publish if verification fails.

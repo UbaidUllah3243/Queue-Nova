@@ -307,11 +307,11 @@ public final class StaffDashboardController {
     }
     private void bayList() {
         heading("Service bays", serviceName + " • Server-confirmed bay records");
-        card("SERVICE", serviceName, "Bay assignments and state changes are managed in a later phase.", "Change service", () -> go(R.id.staff_home, Page.HOME));
+        card("SERVICE", serviceName, "Bay assignments are configured by your administrator. Queue processing remains single-lane.", "Change service", () -> go(R.id.staff_home, Page.HOME));
         ItemDashboardCardBinding loading = card("BAYS", "Loading service bays…", "Reading assigned service records.", null, null);
         request(counters.listServiceCounters(org, selectedService), list -> {
             ui.dashContent.removeView(loading.getRoot());
-            if (list.isEmpty()) card("BAYS", "No service bays configured", "Your administrator can configure service bays later.", null, null);
+            if (list.isEmpty()) card("BAYS", "No service bays configured", "Ask your administrator to configure service bays.", null, null);
             for (CounterModel c : list) {
                 if (!org.equals(c.getOrganizationId()) || !selectedService.equals(c.getServiceId())) continue;
                 String title = text(c.getCounterName(), "Service bay"), status = text(c.getStatus(), "Unknown status");

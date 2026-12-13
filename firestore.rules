@@ -450,6 +450,37 @@ service cloud.firestore {
       // Includes staff and current token IDs; not a public customer projection.
       allow get: if serviceOperator();
       allow list: if limited() && serviceOperator();
+      // Phase 10A: idle bay catalog; staff assignments never grant membership.
+      function validAssignment(d) {
+        let m = get(/databases/$(database)/documents/organizations/$(d.organizationId)/memberships/$(d.assignedStaffId)).data;
+        let u = get(/databases/$(database)/documents/users/$(d.assignedStaffId)).data;
+        return m.userId == d.assignedStaffId && m.organizationId == d.organizationId
+          && m.role == 'STAFF' && m.isActive == true && d.serviceId in m.assignedServiceIds
+          && u.role == 'STAFF' && u.accountStatus == 'ACTIVE';
+      }
+      function validService(d) {
+        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
+        return s.serviceId == d.serviceId && s.organizationId == d.organizationId
+          && s.isActive == true && d.supportedVehicleTypes == s.supportedVehicleTypes
+          && d.supportedVehicleTypes is list && d.supportedVehicleTypes.size() > 0;
+      }
+      function idleFields(d) {
+        return textBetween(d.counterName,2,80) && d.counterType == 'SERVICE_BAY'
+          && d.isActive is bool && d.currentTokenId == null
+          && d.status == (d.isActive ? 'AVAILABLE' : 'INACTIVE')
+          && d.updatedAt == request.time
+          && (d.assignedStaffId == null || (d.assignedStaffId is string && validAssignment(d)));
+      }
+      allow create: if catalogAdmin(request.resource.data.organizationId)
+        && id.matches('[A-Za-z0-9]{20}') && request.resource.data.counterId == id
+        && request.resource.data.keys().hasAll(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
+        && request.resource.data.keys().hasOnly(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
+        && request.resource.data.isActive == true && validService(request.resource.data) && idleFields(request.resource.data);
+      allow update: if catalogAdmin(resource.data.organizationId) && resource.data.counterId == id
+        && resource.data.currentTokenId == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counterName','assignedStaffId','status','isActive','updatedAt'])
+        && idleFields(request.resource.data)
+        && (!request.resource.data.isActive || resource.data.isActive || validService(request.resource.data));
     }
     match /service_records/{id} {
       allow create: if completionRecord(id,request.resource.data);

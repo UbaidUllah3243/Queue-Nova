@@ -30,6 +30,7 @@ public final class AdminDashboardController {
     private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, NOTIFICATIONS, ACCOUNT }
     private final Fragment owner;
     private final CatalogEditor catalogEditor;
+    private final BayEditor bayEditor;
     private OrganizationModel currentOrganization;
     private final FrameLayout host;
     private final LayoutAdminWorkspaceBinding ui;
@@ -59,7 +60,7 @@ public final class AdminDashboardController {
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.walkIns=new com.ubaid.queuepilot.fragments.shared.WalkInDialogs(owner); this.scanner=new com.ubaid.queuepilot.fragments.shared.PassScannerDialogs(owner); this.passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner); this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
+        this.owner = owner; this.bayEditor=new BayEditor(owner); this.walkIns=new com.ubaid.queuepilot.fragments.shared.WalkInDialogs(owner); this.scanner=new com.ubaid.queuepilot.fragments.shared.PassScannerDialogs(owner); this.passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner); this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -89,7 +90,7 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -231,7 +232,7 @@ public final class AdminDashboardController {
         heading("Operations", orgName + " • Business activity");
         card("QUEUES", "Service queues", "Manage daily queues and active tokens.", "View queues", () -> open(Page.QUEUES));
         card("VISITS", "Appointments", "Inspect confirmed and historical visit records.", "View appointments", () -> open(Page.VISITS));
-        card("BAYS", "Service bays", "Inspect bay status and assignment information.", "View bays", () -> open(Page.BAYS));
+        card("BAYS", "Service bays", "Create bays, assign staff and manage appointment availability.", "View bays", () -> open(Page.BAYS));
         card("HISTORY", "Completed service records", "Inspect recorded service history.", "View records", () -> open(Page.RECORDS));
         card("FEEDBACK", "Customer feedback", "Review recorded ratings and comments.", "View feedback", () -> open(Page.FEEDBACK));
         card("AUDIT", "Activity log", "Inspect available operational audit entries.", "View activity", () -> open(Page.AUDIT));
@@ -321,11 +322,17 @@ public final class AdminDashboardController {
         });
     }
     private void bayList() {
-        heading("Service bays", orgName + " • Recorded bay status");
+        heading("Service bays", orgName + " • Configuration and availability");
+        card("BAY CATALOG","Configure service bays","Create a bay for an active service. Existing queue processing remains single-lane.","Add bay",()->request(services.listActiveServices(org),items->{
+            if(items.isEmpty()){card("BAYS","No active services","Create a service first.","Services",()->open(Page.SERVICES));return;}
+            String[] labels=new String[items.size()];for(int i=0;i<items.size();i++)labels[i]=text(items.get(i).getName(),"Service");
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Select service").setItems(labels,(d,i)->{ServiceModel service=items.get(i);request(admin.listMemberships(org),members->bayEditor.show(org,service.getServiceId(),labels[i],null,members,()->open(Page.BAYS)),this::dataFailure);}).setNegativeButton("Cancel",null).show();
+        },this::dataFailure));
         renderList(admin.listBays(org),"BAYS", b -> {
             if (!AdminDashboardPolicy.inScope(org,b.getOrganizationId())) return;
             String body="Service: " + text(b.getServiceId(),"Unknown") + "\n" + (Boolean.TRUE.equals(b.getIsActive()) ? "Active" : "Inactive") + "\nAssigned staff UID: " + text(b.getAssignedStaffId(),"Unassigned") + "\nUpdated: " + date(b.getUpdatedAt());
             ItemDashboardCardBinding row=card(text(b.getStatus(),"Unknown status"),text(b.getCounterName(),"Service bay"),body,"Manage slots",()->visitDialogs.bay(b,()->open(Page.BAYS)));searchable(row,b.getStatus(),b.getCounterName(),body);
+            if("SERVICE_BAY".equals(b.getCounterType()))card("CONFIGURATION",text(b.getCounterName(),"Service bay"),"Edit name, staff assignment or appointment availability.","Edit bay",()->request(admin.listMemberships(org),members->bayEditor.show(org,b.getServiceId(),b.getServiceId(),b,members,()->open(Page.BAYS)),this::dataFailure));
         });
     }
     private void feedbackList() {
