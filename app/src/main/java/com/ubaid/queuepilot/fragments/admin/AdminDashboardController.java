@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 
 /** Organization administration workspace with transactional queue operations. */
 public final class AdminDashboardController {
-    private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, NOTIFICATIONS, ACCOUNT }
+    private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, ANALYTICS, NOTIFICATIONS, ACCOUNT }
     private final Fragment owner;
     private final CatalogEditor catalogEditor;
     private final BayEditor bayEditor;
@@ -56,6 +56,7 @@ public final class AdminDashboardController {
     private String orgName, zoneId, queueService, queueId, queueDay;
     private Page page = Page.HOME;
     private int generation;
+    private int analyticsDays=7;
     private boolean closed, suppressSearch;
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
@@ -98,7 +99,7 @@ public final class AdminDashboardController {
     public boolean handleBack() {
         if (page == Page.HOME) return false;
         if (page == Page.TOKENS) { open(Page.QUEUES); return true; }
-        if (EnumSet.of(Page.QUEUES, Page.VISITS, Page.BAYS, Page.FEEDBACK, Page.RECORDS, Page.AUDIT).contains(page)) {
+        if (EnumSet.of(Page.QUEUES, Page.VISITS, Page.BAYS, Page.FEEDBACK, Page.RECORDS, Page.AUDIT, Page.ANALYTICS).contains(page)) {
             open(Page.OPERATIONS); return true;
         }
         go(R.id.admin_home, Page.HOME); return true;
@@ -199,6 +200,7 @@ public final class AdminDashboardController {
                         case FEEDBACK: feedbackList(); break;
                         case RECORDS: recordsList(); break;
                         case AUDIT: auditList(); break;
+                        case ANALYTICS: analytics(); break;
                         case NOTIFICATIONS: notificationList(); break;
                         case ACCOUNT: account(); break;
                     }
@@ -230,12 +232,46 @@ public final class AdminDashboardController {
     }
     private void operations() {
         heading("Operations", orgName + " • Business activity");
+        card("ANALYTICS", "Business analytics", "Review service activity, customer mix and performance reports.", "View analytics", () -> open(Page.ANALYTICS));
         card("QUEUES", "Service queues", "Manage daily queues and active tokens.", "View queues", () -> open(Page.QUEUES));
         card("VISITS", "Appointments", "Inspect confirmed and historical visit records.", "View appointments", () -> open(Page.VISITS));
         card("BAYS", "Service bays", "Create bays, assign staff and manage appointment availability.", "View bays", () -> open(Page.BAYS));
         card("HISTORY", "Completed service records", "Inspect recorded service history.", "View records", () -> open(Page.RECORDS));
         card("FEEDBACK", "Customer feedback", "Review recorded ratings and comments.", "View feedback", () -> open(Page.FEEDBACK));
         card("AUDIT", "Activity log", "Inspect available operational audit entries.", "View activity", () -> open(Page.AUDIT));
+    }
+    private void analytics(){
+        final int reportGeneration=generation;
+        heading("Business analytics",orgName+" • Pakistan service time");
+        com.ubaid.queuepilot.analytics.AnalyticsReport.Window w=new com.ubaid.queuepilot.analytics.AnalyticsReport.Window(System.currentTimeMillis(),analyticsDays);
+        card("PERIOD",w.days.get(0)+" to "+w.days.get(w.days.size()-1),"Token cohort by issue date; appointments by scheduled date.","Change period",()->{
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Report period").setItems(new String[]{"Today","Last 7 days","Last 30 days"},(d,i)->{if(valid(reportGeneration)){analyticsDays=new int[]{1,7,30}[i];open(Page.ANALYTICS);}}).show();
+        });
+        ItemDashboardCardBinding loading=card("REPORT","Loading analytics…","Reading organization records from the server.",null,null);
+        request(new BusinessAnalyticsRepository().load(org,w),r->{
+            ui.dashContent.removeView(loading.getRoot());
+            card("COVERAGE",r.partial||r.invalid>0?"Incomplete report":"Report loaded","Up to 250 documents per collection. Data is read across separate queries, not one atomic snapshot. Invalid records: "+r.invalid+". Cancelled appointments are not retained by the booking model.",null,null);
+            card("TOKEN ACTIVITY",r.issued+" issued","Completed: "+r.completed+" • Cancelled: "+r.cancelled+" • No-show: "+r.noShow+"\nWaiting: "+r.waiting+" • Called: "+r.called+" • Serving: "+r.serving,null,null);
+            card("CUSTOMER MIX",r.online+" online / "+r.walkIn+" walk-in","Other sources: "+r.other,null,null);
+            analyticsBar("Online",r.online,r.issued);analyticsBar("Walk-in",r.walkIn,r.issued);if(r.other>0)analyticsBar("Other",r.other,r.issued);
+            card("PERFORMANCE",r.avgWait()+" min average wait","Issue to service start ("+r.waitSamples+" samples). Average service: "+r.avgService()+" min ("+r.serviceSamples+" completed samples).",null,null);
+            card("SCHEDULED VISITS",r.visits+" bookings","Confirmed: "+r.confirmed+" • Checked in: "+r.checkedIn+" • Completed: "+r.visitCompleted+" • No-show: "+r.visitNoShow,null,null);
+            card("BAYS NOW",r.occupancy()+" current occupancy","Occupied: "+r.occupiedBays+" / "+r.activeBays+" active • Available: "+r.availableBays+" • Other active: "+r.otherBays+" • Inactive: "+r.inactiveBays+". Not historical utilization.",null,null);
+            analyticsBar("Occupied now",r.occupiedBays,r.activeBays);
+            card("RECORDS",r.historyCompleted+" registered service completions","Daily queue counters: "+r.queueIssued+" issued, "+r.queueCompleted+" completed. Counters and token cohort can differ.",null,null);
+            card("DAILY TREND","Tokens issued per day","Bars scaled to the busiest loaded day.",null,null);
+            int max=1;for(int count:r.daily.values())max=Math.max(max,count);
+            for(Map.Entry<String,Integer> e:r.daily.entrySet())analyticsBar(e.getKey(),e.getValue(),max);
+            card("EXPORT","Download CSV report","Aggregate metrics only; includes range and coverage note.","Save CSV",()->{
+                if(owner.getChildFragmentManager().findFragmentByTag("analytics-export")==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid).show(owner.getChildFragmentManager(),"analytics-export");
+            });
+        },this::dataFailure);
+    }
+    private void analyticsBar(String label,int value,int max){
+        View bar=owner.getLayoutInflater().inflate(R.layout.item_analytics_bar,ui.dashContent,false);
+        android.widget.TextView text=bar.findViewById(R.id.analytics_bar_label);text.setText(label+"  •  "+value);
+        android.widget.ProgressBar progress=bar.findViewById(R.id.analytics_bar_value);progress.setMax(Math.max(1,max));progress.setProgress(value);
+        ui.dashContent.addView(bar);
     }
     private void loadedRow(String label, String title, String body) {
         ItemDashboardCardBinding row = card(label,title,body,null,null); searchable(row,label,title,body);
