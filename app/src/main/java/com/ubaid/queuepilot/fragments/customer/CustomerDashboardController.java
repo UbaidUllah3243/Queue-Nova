@@ -1,6 +1,9 @@
 package com.ubaid.queuepilot.fragments.customer;
 
 import android.text.Editable;
+import com.ubaid.queuepilot.notifications.NovaAlerts;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -44,6 +47,12 @@ public final class CustomerDashboardController {
     private Page page = Page.HOME;
     private String orgId, orgName, historyVehicleId;
     private boolean closed, suppressSearch;
+    private final Handler alertHandler=new Handler(Looper.getMainLooper());
+    private final Runnable alertPoll=new Runnable(){@Override public void run(){
+        if(closed)return;
+        if(owner.isAdded() && owner.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) && valid(generation)) NovaAlerts.refresh(owner.requireContext(),uid);
+        alertHandler.postDelayed(this,120000L);
+    }};
     private int generation;
     private List<OrganizationModel> organizationRows = new ArrayList<>();
     private List<ServiceModel> serviceRows = new ArrayList<>();
@@ -88,10 +97,12 @@ public final class CustomerDashboardController {
             @Override public void afterTextChanged(Editable s) { }
         });
         open(Page.HOME);
+        if(NovaAlerts.enabled(owner.requireContext(),uid))NovaAlerts.enable(owner.requireContext(),uid);
+        alertHandler.post(alertPoll);
     }
     public void close() {
         if(passes!=null)passes.close();
-        closed = true; generation++;
+        closed = true; generation++; alertHandler.removeCallbacks(alertPoll);
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
         host.removeAllViews();
@@ -319,13 +330,15 @@ public final class CustomerDashboardController {
     }
     private void notificationList() {
         heading("Notifications", "Messages from QueueNova and your service center.");
-        ItemDashboardCardBinding loading = card("INBOX", "Loading…", "Checking your messages.", null, null);
+        renderLocalAlerts();
+        LinearLayout remote=section();
+        ItemDashboardCardBinding loading = card(remote,"INBOX", "Loading…", "Checking your messages.", null, null);
         read(notifications.listMyNotifications(), loading, list -> {
-            ui.dashContent.removeAllViews();
-            if (list.isEmpty()) card("INBOX", "You're all caught up", "New notifications will appear here.", null, null);
+            remote.removeAllViews();
+            if (list.isEmpty()) card(remote,"INBOX", "You're all caught up", "New notifications will appear here.", null, null);
             for (NotificationModel item : list) {
                 boolean seen = Boolean.TRUE.equals(item.getIsRead());
-                ItemDashboardCardBinding row = card(seen ? "READ" : "UNREAD", text(item.getTitle(), "Notification"), text(item.getMessage(), "") + "\n" + date(item.getCreatedAt()), null, null);
+                ItemDashboardCardBinding row = card(remote,seen ? "READ" : "UNREAD", text(item.getTitle(), "Notification"), text(item.getMessage(), "") + "\n" + date(item.getCreatedAt()), null, null);
                 if (!seen && item.getNotificationId() != null) {
                     int request = generation;
                     set(row, "UNREAD", text(item.getTitle(), "Notification"), text(item.getMessage(), "") + "\n" + date(item.getCreatedAt()), "Mark as read", () -> {
@@ -338,8 +351,27 @@ public final class CustomerDashboardController {
                     });
                 }
             }
-            if (list.size() == 50) card("RESULT LIMIT", "Latest 50 notifications", "Older messages are not shown yet.", null, null);
+            if (list.size() == 50) card(remote,"RESULT LIMIT", "Latest 50 notifications", "Older messages are not shown yet.", null, null);
         });
+    }
+    private void renderLocalAlerts(){
+        android.content.Context c=owner.requireContext(); boolean enabled=NovaAlerts.enabled(c,uid);
+        card("DEVICE ALERTS",enabled?"Service alerts enabled":"Enable service alerts",
+            "Checks while you use QueueNova and periodically in the background. Internet required; alerts may be delayed.",enabled?"Turn off":"Turn on",()->{
+                if(enabled)NovaAlerts.disable(c);else NovaAlerts.enable(c,uid);open(Page.NOTIFICATIONS);
+            });
+        if(enabled){
+            card("ANDROID PERMISSION",NovaAlerts.allowed(c)?"Notifications allowed":"Notifications disabled",
+                "The in-app inbox works even without Android notification permission.",NovaAlerts.allowed(c)?null:"Allow notifications",()->{
+                    if(android.os.Build.VERSION.SDK_INT>=33 && androidx.core.content.ContextCompat.checkSelfPermission(c,android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        androidx.core.app.ActivityCompat.requestPermissions(owner.requireActivity(),new String[]{android.Manifest.permission.POST_NOTIFICATIONS},7442);
+                    else {android.content.Intent intent;if(android.os.Build.VERSION.SDK_INT>=26){intent=new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.getPackageName());}else{intent=new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+c.getPackageName()));}owner.startActivity(intent);}
+                });
+            NovaAlerts.refresh(c,uid);
+            java.util.List<NovaAlerts.Entry> events=NovaAlerts.entries(c,uid);
+            if(events.isEmpty())card("LOCAL ALERTS","No device alerts yet","Refresh this screen after the next service check.",null,null);
+            for(NovaAlerts.Entry e:events)card(e.read?"READ • DEVICE":"UNREAD • DEVICE",e.title,DateFormat.getDateTimeInstance().format(new java.util.Date(e.time)),e.read?null:"Mark as read",()->{NovaAlerts.markRead(c,uid,e.key);open(Page.NOTIFICATIONS);});
+        }
     }
     private void profile() {
         heading("My account", "Manage your personal information and session.");

@@ -49,7 +49,7 @@ public final class LoginFragment extends Fragment {
         binding.btnPrimary.setOnClickListener(v -> primary());
         binding.btnSecondary.setOnClickListener(v -> secondary());
         binding.btnForgot.setOnClickListener(v -> switchMode(Mode.RESET));
-        binding.btnSignOut.setOnClickListener(v -> { hideKeyboard(); model.signOut(); });
+        binding.btnSignOut.setOnClickListener(v -> { hideKeyboard(); signOut(); });
         binding.etPassword.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -196,7 +196,7 @@ public final class LoginFragment extends Fragment {
             visible(binding.customerDashboardHost, true);
             if (customerDashboard == null) {
                 customerDashboard = new CustomerDashboardController(this, binding.customerDashboardHost,
-                        model.profileName(), model::editProfile, model::signOut, model::recheckSession);
+                        model.profileName(), model::editProfile, this::signOut, model::recheckSession);
             }
             return;
         }
@@ -209,7 +209,7 @@ public final class LoginFragment extends Fragment {
             if (staffDashboard == null) {
                 staffDashboard = new StaffDashboardController(this, binding.customerDashboardHost,
                         model.profileName(), model.selectedOrganization(), model::changeOrganization,
-                        model::signOut, model::recheckSession);
+                        this::signOut, model::recheckSession);
             }
             return;
         }
@@ -222,7 +222,7 @@ public final class LoginFragment extends Fragment {
             if (adminDashboard == null) {
                 adminDashboard = new AdminDashboardController(this, binding.customerDashboardHost,
                         model.profileName(), model.selectedOrganization(), model::changeOrganization,
-                        model::signOut, model::recheckSession);
+                        this::signOut, model::recheckSession);
             }
             return;
         }
@@ -308,6 +308,10 @@ public final class LoginFragment extends Fragment {
         super.onResume();
         if (firstResume) firstResume = false;
         else if (model != null && !com.ubaid.queuepilot.fragments.shared.PassScannerDialogs.consumeCameraReturn(this)) model.onForeground();
+    }
+    private void signOut() {
+        com.ubaid.queuepilot.notifications.NovaAlerts.disable(requireContext());
+        model.signOut();
     }
     private void closeCustomerDashboard() {
         if (customerDashboard != null) { customerDashboard.close(); customerDashboard = null; }
