@@ -51,7 +51,7 @@ final class QueueCustomerDialogs {
         if(item.getTokenId()==null||item.getQueueId()==null)return;
         AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Live token • "+item.getTokenNumber()).setMessage("Waiting for server confirmation…").setNegativeButton("Close",null).setPositiveButton("Cancel token",null));
         d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(!valid(d)||busy||!confirmed(liveToken)||!"WAITING".equals(liveToken.getString("status")))return;confirmCancel(item,refresh);});
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(!valid(d)||busy||!confirmed(liveToken)||!"WAITING".equals(liveToken.getString("status"))||!"ONLINE".equals(liveToken.getString("source")))return;confirmCancel(item,refresh);});
         FirebaseFirestore db=FirebaseManager.getInstance().getFirestore();
         tokenListener=db.collection("tokens").document(item.getTokenId()).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!valid(d)||busy)return;liveToken=error==null?snap:null;render(d);});
         queueListener=db.collection("queues").document(item.getQueueId()).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!valid(d)||busy)return;liveQueue=error==null?snap:null;render(d);});
@@ -60,7 +60,7 @@ final class QueueCustomerDialogs {
     private static boolean confirmed(DocumentSnapshot s){return s!=null&&s.exists()&&!s.getMetadata().isFromCache()&&!s.getMetadata().hasPendingWrites();}
     private void render(AlertDialog d){
         if(!valid(d)||busy)return;boolean ok=confirmed(liveToken)&&uid.equals(liveToken.getString("userId"));
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.getString("status")));
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.getString("status"))&&"ONLINE".equals(liveToken.getString("source")));
         if(!ok){d.setMessage("Live token unavailable. Reconnect to confirm the current status.");return;}
         String status=liveToken.getString("status");String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");
         if(confirmed(liveQueue)&&Objects.equals(liveToken.getString("queueId"),liveQueue.getId())){

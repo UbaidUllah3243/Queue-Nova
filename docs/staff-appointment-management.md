@@ -1,0 +1,17 @@
+# Package 8B — Staff and admin appointment operations
+
+Merge over 8A, after its 241 security tests pass. No new Gradle or npm dependencies. Existing queue concurrency retry remains intact; customer cancellation is restricted to ONLINE tokens. Run the Android build and emulator tests before publishing rules. Expected 274 security cases (33 new); no new JVM tests.
+
+## Workflow
+- Admin → Operations → Service bays → Manage slots. Publish one-hour blocks, on the hour, in Asia/Karachi, for the next 90 days. Bay must already be provisioned and active, service must be active, appointment-enabled, and duration 1–60 minutes. Block or reopen unused future slots. IDs are `counterId~startEpochMillis`; duplicates cannot be overwritten. Fixed intervals eliminate overlap for newly published slots of the same bay. Do not mix legacy arbitrarily timed console slots with this grid. Use trusted provisioning for bays until Phase 10.
+- Customer → Services → Book appointment (8A). Staff → Visits or Admin → Operations → Appointments → Manage visit. Open today's queue if needed. Check-in from 15 minutes before start until end, same Pakistan calendar day, creates an APPOINTMENT token, increments daily count, creates active token lock, and updates appointment to CHECKED_IN atomically. Queue must be OPEN and have capacity; one active token per customer per queue. Existing booking label is retained. No-show is available for CONFIRMED visits after end. Checked-in appointments use queue operations for cancellation/no-show/completion; customer cannot cancel their checked-in token directly.
+- Queue → Call next → Start service → Complete service. Linked appointment changes to COMPLETED and service history is created in same transaction; token no-show/cancellation maps to appointment status. Historical reserved slots stay linked and are never reused after check-in/no-show. Token counterId remains null: the booked bay is on the appointment, not a live physical bay assignment. Single queue processing lane until Phase 10. No guarantee of priority over online waiting customers; normal FIFO UI selection applies.
+
+## Boundaries
+Cross-bay overlapping bookings for the same vehicle/customer are not independently prevented. Staff cancellation of a future CONFIRMED appointment is not included (customer can cancel or reschedule via 8A); no-show and checked-in cancellation are included. No actual service bay CRUD yet. Server time authoritative; client time used for prompts. If a concurrent check-in is denied, refresh and retry only if appointment remains CONFIRMED. No optimistic/offline booking success. Fixed slots are intentionally conservative and may reserve unused capacity. Production data can remain empty until final end-to-end test. Existing old arbitrary trusted slots must be audited before using fixed grid.
+
+## Indexes
+`appointment_slots`: organizationId ASC, serviceId ASC, counterId ASC, startTime ASC for management queries. Keep previous customer slot and staff appointment/queue indexes. Create from Firebase error link as needed.
+
+## Verification
+Run `./gradlew clean testDebugUnitTest assembleDebug` and existing emulator command. Do not publish if even one test fails. The rule access-call limit is especially important for atomic completion; this patch has not been run against the actual Firestore emulator or Android SDK. Test the complete live flow with provisioned organization, active service and bay, verified staff/admin/customer and customer vehicle before submission.

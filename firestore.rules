@@ -358,92 +358,75 @@ service cloud.firestore {
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }
-    function appointmentPath(id) { return /databases/$(database)/documents/appointments/$(id); }
-    function slotPath(id) { return /databases/$(database)/documents/appointment_slots/$(id); }
-    function appointmentVehiclePath(id) { return /databases/$(database)/documents/vehicles/$(id); }
-    function appointmentOrgPath(id) { return /databases/$(database)/documents/organizations/$(id); }
-    function bayPath(id) { return /databases/$(database)/documents/counters/$(id); }
-    function slotMatches(a,s) {
-      return a.slotId == s.slotId && a.organizationId == s.organizationId && a.serviceId == s.serviceId
-        && a.counterId == s.counterId && a.startTime == s.startTime && a.endTime == s.endTime;
-    }
-    function appointmentEligibility(a) {
-      let v = get(appointmentVehiclePath(a.vehicleId)).data;
-      let s = get(servicePath(a.serviceId)).data;
-      let o = get(appointmentOrgPath(a.organizationId)).data;
-      let b = get(bayPath(a.counterId)).data;
-      return v.userId == request.auth.uid && v.isActive == true && v.vehicleId == a.vehicleId
-        && a.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber
-        && s.serviceId == a.serviceId && s.organizationId == a.organizationId && s.isActive == true
-        && s.supportsAppointments == true && v.vehicleType in s.supportedVehicleTypes
-        && o.organizationId == a.organizationId && o.isActive == true && o.industry == 'AUTOMOTIVE'
-        && b.counterId == a.counterId && b.organizationId == a.organizationId && b.serviceId == a.serviceId
-        && b.isActive == true && v.vehicleType in b.supportedVehicleTypes;
-    }
-    function replacementMatches(a,id) {
-      let old = get(appointmentPath(a.previousAppointmentId)).data;
-      let next = getAfter(appointmentPath(a.previousAppointmentId)).data;
-      return old.userId == a.userId && old.status == 'CONFIRMED' && old.startTime > request.time
-        && old.organizationId == a.organizationId && old.serviceId == a.serviceId && old.vehicleId == a.vehicleId
-        && old.slotId != a.slotId && next.status == 'RESCHEDULED' && next.replacementAppointmentId == id;
-    }
-    function newAppointment(id,a) {
-      let s = get(slotPath(a.slotId)).data;
-      let n = getAfter(slotPath(a.slotId)).data;
-      let keys = ['appointmentId','userId','vehicleId','vehicleLabel','organizationId','serviceId','slotId','counterId','status','notes','startTime','endTime','createdAt','updatedAt'];
-      return customer() && a.keys().hasAll(keys) && a.keys().hasOnly(keys.concat(['previousAppointmentId']))
-        && a.appointmentId == id && a.userId == request.auth.uid && a.status == 'CONFIRMED'
-        && textBetween(a.notes,0,500) && a.createdAt == request.time && a.updatedAt == request.time
-        && s.status == 'AVAILABLE' && s.appointmentId == null && slotMatches(a,s)
-        && a.startTime is timestamp && a.endTime is timestamp && a.startTime > request.time && a.endTime > a.startTime
-        && n.status == 'RESERVED' && n.appointmentId == id
-        && appointmentEligibility(a)
-        && (!('previousAppointmentId' in a) || (a.previousAppointmentId is string && replacementMatches(a,id)));
-    }
-    function appointmentEnd(id,a,n) {
-      let s = get(slotPath(a.slotId)).data;
-      let after = getAfter(slotPath(a.slotId)).data;
-      return customer() && a.appointmentId == id && a.userId == request.auth.uid && a.status == 'CONFIRMED'
-        && a.startTime > request.time && s.status == 'RESERVED' && s.appointmentId == id && slotMatches(a,s)
-        && after.status == 'AVAILABLE' && after.appointmentId == null && n.updatedAt == request.time
-        && ((n.status == 'CANCELLED' && n.diff(a).affectedKeys().hasOnly(['status','updatedAt']))
-          || (n.status == 'RESCHEDULED' && n.diff(a).affectedKeys().hasOnly(['status','updatedAt','replacementAppointmentId'])
-            && n.replacementAppointmentId is string && !exists(appointmentPath(n.replacementAppointmentId))
-            && getAfter(appointmentPath(n.replacementAppointmentId)).data.previousAppointmentId == id
-            && getAfter(appointmentPath(n.replacementAppointmentId)).data.userId == a.userId
-            && getAfter(appointmentPath(n.replacementAppointmentId)).data.status == 'CONFIRMED'));
-    }
-    function reserveSlot(id,s,n) {
-      let a = getAfter(appointmentPath(n.appointmentId)).data;
-      return customer() && s.slotId == id && s.status == 'AVAILABLE' && s.appointmentId == null
-        && n.status == 'RESERVED' && n.appointmentId is string && s.startTime > request.time
-        && n.diff(s).affectedKeys().hasOnly(['status','appointmentId'])
-        && !exists(appointmentPath(n.appointmentId)) && a.appointmentId == n.appointmentId
-        && a.userId == request.auth.uid && a.status == 'CONFIRMED' && slotMatches(a,s);
-    }
-    function releaseSlot(id,s,n) {
-      let a = get(appointmentPath(s.appointmentId)).data;
-      let after = getAfter(appointmentPath(s.appointmentId)).data;
-      return customer() && s.slotId == id && s.status == 'RESERVED' && s.appointmentId is string
-        && n.status == 'AVAILABLE' && n.appointmentId == null && n.diff(s).affectedKeys().hasOnly(['status','appointmentId'])
-        && a.userId == request.auth.uid && a.appointmentId == s.appointmentId && a.status == 'CONFIRMED'
-        && a.startTime > request.time && slotMatches(a,s) && after.status in ['CANCELLED','RESCHEDULED'];
-    }
-    function ownsReservedSlot(s) {
-      return s.status == 'RESERVED' && s.get('appointmentId',null) is string
-        && get(appointmentPath(s.appointmentId)).data.userId == request.auth.uid;
+    // Recovery: one authoritative visit document per bay/hour. Never store private data on available slots.
+    match /scheduled_visits/{id} {
+      function emptyVisit(d) {
+        return d.userId == null && d.vehicleId == null && d.vehicleLabel == null
+          && d.appointmentId == null && d.notes == '';
+      }
+      function publish(d) {
+        let b = get(/databases/$(database)/documents/counters/$(d.counterId)).data;
+        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
+        let fields = ['slotId','appointmentId','userId','vehicleId','vehicleLabel','organizationId','serviceId','counterId','status','notes','startTime','endTime','createdAt','updatedAt'];
+        return catalogAdmin(d.organizationId) && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+          && d.slotId == id && d.counterId.matches('[^/~]+') && d.startTime is timestamp
+          && d.startTime.minutes() == 0 && d.startTime.seconds() == 0 && d.startTime.nanos() == 0
+          && id == d.counterId + '~' + string(d.startTime.toMillis())
+          && d.startTime > request.time && d.startTime <= request.time + duration.value(90,'d')
+          && d.endTime == d.startTime + duration.value(1,'h') && d.status == 'AVAILABLE'
+          && emptyVisit(d) && d.createdAt == request.time && d.updatedAt == request.time
+          && b.counterId == d.counterId && b.organizationId == d.organizationId && b.serviceId == d.serviceId && b.isActive == true
+          && s.serviceId == d.serviceId && s.organizationId == d.organizationId && s.isActive == true && s.supportsAppointments == true
+          && s.estimatedDurationMinutes is int && s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes <= 60;
+      }
+      function book(d,n) {
+        let v = get(/databases/$(database)/documents/vehicles/$(n.vehicleId)).data;
+        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
+        let b = get(/databases/$(database)/documents/counters/$(d.counterId)).data;
+        let o = get(/databases/$(database)/documents/organizations/$(d.organizationId)).data;
+        return customer() && d.startTime > request.time && emptyVisit(d)
+          && n.status == 'CONFIRMED' && n.userId == request.auth.uid && n.appointmentId == id
+          && n.diff(d).affectedKeys().hasOnly(['status','appointmentId','userId','vehicleId','vehicleLabel','notes','updatedAt'])
+          && textBetween(n.notes,0,500) && v.vehicleId == n.vehicleId && v.userId == request.auth.uid && v.isActive == true
+          && n.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber
+          && s.serviceId == d.serviceId && s.organizationId == d.organizationId && s.isActive == true && s.supportsAppointments == true
+          && s.estimatedDurationMinutes is int && s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes <= 60
+          && o.isActive == true && o.industry == 'AUTOMOTIVE'
+          && b.counterId == d.counterId && b.organizationId == d.organizationId && b.serviceId == d.serviceId && b.isActive == true
+          && v.vehicleType in s.supportedVehicleTypes && v.vehicleType in b.supportedVehicleTypes;
+      }
+      function release(d,n) {
+        return customer() && d.userId == request.auth.uid && d.startTime > request.time
+          && n.status == 'AVAILABLE' && emptyVisit(n)
+          && n.diff(d).affectedKeys().hasOnly(['status','appointmentId','userId','vehicleId','vehicleLabel','notes','updatedAt']);
+      }
+      function staffChange(d,n) {
+        return operator(d.organizationId,d.serviceId) && n.diff(d).affectedKeys().hasOnly(['status','updatedAt'])
+          && ((d.status == 'CONFIRMED' && n.status == 'CHECKED_IN' && request.time >= d.startTime - duration.value(15,'m') && request.time < d.endTime)
+          || (d.status == 'CONFIRMED' && n.status == 'NO_SHOW' && request.time >= d.endTime)
+          || (d.status == 'CHECKED_IN' && n.status == 'COMPLETED'));
+      }
+      function block(d,n) {
+        return catalogAdmin(d.organizationId) && d.startTime > request.time && emptyVisit(d)
+          && n.diff(d).affectedKeys().hasOnly(['status','updatedAt'])
+          && ((d.status == 'AVAILABLE' && n.status == 'BLOCKED') || (d.status == 'BLOCKED' && n.status == 'AVAILABLE'));
+      }
+      allow get: if active() && (resource.data.status == 'AVAILABLE' || resource.data.userId == request.auth.uid || serviceOperator());
+      allow list: if limited() && active() && (resource.data.status == 'AVAILABLE' || resource.data.userId == request.auth.uid || serviceOperator());
+      allow create: if publish(request.resource.data);
+      allow update: if request.resource.data.updatedAt == request.time && (
+        (resource.data.status == 'AVAILABLE' && request.resource.data.status == 'CONFIRMED' && book(resource.data,request.resource.data))
+        || (resource.data.status == 'CONFIRMED' && request.resource.data.status == 'AVAILABLE' && release(resource.data,request.resource.data))
+        || staffChange(resource.data,request.resource.data) || block(resource.data,request.resource.data));
     }
     match /appointments/{id} {
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
-      allow create: if newAppointment(id,request.resource.data);
-      allow update: if appointmentEnd(id,resource.data,request.resource.data);
     }
     match /appointment_slots/{id} {
-      allow get: if active() && (resource.data.status == 'AVAILABLE' || serviceOperator() || ownsReservedSlot(resource.data));
+      // Only AVAILABLE slot documents (with no private data) are customer-visible.
+      allow get: if active() && (resource.data.status == 'AVAILABLE' || serviceOperator());
       allow list: if active() && limited() && (resource.data.status == 'AVAILABLE' || serviceOperator());
-      allow update: if (resource.data.status == 'AVAILABLE' && request.resource.data.status == 'RESERVED' && reserveSlot(id,resource.data,request.resource.data))
-        || (resource.data.status == 'RESERVED' && request.resource.data.status == 'AVAILABLE' && releaseSlot(id,resource.data,request.resource.data));
     }
     match /counters/{id} {
       // Includes staff and current token IDs; not a public customer projection.

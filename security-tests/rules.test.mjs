@@ -159,8 +159,8 @@ try {
   await check('Staff cannot read admin audit log',false,()=>op(s,'audit_logs/logA'));
   await check('Queue update still locked',false,()=>edit(admin,'queues/queueA',{status:'CLOSED'}));
   await check('Standalone token issuance denied',false,()=>put(a,'tokens/newToken',token('newToken','alice')));
-  await check('Incomplete appointment creation denied',false,()=>put(a,'appointments/newBooking',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
-  await check('Standalone malformed slot reservation denied',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
+  await check('Appointment creation still locked',false,()=>put(a,'appointments/newBooking',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
+  await check('Slot reservation still locked',false,()=>edit(a,'appointment_slots/free',{status:'RESERVED'}));
   await check('Service record creation still locked',false,()=>put(s,'service_records/forged',{userId:'alice',organizationId:'orgA',serviceId:'serviceA'}));
   await check('Membership provisioning still locked for app admins',false,()=>put(admin,'organizations/orgA/memberships/bob',membership('bob','STAFF')));
   const unverified = uid => env.authenticatedContext(uid,{email:`${uid}@example.test`,email_verified:false}).firestore();
@@ -387,69 +387,64 @@ try {
   await check('Empty queue closes',true,()=>edit(admin,'queues/'+daily,{status:'CLOSED',closedAt:serverTimestamp(),updatedAt:serverTimestamp()}));
   await check('Closed queue cannot reopen',false,()=>edit(admin,'queues/'+daily,{status:'OPEN',closedAt:null,updatedAt:serverTimestamp()}));
   await check('Closed queue cannot accept online token',false,()=>atomicIssue(a,'alice',daily,'carQueueA',tid(35)));
-  // Phase 8A: isolated future slots and compatible vehicles. Slot creation remains trusted-only.
-  const visitStart=Timestamp.fromMillis(Date.now()+86400000), visitEnd=Timestamp.fromMillis(visitStart.toMillis()+1800000);
-  const slotDoc=(id,offset=0,status='AVAILABLE')=>({slotId:id,organizationId:'orgA',serviceId:'serviceVisit',counterId:'bayVisit',status,appointmentId:null,startTime:Timestamp.fromMillis(visitStart.toMillis()+offset),endTime:Timestamp.fromMillis(visitEnd.toMillis()+offset),createdAt:stamp});
-  await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();
-    await put(db,'services/serviceVisit',{serviceId:'serviceVisit',organizationId:'orgA',isActive:true,supportsAppointments:true,supportedVehicleTypes:['CAR'],name:'Test appointment service'});
-    await put(db,'counters/bayVisit',{counterId:'bayVisit',organizationId:'orgA',serviceId:'serviceVisit',isActive:true,supportedVehicleTypes:['CAR']});
-    await put(db,'vehicles/visitCarA',vehicle('visitCarA','alice'));
-    await put(db,'vehicles/visitCarB',vehicle('visitCarB','bob'));
-    await put(db,'vehicles/visitArchived',{...vehicle('visitArchived','alice'),isActive:false});
-    await put(db,'vehicles/visitBike',{...vehicle('visitBike','alice'),vehicleType:'MOTORCYCLE'});
-    for(let i=1;i<=5;i++)await put(db,'appointment_slots/visit'+i,slotDoc('visit'+i,i*3600000));
-    await put(db,'appointment_slots/visitPast',slotDoc('visitPast',-172800000));
-    await put(db,'appointment_slots/visitBlocked',slotDoc('visitBlocked',21600000,'BLOCKED'));
+  // Canonical scheduled visit tests. Fresh synthetic bay and service; no production writes.
+  const h=3600000, recoveryNow=Math.floor(Date.now()/h)*h, futureHour=recoveryNow+3*h;
+  const visitId=n=>'bayRecovery~'+n;
+  const visitPath=n=>'scheduled_visits/'+visitId(n);
+  const slot=n=>({slotId:visitId(n),appointmentId:null,userId:null,vehicleId:null,vehicleLabel:null,organizationId:'orgA',serviceId:'serviceA',counterId:'bayRecovery',status:'AVAILABLE',notes:'',startTime:Timestamp.fromMillis(n),endTime:Timestamp.fromMillis(n+h),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  const booking=(n,u='alice',v='carA')=>({status:'CONFIRMED',appointmentId:visitId(n),userId:u,vehicleId:v,vehicleLabel:'Test Make Test Model • TEST-123',notes:'',updatedAt:serverTimestamp()});
+  const release={status:'AVAILABLE',appointmentId:null,userId:null,vehicleId:null,vehicleLabel:null,notes:'',updatedAt:serverTimestamp()};
+  await env.withSecurityRulesDisabled(async context=>{
+    const db=context.firestore();
+    await edit(db,'services/serviceA',{supportsAppointments:true,estimatedDurationMinutes:30,supportedVehicleTypes:['CAR']});
+    await put(db,'counters/bayRecovery',{counterId:'bayRecovery',organizationId:'orgA',serviceId:'serviceA',isActive:true,supportedVehicleTypes:['CAR']});
+    const past=futureHour-5*h;
+    const nowStart=recoveryNow;
+    await put(db,visitPath(past),{...slot(past),...booking(past),createdAt:stamp,updatedAt:stamp});
+    await put(db,visitPath(nowStart),{...slot(nowStart),...booking(nowStart),createdAt:stamp,updatedAt:stamp});
   });
-  function visitData(id,uid,slot,vid,overrides={}){return {appointmentId:id,userId:uid,vehicleId:vid,vehicleLabel:'Test Make Test Model • TEST-123',organizationId:slot.organizationId,serviceId:slot.serviceId,slotId:slot.slotId,counterId:slot.counterId,status:'CONFIRMED',notes:'',startTime:slot.startTime,endTime:slot.endTime,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),...overrides};}
-  async function reserveVisit(db,id,uid,slotId,vid,overrides={},mode='all'){
-    const slot=slotId==='visitPast'?slotDoc(slotId,-172800000):slotId==='visitBlocked'?slotDoc(slotId,21600000,'BLOCKED'):slotDoc(slotId,Number(slotId.slice(5))*3600000);
-    const batch=writeBatch(db);
-    if(mode!=='noAppointment')batch.set(doc(db,'appointments',id),visitData(id,uid,slot,vid,overrides));
-    if(mode!=='noSlot')batch.update(doc(db,'appointment_slots',slotId),{status:'RESERVED',appointmentId:id});
-    return batch.commit();
-  }
-  async function endVisit(db,id,slotId,mode='all',status='CANCELLED'){
-    const batch=writeBatch(db);if(mode!=='noAppointment')batch.update(doc(db,'appointments',id),{status,updatedAt:serverTimestamp()});
-    if(mode!=='noSlot')batch.update(doc(db,'appointment_slots',slotId),{status:'AVAILABLE',appointmentId:null});return batch.commit();
-  }
-  async function moveVisit(db,oldId,oldSlot,newId,newSlot,mode='all',vid='visitCarA'){
-    const slot=slotDoc(newSlot,Number(newSlot.slice(5))*3600000),batch=writeBatch(db);
-    if(mode!=='noOld')batch.update(doc(db,'appointments',oldId),{status:'RESCHEDULED',replacementAppointmentId:newId,updatedAt:serverTimestamp()});
-    if(mode!=='noRelease')batch.update(doc(db,'appointment_slots',oldSlot),{status:'AVAILABLE',appointmentId:null});
-    if(mode!=='noNew')batch.set(doc(db,'appointments',newId),visitData(newId,'alice',slot,vid,{previousAppointmentId:oldId}));
-    if(mode!=='noReserve')batch.update(doc(db,'appointment_slots',newSlot),{status:'RESERVED',appointmentId:newId});return batch.commit();
-  }
-  await check('Customer lists future available slots',true,()=>list(a,'appointment_slots',where('organizationId','==','orgA'),where('serviceId','==','serviceVisit'),where('status','==','AVAILABLE'),where('startTime','>=',Timestamp.now()),orderBy('startTime'),limit(50)));
-  await check('Appointment without slot update denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{},'noSlot'));
-  await check('Slot without appointment denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{},'noAppointment'));
-  await check('Foreign vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarB'));
-  await check('Archived vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitArchived'));
-  await check('Incompatible vehicle booking denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitBike'));
-  await check('Past booking denied',false,()=>reserveVisit(a,'v1','alice','visitPast','visitCarA'));
-  await check('Blocked slot booking denied',false,()=>reserveVisit(a,'v1','alice','visitBlocked','visitCarA'));
-  await check('Forged vehicle label denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{vehicleLabel:'Forged'}));
-  await check('Forged time denied',false,()=>reserveVisit(a,'v1','alice','visit1','visitCarA',{startTime:visitStart}));
-  await check('Forged owner denied',false,()=>reserveVisit(a,'v1','bob','visit1','visitCarA'));
-  await check('Unverified appointment denied',false,()=>reserveVisit(unverified('alice'),'v1','alice','visit1','visitCarA'));
-  await check('Valid appointment reservation',true,()=>reserveVisit(a,'v1','alice','visit1','visitCarA'));
-  await check('Owner reads reserved slot',true,()=>op(a,'appointment_slots/visit1'));
-  await check('Other customer cannot read reserved slot',false,()=>op(b,'appointment_slots/visit1'));
-  await check('Reserved slot cannot be booked twice',false,()=>reserveVisit(b,'v2','bob','visit1','visitCarB'));
-  await check('Foreign cancellation denied',false,()=>endVisit(b,'v1','visit1'));
-  await check('Cancellation without slot release denied',false,()=>endVisit(a,'v1','visit1','noSlot'));
-  await check('Slot release without cancellation denied',false,()=>endVisit(a,'v1','visit1','noAppointment'));
-  await check('Reschedule without new appointment denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noNew'));
-  await check('Reschedule without releasing old slot denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noRelease'));
-  await check('Reschedule without reserving new slot denied',false,()=>moveVisit(a,'v1','visit1','v3','visit2','noReserve'));
-  await check('Atomic rescheduling preserves original on failure',true,async()=>{const old=(await op(a,'appointments/v1')).data();if(old.status!=='CONFIRMED'||(await op(a,'appointment_slots/visit1')).data().appointmentId!=='v1')throw new Error('Original appointment changed');});
-  await check('Valid atomic reschedule',true,()=>moveVisit(a,'v1','visit1','v3','visit2'));
-  await check('Original appointment retained as rescheduled',true,async()=>{const old=(await op(a,'appointments/v1')).data();const next=(await op(a,'appointments/v3')).data();if(old.status!=='RESCHEDULED'||old.replacementAppointmentId!=='v3'||next.previousAppointmentId!=='v1'||next.status!=='CONFIRMED')throw new Error('Replacement link missing');});
-  await check('Old slot available again',true,()=>reserveVisit(b,'v4','bob','visit1','visitCarB'));
-  await check('Valid owner cancellation',true,()=>endVisit(a,'v3','visit2'));
-  await check('Cancelled appointment cannot release again',false,()=>endVisit(a,'v3','visit2'));
-  await check('Two customers compete for one slot',true,async()=>{const results=await Promise.allSettled([reserveVisit(a,'v5','alice','visit3','visitCarA'),reserveVisit(b,'v6','bob','visit3','visitCarB')]);if(results.filter(x=>x.status==='fulfilled').length!==1)throw new Error('Expected exactly one reservation');const winner=results[0].status==='fulfilled'?a:b;const id=results[0].status==='fulfilled'?'v5':'v6';const state=(await op(winner,'appointment_slots/visit3')).data();if(state.status!=='RESERVED'||state.appointmentId!==id)throw new Error('Slot link incorrect');});
-  await check('Customer cannot publish new slot',false,()=>put(a,'appointment_slots/visitNew',slotDoc('visitNew',28800000)));
+  await check('Recovery admin publishes slot',true,()=>put(admin,visitPath(futureHour),slot(futureHour)));
+  await check('Recovery staff cannot publish',false,()=>put(s,visitPath(futureHour+h),slot(futureHour+h)));
+  await check('Recovery customer cannot publish',false,()=>put(a,visitPath(futureHour+h),slot(futureHour+h)));
+  await check('Recovery rejects nonhour slot',false,()=>put(admin,visitPath(futureHour+1000),slot(futureHour+1000)));
+  await check('Recovery rejects private data on available slot',false,()=>put(admin,visitPath(futureHour+h),{...slot(futureHour+h),notes:'private'}));
+  await check('Recovery duplicate slot cannot overwrite',false,()=>put(admin,visitPath(futureHour),slot(futureHour)));
+  await check('Recovery guest cannot read slot',false,()=>op(guest,visitPath(futureHour)));
+  await check('Recovery customer lists available slots',true,()=>list(a,'scheduled_visits',where('status','==','AVAILABLE'),limit(50)));
+  await check('Recovery customer cannot list unfiltered',false,()=>list(a,'scheduled_visits',limit(50)));
+  await check('Recovery foreign vehicle rejected',false,()=>edit(a,visitPath(futureHour),booking(futureHour,'alice','carB')));
+  await check('Recovery forged identity rejected',false,()=>edit(a,visitPath(futureHour),booking(futureHour,'bob','carB')));
+  await check('Recovery forged label rejected',false,()=>edit(a,visitPath(futureHour),{...booking(futureHour),vehicleLabel:'fake'}));
+  await check('Recovery valid booking',true,()=>edit(a,visitPath(futureHour),booking(futureHour)));
+  await check('Recovery foreign visit private',false,()=>op(b,visitPath(futureHour)));
+  await check('Recovery owner reads booking',true,()=>op(a,visitPath(futureHour)));
+  await check('Recovery assigned staff reads booking',true,()=>op(s,visitPath(futureHour)));
+  await check('Recovery double booking denied',false,()=>edit(b,visitPath(futureHour),booking(futureHour,'bob','carB')));
+  await check('Recovery foreign cancel denied',false,()=>edit(b,visitPath(futureHour),release));
+  await check('Recovery cancellation must scrub notes',false,()=>edit(a,visitPath(futureHour),{...release,notes:'private'}));
+  await check('Recovery early check-in denied',false,()=>edit(s,visitPath(futureHour),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
+  await check('Recovery admin cannot block booked slot',false,()=>edit(admin,visitPath(futureHour),{status:'BLOCKED',updatedAt:serverTimestamp()}));
+  await check('Recovery second slot publication',true,()=>put(admin,visitPath(futureHour+h),slot(futureHour+h)));
+  await check('Recovery atomic reschedule',true,()=>{const batch=writeBatch(a);batch.update(doc(a,visitPath(futureHour)),release);batch.update(doc(a,visitPath(futureHour+h)),booking(futureHour+h));return batch.commit();});
+  await check('Recovery released slot contains no private fields',true,async()=>{const d=(await op(b,visitPath(futureHour))).data();if(d.userId!==null||d.vehicleLabel!==null||d.vehicleId!==null||d.notes!=='')throw Error('Private data retained');});
+  await check('Recovery owner cancellation',true,()=>edit(a,visitPath(futureHour+h),release));
+  await check('Recovery block available slot',true,()=>edit(admin,visitPath(futureHour),{status:'BLOCKED',updatedAt:serverTimestamp()}));
+  await check('Recovery blocked slot cannot book',false,()=>edit(a,visitPath(futureHour),booking(futureHour)));
+  await check('Recovery admin reopens slot',true,()=>edit(admin,visitPath(futureHour),{status:'AVAILABLE',updatedAt:serverTimestamp()}));
+  await check('Recovery customer cannot check in',false,()=>edit(a,visitPath(recoveryNow),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
+  await check('Recovery assigned staff check-in',true,()=>edit(s,visitPath(recoveryNow),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
+  await check('Recovery duplicate check-in denied',false,()=>edit(s,visitPath(recoveryNow),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
+  await check('Recovery owner history query',true,()=>list(a,'scheduled_visits',where('userId','==','alice'),orderBy('startTime','desc'),limit(50)));
+  await check('Recovery staff appointment query',true,()=>list(s,'scheduled_visits',where('organizationId','==','orgA'),where('serviceId','==','serviceA'),where('status','in',['CONFIRMED','CHECKED_IN','COMPLETED','NO_SHOW']),orderBy('startTime','desc'),limit(50)));
+  await check('Recovery admin appointment query',true,()=>list(admin,'scheduled_visits',where('organizationId','==','orgA'),where('status','in',['CONFIRMED','CHECKED_IN','COMPLETED','NO_SHOW']),limit(50)));
+  await check('Recovery inactive staff denied',false,()=>op(inactive,visitPath(recoveryNow)));
+  await check('Recovery competing customers cannot both book',true,async()=>{const results=await Promise.allSettled([edit(a,visitPath(futureHour),booking(futureHour)),edit(b,visitPath(futureHour),booking(futureHour,'bob','carB'))]);if(results.filter(x=>x.status==='fulfilled').length!==1)throw Error('Expected one booking');});
+  await check('Recovery failed reschedule retains original booking',true,async()=>{const r=(await op(admin,visitPath(futureHour))).data();const db=r.userId==='alice'?a:b;const batch=writeBatch(db);batch.update(doc(db,visitPath(futureHour)),release);batch.update(doc(db,visitPath(futureHour+h)),{...booking(futureHour+h,r.userId,r.vehicleId),vehicleLabel:'forged'});await assertFails(batch.commit());const after=(await op(db,visitPath(futureHour))).data();if(after.userId!==r.userId||after.status!=='CONFIRMED')throw Error('Original booking lost');});
+  // Use a long-lived synthetic fixture for completion; check-in window tested independently.
+  await env.withSecurityRulesDisabled(async context=>{const db=context.firestore();const n=futureHour-10*h;await put(db,visitPath(n),{...slot(n),...booking(n),status:'CHECKED_IN',createdAt:stamp,updatedAt:stamp});});
+  await check('Recovery staff completes checked-in visit',true,()=>edit(s,visitPath(futureHour-10*h),{status:'COMPLETED',updatedAt:serverTimestamp()}));
+  await check('Recovery completed record cannot be reopened',false,()=>edit(s,visitPath(futureHour-10*h),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
+  await check('Recovery no-show after end',true,()=>edit(s,visitPath(futureHour-5*h),{status:'NO_SHOW',updatedAt:serverTimestamp()}));
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

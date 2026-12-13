@@ -1,0 +1,3 @@
+# Rules compiler candidate V2
+
+Only replace firestore.rules; no app code or tests changed. Based on the scoped 8B rules. Inline pure path-returning helpers and relocate non-core shared helpers to the exact collection scopes that use them. All allow conditions and remaining helper bodies were checked for textual equality after path substitution and whitespace normalization. This is not a formal security proof or a successful Firebase compilation. Run the unchanged 274-test suite and deploy only if all tests pass. If deployment fails, preserve the last published rules and investigate before advancing.

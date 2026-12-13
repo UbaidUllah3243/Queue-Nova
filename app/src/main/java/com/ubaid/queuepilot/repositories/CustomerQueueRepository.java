@@ -52,7 +52,7 @@ public final class CustomerQueueRepository extends BaseRepository {
         return write(db.<Void>runTransaction(tx->{sameUser(user); DocumentSnapshot ts=tx.get(t),qs=tx.get(q),ls=tx.get(l);
             if(!ts.exists()||!user.equals(ts.getString("userId"))||!queueId.equals(ts.getString("queueId")))throw rejected("Token unavailable");
             if("CANCELLED".equals(ts.getString("status")))return null;
-            Long waiting=qs.getLong("waitingCount");if(!QueueCustomerPolicy.cancellable(ts.getString("status"))||!ls.exists()||!tokenId.equals(ls.getString("tokenId"))||waiting==null||waiting<1)throw rejected("Token no longer cancellable");
+            Long waiting=qs.getLong("waitingCount");if(!"ONLINE".equals(ts.getString("source"))||!QueueCustomerPolicy.cancellable(ts.getString("status"))||!ls.exists()||!tokenId.equals(ls.getString("tokenId"))||waiting==null||waiting<1)throw rejected("Token no longer cancellable");
             tx.update(q,fields("waitingCount",waiting-1,"updatedAt",FieldValue.serverTimestamp(),"mutationTokenId",tokenId));
             tx.update(t,fields("status","CANCELLED","cancelledAt",FieldValue.serverTimestamp()));tx.delete(l);return null;
         }),user);

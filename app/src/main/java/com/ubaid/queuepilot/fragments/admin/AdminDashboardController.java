@@ -9,6 +9,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
 import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
+import com.ubaid.queuepilot.fragments.shared.AppointmentOperationsDialogs;
 import com.ubaid.queuepilot.utils.QueueOperatorPolicy;
 import com.ubaid.queuepilot.utils.QueueCustomerPolicy;
 import com.ubaid.queuepilot.databinding.LayoutAdminWorkspaceBinding;
@@ -41,6 +42,7 @@ public final class AdminDashboardController {
     private final QueueRepository queues = new QueueRepository();
     private final QueueOperationsRepository queueOps = new QueueOperationsRepository();
     private final QueueOperationsDialogs queueDialogs;
+    private final AppointmentOperationsDialogs visitDialogs;
     private String chosenQueueDay;
     private final AdminDashboardRepository admin = new AdminDashboardRepository();
     private final AuditLogRepository audit = new AuditLogRepository();
@@ -54,7 +56,7 @@ public final class AdminDashboardController {
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
+        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -84,7 +86,7 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -155,6 +157,7 @@ public final class AdminDashboardController {
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
     private void open(Page next) {
+        visitDialogs.close();
         queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
@@ -306,14 +309,16 @@ public final class AdminDashboardController {
         heading("Appointments", orgName + " • Recorded visits");
         renderList(admin.listAppointments(org),"VISITS", a -> {
             if (!AdminDashboardPolicy.inScope(org,a.getOrganizationId())) return;
-            loadedRow(text(a.getStatus(),"Unknown status"),text(a.getVehicleLabel(),"Vehicle unspecified"),"Service: " + text(a.getServiceId(),"Unknown") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime()));
+            String body="Service: " + text(a.getServiceId(),"Unknown") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime());
+            ItemDashboardCardBinding row=card(text(a.getStatus(),"Unknown status"),text(a.getVehicleLabel(),"Vehicle unspecified"),body,("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS)));searchable(row,a.getStatus(),a.getVehicleLabel(),body);
         });
     }
     private void bayList() {
         heading("Service bays", orgName + " • Recorded bay status");
         renderList(admin.listBays(org),"BAYS", b -> {
             if (!AdminDashboardPolicy.inScope(org,b.getOrganizationId())) return;
-            loadedRow(text(b.getStatus(),"Unknown status"),text(b.getCounterName(),"Service bay"),"Service: " + text(b.getServiceId(),"Unknown") + "\n" + (Boolean.TRUE.equals(b.getIsActive()) ? "Active" : "Inactive") + "\nAssigned staff UID: " + text(b.getAssignedStaffId(),"Unassigned") + "\nUpdated: " + date(b.getUpdatedAt()));
+            String body="Service: " + text(b.getServiceId(),"Unknown") + "\n" + (Boolean.TRUE.equals(b.getIsActive()) ? "Active" : "Inactive") + "\nAssigned staff UID: " + text(b.getAssignedStaffId(),"Unassigned") + "\nUpdated: " + date(b.getUpdatedAt());
+            ItemDashboardCardBinding row=card(text(b.getStatus(),"Unknown status"),text(b.getCounterName(),"Service bay"),body,"Manage slots",()->visitDialogs.bay(b,()->open(Page.BAYS)));searchable(row,b.getStatus(),b.getCounterName(),body);
         });
     }
     private void feedbackList() {

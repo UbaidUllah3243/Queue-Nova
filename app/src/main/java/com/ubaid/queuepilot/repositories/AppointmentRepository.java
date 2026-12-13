@@ -11,18 +11,18 @@ public final class AppointmentRepository extends BaseRepository {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(appointmentId)) return invalid();
-        return read(collection(FirestoreCollections.APPOINTMENTS).document(appointmentId), AppointmentModel.class, user);
+        return read(collection("scheduled_visits").document(appointmentId), AppointmentModel.class, user);
     }
     public Task<RepositoryResult<List<AppointmentModel>>> listMyAppointments() {
         String user = uid();
         if (user == null) return signedOut();
-        return list(collection(FirestoreCollections.APPOINTMENTS).whereEqualTo("userId", user).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
+        return list(collection("scheduled_visits").whereEqualTo("userId", user).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
     }
     public Task<RepositoryResult<List<AppointmentModel>>> listServiceAppointmentsForStaff(String organizationId, String serviceId) {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId, serviceId)) return invalid();
-        return list(collection(FirestoreCollections.APPOINTMENTS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
+        return list(collection("scheduled_visits").whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereIn("status", java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW")).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
     }
 
 }

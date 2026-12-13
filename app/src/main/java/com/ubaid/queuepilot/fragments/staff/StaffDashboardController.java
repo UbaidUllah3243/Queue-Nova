@@ -9,6 +9,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
 import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
+import com.ubaid.queuepilot.fragments.shared.AppointmentOperationsDialogs;
 import com.ubaid.queuepilot.utils.QueueOperatorPolicy;
 import com.ubaid.queuepilot.utils.QueueCustomerPolicy;
 import com.ubaid.queuepilot.databinding.LayoutStaffWorkspaceBinding;
@@ -38,6 +39,7 @@ public final class StaffDashboardController {
     private final QueueRepository queues = new QueueRepository();
     private final QueueOperationsRepository queueOps = new QueueOperationsRepository();
     private final QueueOperationsDialogs queueDialogs;
+    private final AppointmentOperationsDialogs visitDialogs;
     private String chosenQueueDay;
     private final TokenRepository tokens = new TokenRepository();
     private final AppointmentRepository appointments = new AppointmentRepository();
@@ -52,7 +54,7 @@ public final class StaffDashboardController {
 
     public StaffDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.host = host; this.org = organizationId;
+        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = StaffDashboardPolicy.name(name);
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutStaffWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -82,7 +84,7 @@ public final class StaffDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
+    public void close() { visitDialogs.close(); queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -150,6 +152,7 @@ public final class StaffDashboardController {
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
     private void open(Page next) {
+        visitDialogs.close();
         queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
@@ -282,7 +285,7 @@ public final class StaffDashboardController {
     }
     private void visitList() {
         heading("Appointments", serviceName + " • Recent scheduled visits");
-        card("SERVICE", serviceName, "Up to 50 records, ordered by scheduled start time (latest first). Check-in and rescheduling are not enabled yet.", "Change service", () -> go(R.id.staff_home, Page.HOME));
+        card("SERVICE", serviceName, "Up to 50 records, ordered by scheduled start time (latest first). Manage confirmed visits and check in customers during the scheduled window.", "Change service", () -> go(R.id.staff_home, Page.HOME));
         ItemDashboardCardBinding loading = card("VISITS", "Loading appointments…", "Reading assigned service records.", null, null);
         request(appointments.listServiceAppointmentsForStaff(org, selectedService), list -> {
             ui.dashContent.removeView(loading.getRoot());
@@ -291,7 +294,7 @@ public final class StaffDashboardController {
                 if (!org.equals(a.getOrganizationId()) || !selectedService.equals(a.getServiceId())) continue;
                 String title = text(a.getVehicleLabel(), "Vehicle not specified"), status = text(a.getStatus(), "Unknown status");
                 String body = date(a.getStartTime()) + " – " + date(a.getEndTime()) + "\n" + text(a.getNotes(), "No notes");
-                ItemDashboardCardBinding row = card(status,title,body,null,null); searchable(row,status,title,body);
+                ItemDashboardCardBinding row = card(status,title,body,("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS))); searchable(row,status,title,body);
             }
         }, this::dataFailure);
     }

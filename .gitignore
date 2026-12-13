@@ -43,3 +43,8 @@ venv/
 # Temporary files
 *.log
 *.tmp
+
+/recovery/
+/rules-balanced/
+/rules-diagnostics/
+/rules-proof/

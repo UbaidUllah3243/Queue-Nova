@@ -29,7 +29,10 @@ public final class AdminDashboardRepository extends BaseRepository {
                 .whereEqualTo("serviceDate", day), QueueModel.class, user);
     }
     public Task<RepositoryResult<List<AppointmentModel>>> listAppointments(String org) {
-        return scoped(FirestoreCollections.APPOINTMENTS, org, AppointmentModel.class);
+        String user = uid();
+        if (user == null) return signedOut();
+        if (!validIds(org)) return invalid();
+        return list(collection("scheduled_visits").whereEqualTo("organizationId",org).whereIn("status",java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW")), AppointmentModel.class,user);
     }
     public Task<RepositoryResult<List<CounterModel>>> listBays(String org) {
         return scoped(FirestoreCollections.COUNTERS, org, CounterModel.class);
