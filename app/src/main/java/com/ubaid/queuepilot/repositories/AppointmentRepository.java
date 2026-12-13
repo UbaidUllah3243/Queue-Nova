@@ -25,4 +25,24 @@ public final class AppointmentRepository extends BaseRepository {
         return list(collection("scheduled_visits").whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereIn("status", java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW")).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
     }
 
+    public Task<RepositoryResult<String>> getPass(String id) {
+        String user=uid(); if(user==null)return signedOut(); if(!validIds(id))return invalid();
+        return adapt(collection("scheduled_visits").document(id).get(com.google.firebase.firestore.Source.SERVER), snap -> {
+            com.google.firebase.Timestamp stamp=snap.getTimestamp("updatedAt");
+            if(!snap.exists()||!user.equals(snap.getString("userId"))||!"CONFIRMED".equals(snap.getString("status"))||stamp==null)
+                return RepositoryResult.failure(RepositoryError.INVALID_DATA,"Confirmed booking unavailable.");
+            return sessionResult(user,com.ubaid.queuepilot.utils.PassPolicy.appointmentReference(id,stamp.getSeconds(),stamp.getNanoseconds()));
+        });
+    }
+    public Task<RepositoryResult<AppointmentModel>> resolvePass(String ref) {
+        String user=uid(); if(user==null)return signedOut();
+        if(!com.ubaid.queuepilot.utils.PassPolicy.valid("QN1:A:"+ref))return invalid();
+        String id=ref.substring(0,ref.indexOf(':')); if(!validIds(id))return invalid();
+        return adapt(collection("scheduled_visits").document(id).get(com.google.firebase.firestore.Source.SERVER), snap -> {
+            com.google.firebase.Timestamp stamp=snap.getTimestamp("updatedAt");
+            if(!snap.exists()||stamp==null||!"CONFIRMED".equals(snap.getString("status"))||!ref.equals(com.ubaid.queuepilot.utils.PassPolicy.appointmentReference(id,stamp.getSeconds(),stamp.getNanoseconds())))
+                return RepositoryResult.failure(RepositoryError.INVALID_DATA,"Booking changed or pass expired.");
+            return sessionResult(user,snap.toObject(AppointmentModel.class));
+        });
+    }
 }

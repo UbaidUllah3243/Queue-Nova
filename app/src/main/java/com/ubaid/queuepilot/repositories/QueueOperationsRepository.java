@@ -45,9 +45,10 @@ public final class QueueOperationsRepository extends BaseRepository {
         String u=uid();if(u==null)return signedOut();if(!validIds(org,sid,id,token)||notes==null||notes.length()>1000)return invalid();
         DocumentReference q=collection("queues").document(id), t=collection("tokens").document(token);
         return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot qs=tx.get(q),ts=tx.get(t);
-            if(!scope(qs,org,sid)||!scope(ts,org,sid)||!id.equals(qs.getString("queueId"))||!token.equals(ts.getString("tokenId"))||!id.equals(ts.getString("queueId"))||!"ONLINE".equals(ts.getString("source"))||ts.get("counterId")!=null||ts.get("appointmentId")!=null||!QueueOperatorPolicy.processing(qs.getString("status"))||!QueueOperatorPolicy.canMove(ts.getString("status"),next))throw reject("Token or queue state changed");
+            if(!scope(qs,org,sid)||!scope(ts,org,sid)||!id.equals(qs.getString("queueId"))||!token.equals(ts.getString("tokenId"))||!id.equals(ts.getString("queueId"))||!("ONLINE".equals(ts.getString("source"))||("WALK_IN".equals(ts.getString("source"))&&ts.get("userId")==null&&ts.get("vehicleId")==null))||ts.get("counterId")!=null||ts.get("appointmentId")!=null||!QueueOperatorPolicy.processing(qs.getString("status"))||!QueueOperatorPolicy.canMove(ts.getString("status"),next))throw reject("Token or queue state changed");
             String customer=ts.getString("userId"),vehicle=ts.getString("vehicleId"),lane=qs.getString("processingTokenId");
-            if(!validIds(customer,vehicle))throw reject("Invalid token owner or vehicle");
+            boolean guest="WALK_IN".equals(ts.getString("source"));
+            if(!guest&&!validIds(customer,vehicle))throw reject("Invalid token owner or vehicle");
             long waiting=count(qs,"waitingCount"),completed=count(qs,"completedCount"),started=count(qs,"currentServingNumber"),sequence=count(ts,"sequenceNumber");
             if(sequence<1||sequence>count(qs,"lastIssuedNumber"))throw reject("Invalid sequence");
             String timeField;Object now=FieldValue.serverTimestamp();DocumentSnapshot service=null;
@@ -61,8 +62,8 @@ public final class QueueOperationsRepository extends BaseRepository {
             }
             tx.update(q,map("processingTokenId",lane,"waitingCount",waiting,"completedCount",completed,"currentServingNumber",started,"mutationTokenId",token,"updatedAt",now));
             tx.update(t,map("status",next,timeField,now));
-            if(QueueOperatorPolicy.terminal(next))tx.delete(q.collection("active_tokens").document(customer));
-            if("COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",null,"serviceName",service.getString("name"),"serviceNotes",notes,"odometerKm",null,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
+            if(!guest&&QueueOperatorPolicy.terminal(next))tx.delete(q.collection("active_tokens").document(customer));
+            if(!guest&&"COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",null,"serviceName",service.getString("name"),"serviceNotes",notes,"odometerKm",null,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
             return null;
         }),u);
     }

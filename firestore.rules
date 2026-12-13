@@ -151,27 +151,43 @@ service cloud.firestore {
       return q.queueId == id && t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
         && t.userId == request.auth.uid;
     }
-    function allowedServiceVehicle(q, t) {
-      let s = get(/databases/$(database)/documents/services/$(q.serviceId)).data;
+    function guestToken(t) {
+      return t.source == 'WALK_IN' && t.userId == null && t.vehicleId == null && t.appointmentId == null;
+    }
+    function guestLabel(t,s) {
+      let parts = t.vehicleLabel.split(' • ');
+      return parts.size() == 2 && parts[0] in s.supportedVehicleTypes
+        && parts[0] in ['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER']
+        && parts[1].matches('[A-Z0-9 -]{2,20}') && parts[1].matches('.*[A-Z0-9].*');
+    }
+    function ownedVehicle(t,s) {
       let v = get(/databases/$(database)/documents/vehicles/$(t.vehicleId)).data;
+      return v.vehicleId == t.vehicleId && v.userId == request.auth.uid && v.isActive == true
+        && v.vehicleType in s.supportedVehicleTypes && t.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber;
+    }
+    function allowedServiceVehicle(q,t) {
+      let s = get(/databases/$(database)/documents/services/$(q.serviceId)).data;
       let o = get(/databases/$(database)/documents/organizations/$(q.organizationId)).data;
       return s.serviceId == q.serviceId && s.organizationId == q.organizationId && s.isActive == true && s.supportsWalkIns == true
         && s.maximumDailyTokens is int && q.lastIssuedNumber < s.maximumDailyTokens
         && o.organizationId == q.organizationId && o.industry == 'AUTOMOTIVE' && o.isActive == true
-        && v.vehicleId == t.vehicleId && v.userId == request.auth.uid && v.isActive == true
-        && v.vehicleType in s.supportedVehicleTypes && t.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber;
+        && (t.source == 'WALK_IN' ? guestLabel(t,s) : ownedVehicle(t,s));
     }
-    function issueQueue(id, old, next) {
-      let t = getAfter(tokenPath(next.mutationTokenId)).data;
+    function onlineIssue(id,old,t) {
       let l = getAfter(lockPath(id)).data;
+      return customer() && t.source == 'ONLINE' && queueLink(old,id,t) && !exists(lockPath(id))
+        && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId && l.userId == request.auth.uid && l.createdAt == request.time;
+    }
+    function issueQueue(id,old,next) {
+      let t = getAfter(tokenPath(next.mutationTokenId)).data;
       return old.status == 'OPEN' && samePilotDay(old)
         && old.lastIssuedNumber is int && old.lastIssuedNumber >= 0 && old.waitingCount is int && old.waitingCount >= 0
         && next.lastIssuedNumber is int && next.waitingCount is int
         && next.lastIssuedNumber == old.lastIssuedNumber + 1 && next.waitingCount == old.waitingCount + 1
-        && !exists(tokenPath(next.mutationTokenId)) && !exists(lockPath(id))
-        && queueLink(old,id,t) && t.tokenId == next.mutationTokenId && t.sequenceNumber == next.lastIssuedNumber
-        && t.status == 'WAITING' && t.source == 'ONLINE' && t.createdAt == request.time
-        && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId && l.userId == request.auth.uid && l.createdAt == request.time
+        && !exists(tokenPath(next.mutationTokenId))
+        && old.queueId == id && t.queueId == id && t.organizationId == old.organizationId && t.serviceId == old.serviceId
+        && t.tokenId == next.mutationTokenId && t.sequenceNumber == next.lastIssuedNumber && t.status == 'WAITING' && t.createdAt == request.time
+        && (t.source == 'WALK_IN' ? guestToken(t) && operator(old.organizationId,old.serviceId) : onlineIssue(id,old,t))
         && allowedServiceVehicle(old,t);
     }
     function cancelQueue(id, old, next) {
@@ -187,11 +203,11 @@ service cloud.firestore {
     function queueMutation(id) {
       let old = resource.data;
       let next = request.resource.data;
-      return customer() && next.mutationTokenId is string && next.mutationTokenId.matches('[A-Za-z0-9]{20}')
+      return next.mutationTokenId is string && next.mutationTokenId.matches('[A-Za-z0-9]{20}')
         && next.updatedAt == request.time
         && next.diff(old).affectedKeys().hasOnly(['lastIssuedNumber','waitingCount','updatedAt','mutationTokenId'])
         && ((next.lastIssuedNumber == old.lastIssuedNumber + 1 && issueQueue(id,old,next))
-          || (next.lastIssuedNumber == old.lastIssuedNumber && cancelQueue(id,old,next)));
+          || (next.lastIssuedNumber == old.lastIssuedNumber && customer() && cancelQueue(id,old,next)));
     }
     function issueLinked(q,id) {
       let old = get(queuePath(q)).data;
@@ -205,13 +221,14 @@ service cloud.firestore {
       return next.mutationTokenId == id && next.updatedAt == request.time
         && next.lastIssuedNumber == old.lastIssuedNumber && next.waitingCount == old.waitingCount - 1;
     }
-    function newOnlineToken(id,t) {
+    function newToken(id,t) {
       let keys = ['tokenId','tokenNumber','userId','vehicleId','vehicleLabel','organizationId','serviceId','queueId','counterId','appointmentId','source','status','sequenceNumber','createdAt','calledAt','serviceStartedAt','completedAt','cancelledAt'];
-      return customer() && t.keys().hasAll(keys) && t.keys().hasOnly(keys)
-        && t.tokenId == id && id.matches('[A-Za-z0-9]{20}') && t.userId == request.auth.uid
-        && t.vehicleId is string && t.vehicleLabel is string && t.queueId is string && t.organizationId is string && t.serviceId is string
+      return t.keys().hasAll(keys) && t.keys().hasOnly(keys)
+        && t.tokenId == id && id.matches('[A-Za-z0-9]{20}')
+        && t.vehicleLabel is string && t.queueId is string && t.organizationId is string && t.serviceId is string
+        && (t.source == 'WALK_IN' ? guestToken(t) : t.source == 'ONLINE' && t.userId == request.auth.uid && t.vehicleId is string)
         && t.sequenceNumber is int && t.sequenceNumber > 0 && t.tokenNumber == 'Q-' + string(t.sequenceNumber)
-        && t.source == 'ONLINE' && t.status == 'WAITING' && t.createdAt == request.time
+        && t.status == 'WAITING' && t.createdAt == request.time
         && t.counterId == null && t.appointmentId == null && t.calledAt == null && t.serviceStartedAt == null && t.completedAt == null && t.cancelledAt == null
         && issueLinked(t.queueId,id);
     }
@@ -255,7 +272,7 @@ service cloud.firestore {
     }
     function operatorTokenLink(q,id,t) {
       return t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
-        && t.source == 'ONLINE' && t.appointmentId == null && t.counterId == null && t.userId is string
+        && (guestToken(t) || (t.source == 'ONLINE' && t.userId is string && t.vehicleId is string)) && t.appointmentId == null && t.counterId == null
         && t.tokenId is string && t.sequenceNumber is int && t.sequenceNumber > 0 && t.sequenceNumber <= q.lastIssuedNumber;
     }
     function matchingLock(q,t) {
@@ -269,7 +286,8 @@ service cloud.firestore {
       return operator(old.organizationId,old.serviceId) && old.status in ['OPEN','PAUSED']
         && old.queueId == id && next.updatedAt == request.time && next.mutationTokenId == t.tokenId
         && old.waitingCount is int && old.waitingCount >= 0 && old.completedCount is int && old.completedCount >= 0
-        && operatorTokenLink(old,id,t) && matchingLock(id,t)
+        && operatorTokenLink(old,id,t) && (guestToken(t) || (matchingLock(id,t)
+          && (!(n.status in ['COMPLETED','NO_SHOW','CANCELLED']) || !existsAfter(operatorLockPath(id,t.userId)))))
         && next.diff(old).affectedKeys().hasOnly(['processingTokenId','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
         && ((t.status == 'WAITING' && n.status == 'CALLED' && lane == null && old.waitingCount > 0
             && next.processingTokenId == t.tokenId && next.waitingCount == old.waitingCount - 1
@@ -278,14 +296,14 @@ service cloud.firestore {
             && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount && next.currentServingNumber == t.sequenceNumber)
           || (t.status == 'SERVING' && n.status == 'COMPLETED' && lane == t.tokenId && next.processingTokenId == null
             && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount + 1
-            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId))
-            && !exists(recordPath(t.tokenId)) && existsAfter(recordPath(t.tokenId)))
+            && next.currentServingNumber == old.currentServingNumber
+            && !exists(recordPath(t.tokenId)) && (guestToken(t) ? !existsAfter(recordPath(t.tokenId)) : existsAfter(recordPath(t.tokenId))))
           || (t.status == 'CALLED' && n.status == 'NO_SHOW' && lane == t.tokenId && next.processingTokenId == null
             && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
-            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId)))
+            && next.currentServingNumber == old.currentServingNumber)
           || (t.status == 'WAITING' && n.status == 'CANCELLED' && old.waitingCount > 0 && next.processingTokenId == lane
             && next.waitingCount == old.waitingCount - 1 && next.completedCount == old.completedCount
-            && next.currentServingNumber == old.currentServingNumber && !existsAfter(operatorLockPath(id,t.userId))));
+            && next.currentServingNumber == old.currentServingNumber));
     }
     function operatorTokenUpdate(id,t,n) {
       let q = get(queuePath(t.queueId)).data;
@@ -321,7 +339,7 @@ service cloud.firestore {
       let q = getAfter(queuePath(t.queueId)).data;
       let keys = ['recordId','userId','vehicleId','organizationId','serviceId','tokenId','appointmentId','staffId','counterId','serviceName','serviceNotes','odometerKm','startedAt','completedAt','createdAt'];
       return r.keys().hasAll(keys) && r.keys().hasOnly(keys)
-        && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
+        && t.source == 'ONLINE' && t.userId is string && t.vehicleId is string && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
         && q.mutationTokenId == id && q.updatedAt == request.time && n.completedAt == request.time
         && r.recordId == id && r.tokenId == id && r.userId == t.userId && r.vehicleId == t.vehicleId
         && r.organizationId == t.organizationId && r.serviceId == t.serviceId && r.appointmentId == t.appointmentId
@@ -349,8 +367,8 @@ service cloud.firestore {
       }
     }
     match /tokens/{id} {
-      allow create: if newOnlineToken(id,request.resource.data);
-      allow update: if customer() && ownRecord() && resource.data.status == 'WAITING'
+      allow create: if newToken(id,request.resource.data);
+      allow update: if customer() && ownRecord() && resource.data.source == 'ONLINE' && resource.data.status == 'WAITING'
         && request.resource.data.status == 'CANCELLED' && request.resource.data.cancelledAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
         && cancelLinked(resource.data.queueId,id);

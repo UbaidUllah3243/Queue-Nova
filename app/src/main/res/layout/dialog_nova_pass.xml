@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
+    <TextView android:id="@+id/pass_description" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textAppearance="@style/TextAppearance.QueueNova.Body" android:textColor="?attr/colorOnSurface"/>
+    <ImageView android:id="@+id/pass_image" android:layout_width="240dp" android:layout_height="240dp" android:layout_marginTop="12dp" android:layout_marginBottom="12dp" android:scaleType="fitCenter" android:contentDescription="QueueNova QR pass" android:background="#FFFFFF"/>
+    <TextView android:id="@+id/pass_code" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textIsSelectable="true" android:textAppearance="@style/TextAppearance.QueueNova.BodySmall" android:textColor="?attr/colorOnSurfaceVariant"/>
+</LinearLayout>

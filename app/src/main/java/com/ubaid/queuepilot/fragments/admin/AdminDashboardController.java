@@ -43,6 +43,9 @@ public final class AdminDashboardController {
     private final QueueOperationsRepository queueOps = new QueueOperationsRepository();
     private final QueueOperationsDialogs queueDialogs;
     private final AppointmentOperationsDialogs visitDialogs;
+    private final com.ubaid.queuepilot.fragments.shared.WalkInDialogs walkIns;
+    private final com.ubaid.queuepilot.fragments.shared.PassScannerDialogs scanner;
+    private final com.ubaid.queuepilot.fragments.shared.NovaPassDialogs passes;
     private String chosenQueueDay;
     private final AdminDashboardRepository admin = new AdminDashboardRepository();
     private final AuditLogRepository audit = new AuditLogRepository();
@@ -56,7 +59,7 @@ public final class AdminDashboardController {
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
             Runnable changeOrganization, Runnable signOut, Runnable recheck) {
-        this.owner = owner; this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
+        this.owner = owner; this.walkIns=new com.ubaid.queuepilot.fragments.shared.WalkInDialogs(owner); this.scanner=new com.ubaid.queuepilot.fragments.shared.PassScannerDialogs(owner); this.passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner); this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
@@ -86,7 +89,7 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
-    public void close() { visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
@@ -157,6 +160,7 @@ public final class AdminDashboardController {
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
     private void open(Page next) {
+        scanner.close(); walkIns.close(); passes.close();
         visitDialogs.close();
         queueDialogs.close();
         if (closed) return;
@@ -293,13 +297,15 @@ public final class AdminDashboardController {
             renderList(queueOps.activeTokens(org,queueService,queueId),"TOKENS", t -> {
                 if (!AdminDashboardPolicy.inScope(org,t.getOrganizationId()) || !queueService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) return;
                 String body=text(t.getVehicleLabel(),"Vehicle unspecified") + "\nCreated: " + date(t.getCreatedAt());
-                ItemDashboardCardBinding row=card(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,queueService,queueId,t,()->open(Page.TOKENS))); searchable(row,t.getTokenNumber(),body,t.getStatus());
+                ItemDashboardCardBinding row=card(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,queueService,queueId,t,()->open(Page.TOKENS))); searchable(row,t.getTokenNumber(),body,t.getStatus()); if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(t.getStatus()))card("GUEST PASS",text(t.getTokenNumber(),"Token"),"Show the QR reference to the guest.","Show QR",()->passes.show("T",t.getTokenId(),text(t.getTokenNumber(),"Token")));
             });
         },this::dataFailure);
     }
     private void queueActions(QueueModel q,String service) {
         String id=q.getQueueId();String status=q.getStatus();
         if(!QueueOperatorPolicy.processing(status))return;
+        if("OPEN".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("WALK-IN","Register walk-in","Issue a guest token for a compatible vehicle.","Add walk-in",()->{int request=generation;walkIns.issue(org,service,id,()->valid(request),()->open(Page.TOKENS));});
+        card("QR PASS","Verify token pass","Scan or enter a token reference for this queue.","Scan QR",()->{int request=generation;scanner.open("T",org,service,id,()->valid(request),t->queueDialogs.token(org,service,id,t,()->open(Page.TOKENS)),a->{});});
         card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. One token can be called or serving per queue.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
         if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
         if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
@@ -307,6 +313,7 @@ public final class AdminDashboardController {
     }
     private void visitList() {
         heading("Appointments", orgName + " • Recorded visits");
+        card("QR PASS","Verify appointment pass","Scan or enter a confirmed appointment reference.","Scan QR",()->{int request=generation;scanner.open("A",org,null,null,()->valid(request),t->{},a->visitDialogs.visit(a,()->open(Page.VISITS)));});
         renderList(admin.listAppointments(org),"VISITS", a -> {
             if (!AdminDashboardPolicy.inScope(org,a.getOrganizationId())) return;
             String body="Service: " + text(a.getServiceId(),"Unknown") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime());

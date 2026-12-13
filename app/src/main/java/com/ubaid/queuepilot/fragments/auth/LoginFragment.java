@@ -307,7 +307,7 @@ public final class LoginFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         if (firstResume) firstResume = false;
-        else if (model != null) model.onForeground();
+        else if (model != null && !com.ubaid.queuepilot.fragments.shared.PassScannerDialogs.consumeCameraReturn(this)) model.onForeground();
     }
     private void closeCustomerDashboard() {
         if (customerDashboard != null) { customerDashboard.close(); customerDashboard = null; }

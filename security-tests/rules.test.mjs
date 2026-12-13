@@ -445,6 +445,71 @@ try {
   await check('Recovery staff completes checked-in visit',true,()=>edit(s,visitPath(futureHour-10*h),{status:'COMPLETED',updatedAt:serverTimestamp()}));
   await check('Recovery completed record cannot be reopened',false,()=>edit(s,visitPath(futureHour-10*h),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
   await check('Recovery no-show after end',true,()=>edit(s,visitPath(futureHour-5*h),{status:'NO_SHOW',updatedAt:serverTimestamp()}));
+  // Phase 9: walk-in registration and processing, no fabricated customer/vehicle profile.
+  const guestQ='orgA~serviceGuest~'+qDay;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await put(db,'services/serviceGuest',{serviceId:'serviceGuest',organizationId:'orgA',isActive:true,supportsWalkIns:true,maximumDailyTokens:3,supportedVehicleTypes:['CAR'],name:'Guest service'});
+    await edit(db,'organizations/orgA/memberships/staff',{assignedServiceIds:['serviceA','serviceQueue','serviceVisit','serviceGuest','serviceOnlyVisit']});
+    await put(db,'services/serviceOnlyVisit',{serviceId:'serviceOnlyVisit',organizationId:'orgA',isActive:true,supportsWalkIns:false,supportsAppointments:true,maximumDailyTokens:3,supportedVehicleTypes:['CAR']});
+    await put(db,'queues/orgA~serviceOnlyVisit~'+qDay,{...queueFixture('orgA~serviceOnlyVisit~'+qDay),serviceId:'serviceOnlyVisit',processingTokenId:null});
+    await put(db,'queues/'+guestQ,{...queueFixture(guestQ),serviceId:'serviceGuest',processingTokenId:null});
+  });
+  async function walkIn(db,id,override={},mode='all',qid=guestQ){
+    const qr=doc(db,'queues',qid),q=(await getDoc(qr)).data(),n=q.lastIssuedNumber+1,now=serverTimestamp(),batch=writeBatch(db);
+    if(mode!=='noQueue')batch.update(qr,{lastIssuedNumber:n,waitingCount:q.waitingCount+1,mutationTokenId:id,updatedAt:now});
+    if(mode!=='noToken')batch.set(doc(db,'tokens',id),{tokenId:id,tokenNumber:'Q-'+n,userId:null,vehicleId:null,vehicleLabel:'CAR • TEST-123',organizationId:q.organizationId,serviceId:q.serviceId,queueId:qid,counterId:null,appointmentId:null,source:'WALK_IN',status:'WAITING',sequenceNumber:n,createdAt:now,calledAt:null,serviceStartedAt:null,completedAt:null,cancelledAt:null,...override});
+    if(mode==='fakeLock')batch.set(doc(db,'queues',qid,'active_tokens','alice'),{userId:'alice',tokenId:id,vehicleId:'carA',createdAt:now});
+    return batch.commit();
+  }
+  await check('9 customer cannot issue guest token',false,()=>walkIn(a,tid(101)));
+  await check('9 inactive staff cannot issue guest token',false,()=>walkIn(inactive,tid(101)));
+  await check('9 unverified staff cannot issue guest token',false,()=>walkIn(unverified('staff'),tid(101)));
+  await check('9 guest token without queue update denied',false,()=>walkIn(s,tid(101),{},'noQueue'));
+  await check('9 guest queue update without token denied',false,()=>walkIn(s,tid(101),{},'noToken'));
+  await check('9 guest cannot claim registered owner',false,()=>walkIn(s,tid(101),{userId:'alice'}));
+  await check('9 guest cannot claim registered vehicle',false,()=>walkIn(s,tid(101),{vehicleId:'carA'}));
+  await check('9 unsupported vehicle denied',false,()=>walkIn(s,tid(101),{vehicleLabel:'SUV • TEST-123'}));
+  await check('9 malformed guest registration denied',false,()=>walkIn(s,tid(101),{vehicleLabel:'CAR • ---'}));
+  await check('9 guest forged token number denied',false,()=>walkIn(s,tid(101),{tokenNumber:'Q-999'}));
+  await check('9 guest forged customer lock denied',false,()=>walkIn(s,tid(101),{},'fakeLock'));
+  await check('9 appointment-only queue denies walk-in',false,()=>walkIn(s,tid(101),{},'all','orgA~serviceOnlyVisit~'+qDay));
+  await check('9 wrong service denied',false,()=>walkIn(s,tid(101),{serviceId:'serviceA'}));
+  await check('9 guest cannot add private fields',false,()=>walkIn(s,tid(101),{notes:'private'}));
+  await check('9 assigned staff issues guest token',true,()=>walkIn(s,tid(101)));
+  await check('9 customer cannot resolve guest QR reference',false,()=>op(a,'tokens/'+tid(101)));
+  await check('9 unauthenticated scanner cannot resolve guest QR reference',false,()=>op(guest,'tokens/'+tid(101)));
+  await check('9 assigned staff resolves guest QR reference',true,()=>op(s,'tokens/'+tid(101)));
+  await check('9 admin issues second guest token',true,()=>walkIn(admin,tid(102)));
+  async function moveGuest(db,id,state,mode='all'){
+    const qr=doc(db,'queues',guestQ),tr=doc(db,'tokens',id),q=(await getDoc(qr)).data(),t=(await getDoc(tr)).data(),batch=writeBatch(db),now=serverTimestamp();
+    const qn={processingTokenId:q.processingTokenId??null,waitingCount:q.waitingCount,completedCount:q.completedCount,currentServingNumber:q.currentServingNumber,mutationTokenId:id,updatedAt:now};let field;
+    if(state==='CALLED'){qn.processingTokenId=id;qn.waitingCount--;field='calledAt';}
+    else if(state==='SERVING'){qn.currentServingNumber=t.sequenceNumber;field='serviceStartedAt';}
+    else if(state==='COMPLETED'){qn.completedCount++;qn.processingTokenId=null;field='completedAt';}
+    else if(state==='NO_SHOW'){qn.processingTokenId=null;field='cancelledAt';}
+    else{qn.waitingCount--;field='cancelledAt';}
+    batch.update(qr,qn);batch.update(tr,{status:state,[field]:now});
+    if(mode==='fakeRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:'alice',vehicleId:'carA',organizationId:'orgA',serviceId:'serviceGuest',tokenId:id,appointmentId:null,staffId:'staff',counterId:null,serviceName:'Guest service',serviceNotes:'',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
+    return batch.commit();
+  }
+  await check('9 guest skip call denied',false,()=>moveGuest(s,tid(101),'SERVING'));
+  await check('9 staff calls guest',true,()=>moveGuest(s,tid(101),'CALLED'));
+  await check('9 second guest cannot acquire occupied lane',false,()=>moveGuest(s,tid(102),'CALLED'));
+  await check('9 staff starts guest service',true,()=>moveGuest(s,tid(101),'SERVING'));
+  await check('9 guest cannot forge registered service history',false,()=>moveGuest(s,tid(101),'COMPLETED','fakeRecord'));
+  await check('9 guest completes without fabricated lock or history',true,()=>moveGuest(s,tid(101),'COMPLETED'));
+  await check('9 staff cancels waiting guest',true,()=>moveGuest(s,tid(102),'CANCELLED'));
+  await check('9 staff issues third guest',true,()=>walkIn(s,tid(103)));
+  await check('9 guest daily capacity enforced even after completion',false,()=>walkIn(s,tid(104)));
+  await check('9 third guest called',true,()=>moveGuest(s,tid(103),'CALLED'));
+  await check('9 third guest marked no-show',true,()=>moveGuest(s,tid(103),'NO_SHOW'));
+  await check('9 queue counters correct after guest lifecycle',true,async()=>{const q=(await op(s,'queues/'+guestQ)).data();if(q.lastIssuedNumber!==3||q.waitingCount!==0||q.completedCount!==1||q.processingTokenId!==null)throw new Error('Guest queue counts inconsistent');});
+  const mixedQ='orgA~serviceGuest~mixed';
+  await env.withSecurityRulesDisabled(async ctx=>{await put(ctx.firestore(),'queues/'+mixedQ,{...queueFixture(mixedQ),serviceId:'serviceGuest',processingTokenId:null});});
+  await check('9 mixed queue customer issues online token',true,()=>atomicIssue(a,'alice',mixedQ,'carA',tid(105),{serviceId:'serviceGuest'}));
+  await check('9 mixed queue staff issues guest token',true,()=>walkIn(s,tid(106),{},'all',mixedQ));
+  await check('9 mixed sequence and registered lock remain correct',true,async()=>{const q=(await op(s,'queues/'+mixedQ)).data();const registered=(await op(a,'tokens/'+tid(105))).data();const visitor=(await op(s,'tokens/'+tid(106))).data();const lock=(await op(a,'queues/'+mixedQ+'/active_tokens/alice')).data();if(q.lastIssuedNumber!==2||q.waitingCount!==2||registered.sequenceNumber!==1||visitor.sequenceNumber!==2||lock.tokenId!==tid(105))throw Error('Mixed queue linkage incorrect');});
   console.log(`\nRules test summary: ${passed} passed, ${failed} failed, ${passed+failed} total.`);
   if(failed) process.exitCode=1;
 } finally {

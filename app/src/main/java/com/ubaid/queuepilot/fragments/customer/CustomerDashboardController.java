@@ -31,6 +31,7 @@ public final class CustomerDashboardController {
     private final FrameLayout host;
     private final LayoutCustomerWorkspaceBinding ui;
     private final String uid, name;
+    private com.ubaid.queuepilot.fragments.shared.NovaPassDialogs passes;
     private final Runnable editProfile, signOut, recheck;
     private final OrganizationRepository organizations = new OrganizationRepository();
     private final ServiceRepository services = new ServiceRepository();
@@ -89,6 +90,7 @@ public final class CustomerDashboardController {
         open(Page.HOME);
     }
     public void close() {
+        if(passes!=null)passes.close();
         closed = true; generation++;
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
@@ -108,6 +110,7 @@ public final class CustomerDashboardController {
         go(R.id.dash_home, Page.HOME); return true;
     }
     private void open(Page next) {
+        if(passes!=null)passes.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
@@ -243,6 +246,7 @@ public final class CustomerDashboardController {
         if ((orgId == null ? organizationRows.size() : serviceRows.size()) == 50) card("RESULT LIMIT", "Showing up to 50 records", "Search filters the loaded records only.", null, null);
     }
     private void bookings() {
+        if(passes==null)passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner);
         heading("My bookings", "Your latest tokens and appointments. Open a token for live tracking.");
         LinearLayout tokenSection = section(); LinearLayout appointmentSection = section();
         ItemDashboardCardBinding t = card(tokenSection, "TOKENS", "Loading tokens…", "Checking your records.", null, null);
@@ -250,6 +254,7 @@ public final class CustomerDashboardController {
             tokenSection.removeAllViews();
             if (list.isEmpty()) card(tokenSection, "TOKENS", "No tokens yet", "Your confirmed tokens will appear here.", null, null);
             for (TokenModel item : list) card(tokenSection, "TOKEN • " + text(item.getStatus(), "UNKNOWN"), text(item.getTokenNumber(), "Token"), text(item.getVehicleLabel(), "Vehicle not specified") + "\n" + date(item.getCreatedAt()), item.getTokenId()!=null && item.getQueueId()!=null ? "Track token" : null, ()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
+            for(TokenModel item:list)if(uid.equals(item.getUserId())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))card(tokenSection,"QR PASS",text(item.getTokenNumber(),"Token"),"Show your token reference at reception.","Show QR",()->passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token")));
             if (list.size() == 50) card(tokenSection, "RESULT LIMIT", "Latest 50 tokens", "Older records are not shown yet.", null, null);
         });
         ItemDashboardCardBinding a = card(appointmentSection, "APPOINTMENTS", "Loading visits…", "Checking your records.", null, null);
@@ -257,6 +262,7 @@ public final class CustomerDashboardController {
             appointmentSection.removeAllViews();
             if (list.isEmpty()) card(appointmentSection, "APPOINTMENTS", "No appointments yet", "Your confirmed appointments will appear here.", null, null);
             for (AppointmentModel item : list) card(appointmentSection, "VISIT • " + text(item.getStatus(), "UNKNOWN"), date(item.getStartTime()), text(item.getVehicleLabel(), "Vehicle not specified") + "\nEnd: " + date(item.getEndTime()), item.getAppointmentId()!=null?"View appointment":null, ()->{int request=generation;appointmentDialogs.manage(item,()->{if(valid(request))open(Page.BOOKINGS);});});
+            for(AppointmentModel item:list)if(uid.equals(item.getUserId())&&"CONFIRMED".equals(item.getStatus())&&item.getAppointmentId()!=null)card(appointmentSection,"QR PASS","Appointment pass",date(item.getStartTime()),"Show QR",()->{int request=generation;appointments.getPass(item.getAppointmentId()).addOnCompleteListener(done->{if(!valid(request))return;RepositoryResult<String> result=done.isSuccessful()?done.getResult():null;if(result!=null&&result.isSuccess())passes.show("A",result.getData(),date(item.getStartTime()));else android.widget.Toast.makeText(owner.requireContext(),"Booking changed or pass unavailable. Refresh bookings.",android.widget.Toast.LENGTH_LONG).show();});});
             if (list.size() == 50) card(appointmentSection, "RESULT LIMIT", "50 appointments shown", "Older records are not shown yet.", null, null);
         });
     }
