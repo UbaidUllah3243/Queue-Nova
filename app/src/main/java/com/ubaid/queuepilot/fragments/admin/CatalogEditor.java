@@ -40,17 +40,17 @@ final class CatalogEditor {
             current.setCancelable(false);current.setCanceledOnTouchOutside(false);
             current.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
             current.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);
-            current.getButton(DialogInterface.BUTTON_POSITIVE).setText("Saving…");
+            current.getButton(DialogInterface.BUTTON_POSITIVE).setText(com.ubaid.queuepilot.R.string.qa_message_saving);
             task.addOnCompleteListener(done->{
                 if(dialog!=current||!owner.isAdded()||owner.getView()==null)return;
                 RepositoryResult<Void> r=done.isSuccessful()?done.getResult():null;
                 if(r!=null&&r.isSuccess()){current.dismiss();refresh.run();return;}
                 error(errorView,r==null?"Unable to confirm save. Close and refresh before retrying.":r.getMessage());
-                current.getButton(DialogInterface.BUTTON_POSITIVE).setText("Save");
+                current.getButton(DialogInterface.BUTTON_POSITIVE).setText(com.ubaid.queuepilot.R.string.qa_message_save);
                 // Only invalid local input can be retried in the same dialog. Other failures require a fresh server read.
                 current.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(r!=null&&r.getError()==RepositoryError.INVALID_INPUT);
                 current.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);
-                current.getButton(DialogInterface.BUTTON_NEGATIVE).setText("Close");
+                current.getButton(DialogInterface.BUTTON_NEGATIVE).setText(com.ubaid.queuepilot.R.string.qa_message_close);
                 current.setCancelable(true);current.setCanceledOnTouchOutside(true);
             });
         });

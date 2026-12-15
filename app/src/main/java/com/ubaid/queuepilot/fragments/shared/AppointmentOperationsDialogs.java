@@ -26,7 +26,7 @@ public final class AppointmentOperationsDialogs {
     private void confirm(String title,String body,Supplier<Task<RepositoryResult<Void>>> operation,Runnable refresh){
         close();if(!active())return;
         AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(title).setMessage(body).setNegativeButton("Cancel",null).setPositiveButton("Confirm",null).create();current=d;d.show();
-        d.getButton(-1).setOnClickListener(v->{d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(-1).setEnabled(false);d.getButton(-2).setEnabled(false);d.getButton(-1).setText("Working…");operation.get().addOnCompleteListener(done->{if(current!=d||!active())return;RepositoryResult<Void> r=done.isSuccessful()?done.getResult():null;close();toast(r!=null&&r.isSuccess()?"Server confirmed":r==null?"Unable to confirm; refresh before retrying":r.getMessage());refresh.run();});});
+        d.getButton(-1).setOnClickListener(v->{d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(-1).setEnabled(false);d.getButton(-2).setEnabled(false);d.getButton(-1).setText(com.ubaid.queuepilot.R.string.qa_message_working);operation.get().addOnCompleteListener(done->{if(current!=d||!active())return;RepositoryResult<Void> r=done.isSuccessful()?done.getResult():null;close();toast(r!=null&&r.isSuccess()?"Server confirmed":r==null?"Unable to confirm; refresh before retrying":r.getMessage());refresh.run();});});
     }
     public void visit(AppointmentModel a,Runnable refresh){
         close();if(!active())return;

@@ -144,10 +144,14 @@ public final class NovaWorkspaceUi {
         }
     }
     public static LinearLayout metrics(LinearLayout parent,String[] labels,String[] values,int[] icons) {
-        LinearLayout row=new LinearLayout(parent.getContext());row.setOrientation(LinearLayout.HORIZONTAL);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        Context c=parent.getContext();
+        boolean stack=c.getResources().getConfiguration().screenWidthDp<360||c.getResources().getConfiguration().fontScale>1.2f;
+        LinearLayout row=new LinearLayout(c);row.setOrientation(stack?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
         for(int i=0;i<labels.length;i++){
             com.ubaid.queuepilot.databinding.ItemNovaMetricBinding b=com.ubaid.queuepilot.databinding.ItemNovaMetricBinding.inflate(LayoutInflater.from(parent.getContext()),row,false);
-            b.metricTitle.setText(labels[i]);b.metricValue.setText(values[i]);b.metricIcon.setImageResource(icons[i]);row.addView(b.getRoot());
+            b.metricTitle.setText(labels[i]);b.metricValue.setText(values[i]);b.metricIcon.setImageResource(icons[i]);
+            if(stack){LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getRoot().getLayoutParams();p.width=ViewGroup.LayoutParams.MATCH_PARENT;p.weight=0;b.getRoot().setLayoutParams(p);}
+            row.addView(b.getRoot());
         }
         return row;
     }
@@ -155,7 +159,10 @@ public final class NovaWorkspaceUi {
     public static void filters(LinearLayout parent,String[] labels,String selected,java.util.function.Consumer<String> onChoice) {
         HorizontalScrollView scroll=new HorizontalScrollView(parent.getContext());scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row=new LinearLayout(parent.getContext());row.setOrientation(LinearLayout.HORIZONTAL);scroll.addView(row,new android.widget.FrameLayout.LayoutParams(-2,-2));parent.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
-        for(String label:labels){com.google.android.material.chip.Chip chip=(com.google.android.material.chip.Chip)LayoutInflater.from(parent.getContext()).inflate(R.layout.item_nova_filter,row,false);chip.setText(label);chip.setChecked(label.equals(selected));chip.setOnClickListener(v->{onChoice.accept(label);});row.addView(chip);}
+        for(String label:labels){com.google.android.material.chip.Chip chip=(com.google.android.material.chip.Chip)LayoutInflater.from(parent.getContext()).inflate(R.layout.item_nova_filter,row,false);chip.setText(label);chip.setCheckable(true);chip.setEnsureMinTouchTargetSize(true);chip.setChecked(label.equals(selected));chip.setOnClickListener(v->{
+            for(int i=0;i<row.getChildCount();i++) ((com.google.android.material.chip.Chip)row.getChildAt(i)).setChecked(row.getChildAt(i)==chip);
+            onChoice.accept(label);
+        });row.addView(chip);}
     }
     public static void profile(LinearLayout parent,String name,String details){
         com.ubaid.queuepilot.databinding.ItemNovaProfileBinding b=com.ubaid.queuepilot.databinding.ItemNovaProfileBinding.inflate(LayoutInflater.from(parent.getContext()),parent,false);

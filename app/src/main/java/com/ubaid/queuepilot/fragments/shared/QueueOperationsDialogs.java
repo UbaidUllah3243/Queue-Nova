@@ -31,7 +31,7 @@ public final class QueueOperationsDialogs {
         EditText input=notes?new EditText(owner.requireContext()):null;if(input!=null){input.setHint("Service notes (optional)");input.setMaxLines(4);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});b.setView(input);}
         AlertDialog d=b.create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
         d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
-            d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setText("Working…");
+            d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setText(com.ubaid.queuepilot.R.string.qa_message_working);
             operation.apply(input==null?"":input.getText().toString().trim()).addOnCompleteListener(done->{
                 if(dialog!=d||!owner.isAdded()||owner.getView()==null)return;
                 RepositoryResult<Void> r=done.isSuccessful()?done.getResult():null;

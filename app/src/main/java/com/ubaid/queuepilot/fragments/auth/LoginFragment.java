@@ -286,8 +286,8 @@ public final class LoginFragment extends Fragment {
             binding.authScroll.smoothScrollTo(0, 0);
         }
         visible(binding.rolePicker, picker);
-        if (picker) { binding.tvAuthTitle.setText("Choose your workspace"); binding.tvAuthSubtitle.setText("Select the role for your authorized account."); }
-        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText("Sign in • " + ("ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText("Use the credentials for this workspace."); }
+        if (picker) { binding.tvAuthTitle.setText(com.ubaid.queuepilot.R.string.qa_message_choose_your_workspace); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_select_the_role_for_your_authorized_account); }
+        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText("Sign in • " + ("ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_use_the_credentials_for_this_workspace); }
         visible(binding.btnPrimary,!picker);
         visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);

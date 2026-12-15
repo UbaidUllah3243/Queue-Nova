@@ -27,4 +27,25 @@ public final class NotificationRepository extends BaseRepository {
         }), user);
     }
 
+    /** Mark only the supplied, currently owned inbox documents as read. */
+    public Task<RepositoryResult<Void>> markAllRead(List<String> notificationIds) {
+        String user = uid();
+        if (user == null) return signedOut();
+        if (notificationIds == null || notificationIds.size() > PAGE_LIMIT) return invalid();
+        java.util.List<DocumentReference> refs = new java.util.ArrayList<>();
+        for (String id : new java.util.LinkedHashSet<>(notificationIds)) {
+            if (!validIds(id)) return invalid();
+            refs.add(collection(FirestoreCollections.NOTIFICATIONS).document(id));
+        }
+        return write(db.<Void>runTransaction(tx -> {
+            if (!user.equals(uid())) throw new com.google.firebase.firestore.FirebaseFirestoreException("Session changed", com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED);
+            for (DocumentReference ref : refs) {
+                com.google.firebase.firestore.DocumentSnapshot old = tx.get(ref);
+                if (!old.exists() || !user.equals(old.getString("userId")))
+                    throw new com.google.firebase.firestore.FirebaseFirestoreException("Inbox record unavailable", com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED);
+            }
+            for (DocumentReference ref : refs) tx.update(ref, "isRead", true);
+            return null;
+        }), user);
+    }
 }

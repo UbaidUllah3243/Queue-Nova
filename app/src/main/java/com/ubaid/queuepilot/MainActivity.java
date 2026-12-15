@@ -107,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
                             systemBars.left,
                             systemBars.top,
                             systemBars.right,
-                            systemBars.bottom
+                            Math.max(systemBars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
                     );
 
                     return insets;

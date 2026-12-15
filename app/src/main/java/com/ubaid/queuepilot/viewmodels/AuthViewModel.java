@@ -299,5 +299,5 @@ public final class AuthViewModel extends AndroidViewModel {
         nextResendAt = 0; requestedRole=null;
         publish(Mode.LOGIN, false, false, "Signed out securely.", "");
     }
-    @Override protected void onCleared() { cleared = true; super.onCleared(); }
+    @Override protected void onCleared() { cleared = true; }
 }

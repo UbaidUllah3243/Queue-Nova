@@ -38,14 +38,14 @@ final class GarageEditor {
     private void submit(AlertDialog d,Task<RepositoryResult<Void>> task,Runnable refresh,java.util.function.Consumer<String> error){
         d.setCancelable(false);d.setCanceledOnTouchOutside(false);
         d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setText("Saving…");
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setText(com.ubaid.queuepilot.R.string.qa_message_saving);
         task.addOnCompleteListener(done->{
             if(!valid(d))return;
             RepositoryResult<Void> result=done.isSuccessful()?done.getResult():null;
             if(result!=null&&result.isSuccess()){d.dismiss();refresh.run();return;}
             error.accept(result==null?"Save not confirmed. Close and refresh before retrying.":result.getMessage());
-            d.getButton(DialogInterface.BUTTON_POSITIVE).setText("Save");
-            d.getButton(DialogInterface.BUTTON_NEGATIVE).setText("Close");d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);
+            d.getButton(DialogInterface.BUTTON_POSITIVE).setText(com.ubaid.queuepilot.R.string.qa_message_save);
+            d.getButton(DialogInterface.BUTTON_NEGATIVE).setText(com.ubaid.queuepilot.R.string.qa_message_close);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);
             d.setCancelable(true);d.setCanceledOnTouchOutside(true);
         });
     }
@@ -60,7 +60,7 @@ final class GarageEditor {
             if(!valid(d))return;
             String make=value(b.make),model=value(b.model),reg=GaragePolicy.registration(value(b.registration)),color=value(b.vehicleColor),type=String.valueOf(b.vehicleType.getSelectedItem()),fuel=String.valueOf(b.fuelType.getSelectedItem());
             int now=Calendar.getInstance().get(Calendar.YEAR);Long year=GaragePolicy.year(value(b.year),now);
-            if(!GaragePolicy.valid(make,model,year,reg,type,fuel,color,now)){b.formError.setText("Check make, model, year, registration, vehicle type and fuel type.");b.formError.setVisibility(View.VISIBLE);return;}
+            if(!GaragePolicy.valid(make,model,year,reg,type,fuel,color,now)){b.formError.setText(com.ubaid.queuepilot.R.string.qa_message_check_make_model_year_registration_vehicle_type_and_fuel_typ);b.formError.setVisibility(View.VISIBLE);return;}
             VehicleModel vehicle=new VehicleModel();vehicle.setVehicleId(id);vehicle.setUserId(uid);vehicle.setManufacturer(make);vehicle.setModel(model);vehicle.setRegistrationNumber(reg);vehicle.setManufacturingYear(year);vehicle.setVehicleType(type);vehicle.setFuelType(fuel);vehicle.setColor(color);vehicle.setIsActive(true);
             if(old!=null)vehicle.setUpdatedAt(old.getUpdatedAt());
             b.formError.setVisibility(View.GONE);

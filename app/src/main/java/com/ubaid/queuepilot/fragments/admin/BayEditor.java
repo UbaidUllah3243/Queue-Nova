@@ -30,14 +30,14 @@ final class BayEditor {
         d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
         d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{
             String name=b.bayName.getText()==null?"":b.bayName.getText().toString().trim();
-            if(name.length()<2||name.length()>80){b.formError.setText("Enter a name of 2–80 characters.");b.formError.setVisibility(View.VISIBLE);return;}
+            if(name.length()<2||name.length()>80){b.formError.setText(com.ubaid.queuepilot.R.string.qa_message_enter_a_name_of_2_80_characters);b.formError.setVisibility(View.VISIBLE);return;}
             int pos=b.bayStaff.getSelectedItemPosition();if(pos<0||pos>=ids.size())return;
             b.formError.setVisibility(View.GONE);d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(-1).setEnabled(false);d.getButton(-2).setEnabled(false);
             repo.save(org,sid,bay==null?null:bay.getCounterId(),bay==null?null:bay.getUpdatedAt(),name,ids.get(pos),b.bayActive.isChecked()).addOnCompleteListener(done->{
                 if(dialog!=d||!owner.isAdded()||owner.getView()==null)return;
                 RepositoryResult<Void> result=done.isSuccessful()?done.getResult():null;
                 if(result!=null&&result.isSuccess()){d.dismiss();refresh.run();return;}
-                b.formError.setText(result==null?"Save could not be confirmed. Close and refresh.":result.getMessage());b.formError.setVisibility(View.VISIBLE);d.getButton(-2).setEnabled(true);d.getButton(-2).setText("Close");d.setCancelable(true);d.setCanceledOnTouchOutside(true);
+                b.formError.setText(result==null?"Save could not be confirmed. Close and refresh.":result.getMessage());b.formError.setVisibility(View.VISIBLE);d.getButton(-2).setEnabled(true);d.getButton(-2).setText(com.ubaid.queuepilot.R.string.qa_message_close);d.setCancelable(true);d.setCanceledOnTouchOutside(true);
             });
         });
     }

@@ -163,7 +163,7 @@ public final class CustomerDashboardController {
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
         if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
         boolean primary = next == Page.HOME || next == Page.SERVICES || next == Page.AI || next == Page.BOOKINGS || next == Page.MORE;
-        if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
+        if(primary) { if(next!=Page.AI) lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
         ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
         ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
         ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
@@ -178,7 +178,7 @@ public final class CustomerDashboardController {
         ui.dashScroll.scrollTo(0, 0);
         ui.dashRefresh.setVisibility(next == Page.AI || next == Page.MORE ? View.GONE : View.VISIBLE);
         switch (next) {
-            case HOME: home(); break;
+            case HOME: home(); refreshInboxBadge(); break;
             case SERVICES: catalog(); break;
             case BOOKINGS: bookings(); break;
             case AI: ai(); break;
@@ -235,7 +235,7 @@ public final class CustomerDashboardController {
         read(tokens.listMyTokens(), token, list -> {
             TokenModel active = null;
             for (TokenModel item : list) if (uid.equals(item.getUserId()) && CustomerDashboardPolicy.activeToken(item.getStatus())) { active = item; break; }
-            if (active == null) { set(token, "WELCOME", "Skip the waiting room.", "Choose a service to join a queue or book a visit.", "Explore services", () -> openCatalog("All")); return; }
+            if (active == null) { set(token, "WELCOME", list.size()>=50?"No active token in loaded records":"Skip the waiting room.", list.size()>=50?"Only the latest 50 tokens were checked. Review bookings before joining another queue.":"Choose a service to join a queue or book a visit.", list.size()>=50?"View bookings":"Explore services", list.size()>=50?()->{visitTab=false;open(Page.BOOKINGS);}:()->openCatalog("All")); return; }
             final TokenModel selected = active;
             final int request = generation;
             String title = text(selected.getTokenNumber(), "Active token");
@@ -254,7 +254,7 @@ public final class CustomerDashboardController {
             });
             if("WAITING".equals(status)&&selected.getQueueId()!=null)queues.getQueue(selected.getQueueId()).addOnCompleteListener(done->{
                 if(!valid(request)||!done.isSuccessful()||done.getResult()==null||!done.getResult().isSuccess())return;
-                QueueModel q=done.getResult().getData(); if(q==null)return;
+                QueueModel q=done.getResult().getData(); if(q==null||!Objects.equals(selected.getQueueId(),q.getQueueId())||!Objects.equals(selected.getOrganizationId(),q.getOrganizationId())||!Objects.equals(selected.getServiceId(),q.getServiceId()))return;
                 long bound=com.ubaid.queuepilot.utils.QueueCustomerPolicy.earlierBound(selected.getSequenceNumber(),q.getWaitingCount());
                 android.widget.TextView summary=token.cardPanel.findViewById(R.id.customerTimelineSummary);
                 if(summary!=null&&bound>=0)summary.setText("Earlier waiting: at most "+bound+" • Personal ETA unavailable");
@@ -269,8 +269,8 @@ public final class CustomerDashboardController {
             AppointmentModel next = null;
             long now = System.currentTimeMillis();
             for (AppointmentModel a : list) if (uid.equals(a.getUserId())&&a.getStartTime()!=null&&CustomerDashboardPolicy.upcoming(a.getStatus(),a.getStartTime().toDate().getTime(),now)&&(next==null||a.getStartTime().compareTo(next.getStartTime())<0))next=a;
-            if(next==null)set(appointment,"APPOINTMENT","No upcoming visits","Plan your next service.","Book visit",()->openCatalog("Book visit"));
-            else set(appointment,"UPCOMING VISIT",date(next.getStartTime()),text(next.getVehicleLabel(),"Vehicle not specified")+" • Confirmed","View appointments",this::openVisits);
+            if(next==null)set(appointment,"APPOINTMENT",list.size()>=50?"No upcoming visits in loaded records":"No upcoming visits",list.size()>=50?"Only 50 appointments were checked.":"Plan your next service.","Book visit",()->openCatalog("Book visit"));
+            else set(appointment,"UPCOMING VISIT",date(next.getStartTime()),text(next.getVehicleLabel(),"Vehicle not specified")+" • Confirmed"+(list.size()>=50?" • From loaded records":""),"View appointments",this::openVisits);
             compact(appointment);
         });
     }
@@ -424,37 +424,23 @@ public final class CustomerDashboardController {
             if (list.size() == 50) card(section, "RESULT LIMIT", "Latest 50 records", "Older records are not shown yet.", null, null);
         });
     }
+    private void refreshInboxBadge() {
+        final int request = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedInbox.refreshBadge(owner,uid,notifications,true, () -> valid(request),ui.dashNotifications,ui.dashUnreadBadge);
+    }
+    private String inboxFilter = "All";
     private void notificationList() {
-        heading("Notifications", "Messages from QueueNova and your service center.");
+        heading("Notifications", "Service updates and account messages");
         renderLocalAlerts();
-        NovaWorkspaceUi.section(ui.dashContent,"Cloud inbox");
-        LinearLayout remote=section();
-        ItemDashboardCardBinding loading = card(remote,"INBOX", "Loading…", "Checking your messages.", null, null);
-        read(notifications.listMyNotifications(), loading, list -> {
-            remote.removeAllViews();
-            if (list.isEmpty()) card(remote,"INBOX", "You're all caught up", "New notifications will appear here.", null, null);
-            for (NotificationModel item : list) {
-                boolean seen = Boolean.TRUE.equals(item.getIsRead());
-                ItemDashboardCardBinding row = card(remote,seen ? "READ" : "UNREAD", text(item.getTitle(), "Notification"), text(item.getMessage(), "") + "\n" + date(item.getCreatedAt()), null, null);
-                if (!seen && item.getNotificationId() != null) {
-                    int request = generation;
-                    set(row, "UNREAD", text(item.getTitle(), "Notification"), text(item.getMessage(), "") + "\n" + date(item.getCreatedAt()), "Mark as read", () -> {
-                        row.cardAction.setEnabled(false);
-                        notifications.markRead(item.getNotificationId()).addOnCompleteListener(done -> {
-                            if (!valid(request)) return;
-                            if (done.isSuccessful() && done.getResult() != null && done.getResult().isSuccess()) open(Page.NOTIFICATIONS);
-                            else { row.cardAction.setEnabled(true); row.cardBody.setText(text(item.getMessage(), "") + "\nUnable to mark read. Try again."); }
-                        });
-                    });
-                }
-            }
-            if (list.size() == 50) card(remote,"RESULT LIMIT", "Latest 50 notifications", "Older messages are not shown yet.", null, null);
-        });
+        final int request = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedInbox.show(owner, ui.dashContent, uid, notifications,
+                true, inboxFilter, value -> inboxFilter = value,
+                () -> valid(request), ui.dashNotifications, ui.dashUnreadBadge);
     }
     private void renderLocalAlerts(){
         android.content.Context c=owner.requireContext(); boolean enabled=NovaAlerts.enabled(c,uid);
         com.ubaid.queuepilot.databinding.ItemNovaToggleBinding toggle=com.ubaid.queuepilot.databinding.ItemNovaToggleBinding.inflate(owner.getLayoutInflater(),ui.dashContent,false);
-        toggle.toggleTitle.setText("Service alerts");toggle.toggleBody.setText("Foreground checks and best-effort background reminders. Internet required.");toggle.toggleSwitch.setChecked(enabled);
+        toggle.toggleTitle.setText(com.ubaid.queuepilot.R.string.qa_message_service_alerts);toggle.toggleBody.setText(com.ubaid.queuepilot.R.string.qa_message_foreground_checks_and_best_effort_background_reminders_inter);toggle.toggleSwitch.setChecked(enabled);
         final int request=generation;toggle.toggleSwitch.setOnCheckedChangeListener((button,on)->{if(!valid(request))return;if(on)NovaAlerts.enable(c,uid);else NovaAlerts.disable(c);open(Page.NOTIFICATIONS);});ui.dashContent.addView(toggle.getRoot());
         if(enabled){
             card("ANDROID PERMISSION",NovaAlerts.allowed(c)?"Notifications allowed":"Notifications disabled",
@@ -464,18 +450,17 @@ public final class CustomerDashboardController {
                     else {android.content.Intent intent;if(android.os.Build.VERSION.SDK_INT>=26){intent=new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.getPackageName());}else{intent=new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+c.getPackageName()));}owner.startActivity(intent);}
                 });
             NovaAlerts.refresh(c,uid);
-            NovaWorkspaceUi.section(ui.dashContent,"Device alerts");
-            java.util.List<NovaAlerts.Entry> events=NovaAlerts.entries(c,uid);
-            if(events.isEmpty())card("LOCAL ALERTS","No device alerts yet","Refresh this screen after the next service check.",null,null);
-            for(NovaAlerts.Entry e:events)card(e.read?"READ • DEVICE":"UNREAD • DEVICE",e.title,DateFormat.getDateTimeInstance().format(new java.util.Date(e.time)),e.read?null:"Mark as read",()->{NovaAlerts.markRead(c,uid,e.key);open(Page.NOTIFICATIONS);});
+
         }
     }
     private void profile() {
         heading("My account", "Your profile and preferences");
         NovaWorkspaceUi.profile(ui.dashContent,name,"Customer workspace");
+        final int profileRequest = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedAccount.details(owner, ui.dashContent, uid, () -> valid(profileRequest));
         NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
-        NovaWorkspaceUi.setting(ui.dashContent,"My garage","Vehicles and service history",R.drawable.ic_nova_car,()->open(Page.VEHICLES));
+        NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
         NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
         NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
@@ -484,10 +469,9 @@ public final class CustomerDashboardController {
         NovaWorkspaceUi.setting(ui.dashContent,"Sign out","End your current session",R.drawable.ic_nova_shield,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Sign out?").setPositiveButton("Sign out",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
     }
     private void ai() {
-        heading("Nova AI", "Your intelligent automotive service assistant.");
+        heading("Nova AI", "Your service assistant");
         View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);ui.dashContent.addView(chat);
-        NovaWorkspaceUi.section(ui.dashContent,"Explore while AI is being prepared");
-        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"My bookings","Services"},new int[]{R.drawable.ic_nova_bookings,R.drawable.ic_nova_services},new Runnable[]{()->go(R.id.dash_bookings,Page.BOOKINGS),()->go(R.id.dash_services,Page.SERVICES)});
+
     }
 
     private void more() {

@@ -170,7 +170,7 @@ public final class StaffDashboardController {
         com.google.android.material.chip.ChipGroup group=new com.google.android.material.chip.ChipGroup(owner.requireContext());group.setSingleSelection(true);group.setSelectionRequired(true);ui.dashContent.addView(group,new LinearLayout.LayoutParams(-1,-2));
         for(String option:new String[]{"All dates","Today","Upcoming"}){com.google.android.material.chip.Chip chip=(com.google.android.material.chip.Chip)owner.getLayoutInflater().inflate(R.layout.item_nova_filter,group,false);chip.setId(View.generateViewId());chip.setText(option);chip.setCheckable(true);chip.setEnsureMinTouchTargetSize(true);group.addView(chip);if(option.equals(visitDateFilter))group.check(chip.getId());chip.setOnClickListener(v->{visitDateFilter=option;group.check(chip.getId());filter();});}
     }
-    private void finishFilters(){noFilterResults=new android.widget.TextView(owner.requireContext());noFilterResults.setText("No records match your filters.");noFilterResults.setTextColor(androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_on_surface_variant));noFilterResults.setPadding(dp(12),dp(12),dp(12),dp(12));ui.dashContent.addView(noFilterResults);filter();}
+    private void finishFilters(){noFilterResults=new android.widget.TextView(owner.requireContext());noFilterResults.setText(com.ubaid.queuepilot.R.string.qa_message_no_records_match_your_filters);noFilterResults.setTextColor(androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_on_surface_variant));noFilterResults.setPadding(dp(12),dp(12),dp(12),dp(12));ui.dashContent.addView(noFilterResults);filter();}
     private void filter() {
         if (!valid(generation)) return;
         String query = ui.dashSearch.getText() == null ? "" : ui.dashSearch.getText().toString();
@@ -253,7 +253,7 @@ public final class StaffDashboardController {
                     }
                     orgName = text(organization.getName(), org); zoneId = organization.getTimeZone();
                     clear();
-                    if (next == Page.HOME) home();
+                    if (next == Page.HOME) { home(); refreshInboxBadge(); }
                     else if (next == Page.ACCOUNT) account();
                     else if (next == Page.NOTIFICATIONS) notificationList();
                     else if (next == Page.MORE) more();
@@ -432,36 +432,26 @@ public final class StaffDashboardController {
             if(count==0)card("BAYS","No service bays configured","Ask your administrator to configure service bays.",null,null);finishFilters();
         },this::dataFailure);
     }
-    private void notificationList() {
-        heading("Notifications", "Your latest account notifications");
-        ItemDashboardCardBinding loading = card("INBOX", "Loading notifications…", "Reading server records.", null, null);
-        request(notifications.listMyNotifications(), list -> {
-            ui.dashContent.removeView(loading.getRoot());
-            if (list.isEmpty()) card("INBOX", "You're all caught up", "No notifications recorded.", null, null);
-            for (NotificationModel n : list) {
-                if (!uid.equals(n.getUserId())) continue;
-                String title = text(n.getTitle(), "Notification"), body = text(n.getMessage(), "") + "\n" + date(n.getCreatedAt());
-                boolean read = Boolean.TRUE.equals(n.getIsRead());
-                ItemDashboardCardBinding row = card(read ? "READ" : "UNREAD",title,body,
-                        !read && StaffDashboardPolicy.validId(n.getNotificationId()) ? "Mark as read" : null,
-                        () -> markRead(n.getNotificationId())); searchable(row,title,body);
-            }
-        }, this::dataFailure);
+    private void refreshInboxBadge() {
+        final int request = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedInbox.refreshBadge(owner,uid,notifications,false, () -> valid(request),ui.dashNotifications,ui.dashUnreadBadge);
     }
-    private void markRead(String id) {
-        if (!valid(generation)) return;
-        final int request = ++generation; clear(); card("INBOX", "Updating notification…", "Confirming with server.", null, null);
-        notifications.markRead(id).addOnCompleteListener(done -> {
-            if (!valid(request)) return;
-            RepositoryResult<Void> result = done.isSuccessful() ? done.getResult() : null;
-            if (result != null && result.isSuccess()) open(Page.NOTIFICATIONS); else dataFailure(result);
-        });
+    private String inboxFilter = "All";
+    private void notificationList() {
+        heading("Notifications", "Service updates and account messages");
+        final int request = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedInbox.show(owner, ui.dashContent, uid, notifications,
+                false, inboxFilter, value -> inboxFilter = value,
+                () -> valid(request), ui.dashNotifications, ui.dashUnreadBadge);
     }
     private void account() {
         heading("My account", "Your profile and preferences");
         NovaWorkspaceUi.profile(ui.dashContent,name,"Staff workspace • "+orgName);
+        final int profileRequest = generation;
+        com.ubaid.queuepilot.fragments.shared.SharedAccount.details(owner, ui.dashContent, uid, () -> valid(profileRequest));
         NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
+        NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
         NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+org,R.drawable.ic_nova_wrench,changeOrganization);
         NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
@@ -483,7 +473,7 @@ public final class StaffDashboardController {
         NovaWorkspaceUi.setting(ui.dashContent,"Staff account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});
     }
     private void ai() {
-        heading("Nova AI", "Your intelligent automotive service assistant.");
+        heading("Nova AI", "Your service assistant");
         View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);
         ui.dashContent.addView(chat);
     }
