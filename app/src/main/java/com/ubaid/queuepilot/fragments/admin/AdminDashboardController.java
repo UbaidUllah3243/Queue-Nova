@@ -63,6 +63,7 @@ public final class AdminDashboardController {
     private boolean restoringPage;
     private int generation;
     private int analyticsDays=7;
+    private String analyticsTab="Overview";
     private boolean closed, suppressSearch;
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
@@ -108,11 +109,11 @@ public final class AdminDashboardController {
         open(Page.HOME);
     }
     public android.os.Bundle snapshot() {
-        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);return b;
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);b.putString("analyticsTab",analyticsTab);return b;
     }
     public void restore(android.os.Bundle b) {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"admin".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
-        try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsDays=b.getInt("analyticsDays",7); lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+        try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsDays=b.getInt("analyticsDays",7); if(analyticsDays!=1 && analyticsDays!=7 && analyticsDays!=30)analyticsDays=7; analyticsTab=b.getString("analyticsTab","Overview"); if(!Arrays.asList("Overview","Queues","Visits","Performance").contains(analyticsTab))analyticsTab="Overview"; lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() { bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
@@ -208,7 +209,7 @@ public final class AdminDashboardController {
         page = next; generation++; clear();
         suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus(); ui.dashScroll.scrollTo(0,0);
-        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI ? View.GONE : View.VISIBLE);
+        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI || next == Page.OPERATIONS || next == Page.ANALYTICS ? View.GONE : View.VISIBLE);
         ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
         heading("Admin workspace", "Checking your service center access…");
         card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
@@ -250,72 +251,121 @@ public final class AdminDashboardController {
         }, r -> unavailable(error(r)));
     }
     private void home() {
-        heading("Hello, " + name, orgName + " • Administration");
-        card("OPERATIONS OVERVIEW", orgName, "Service center ID: " + org + "\nTime zone: " + StaffDashboardPolicy.zone(zoneId).getID(), "Manage account", () -> open(Page.ACCOUNT));
-        NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
-        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Services","Team","Bays","Analytics"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_dash_person,R.drawable.ic_nova_services,R.drawable.ic_nova_chart},new Runnable[]{()->go(R.id.admin_services,Page.SERVICES),()->go(R.id.admin_team,Page.TEAM),()->open(Page.BAYS),()->open(Page.ANALYTICS)});
-        NovaWorkspaceUi.section(ui.dashContent,"Center overview");
-        card("SETTINGS", "Service center details", "Edit the public name, description, address and contact details.", "Edit service center", () -> catalogEditor.organization(org, currentOrganization, () -> open(Page.HOME)));
-        LinearLayout topMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active services","Queues today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_nova_ticket});
-        LinearLayout bottomMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Waiting today","Completed today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_clock,R.drawable.ic_nova_check});
-        request(services.listOrganizationServices(org), list -> {
-            int active=0;for(ServiceModel item:list)if(AdminDashboardPolicy.inScope(org,item.getOrganizationId())&&Boolean.TRUE.equals(item.getIsActive()))active++;
-            NovaWorkspaceUi.metricValue(topMetrics,0,String.valueOf(active)+(list.size()==50?"+":""));
-        },r->NovaWorkspaceUi.metricValue(topMetrics,0,"—"));
-        String day=QueueCustomerPolicy.today(System.currentTimeMillis());
-        request(admin.listDailyQueues(org,day),list->{long wait=0,done=0;int count=0;for(QueueModel q:list)if(AdminDashboardPolicy.inScope(org,q.getOrganizationId())&&day.equals(q.getServiceDate())){count++;wait+=q.getWaitingCount()==null?0:q.getWaitingCount();done+=q.getCompletedCount()==null?0:q.getCompletedCount();}String suffix=list.size()==50?"+":"";NovaWorkspaceUi.metricValue(topMetrics,1,count+suffix);NovaWorkspaceUi.metricValue(bottomMetrics,0,wait+suffix);NovaWorkspaceUi.metricValue(bottomMetrics,1,done+suffix);},r->{NovaWorkspaceUi.metricValue(topMetrics,1,"—");NovaWorkspaceUi.metricValue(bottomMetrics,0,"—");NovaWorkspaceUi.metricValue(bottomMetrics,1,"—");});
-        LinearLayout capacity=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active bays","Occupied now"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_services,R.drawable.ic_nova_car});
-        request(admin.listBays(org),list->{int active=0,busy=0;for(CounterModel b:list)if(org.equals(b.getOrganizationId())&&Boolean.TRUE.equals(b.getIsActive())){active++;if(b.getCurrentTokenId()!=null)busy++;}String suffix=list.size()==50?"+":"";NovaWorkspaceUi.metricValue(capacity,0,active+suffix);NovaWorkspaceUi.metricValue(capacity,1,busy+suffix);},r->{NovaWorkspaceUi.metricValue(capacity,0,"—");NovaWorkspaceUi.metricValue(capacity,1,"—");});
-        LinearLayout teamMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active staff","Pending visits"},new String[]{"…","…"},new int[]{R.drawable.ic_dash_person,R.drawable.ic_nova_bookings});
-        request(admin.listMemberships(org),list->{int count=0;for(MembershipModel m:list)if(org.equals(m.getOrganizationId())&&"STAFF".equals(m.getRole())&&Boolean.TRUE.equals(m.getIsActive()))count++;NovaWorkspaceUi.metricValue(teamMetrics,0,count+(list.size()==50?"+":""));},r->NovaWorkspaceUi.metricValue(teamMetrics,0,"—"));
-        request(admin.listAppointments(org),list->{int count=0;for(AppointmentModel a:list)if(org.equals(a.getOrganizationId())&&("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus())))count++;NovaWorkspaceUi.metricValue(teamMetrics,1,count+(list.size()==50?"+":""));},r->NovaWorkspaceUi.metricValue(teamMetrics,1,"—"));
-        NovaWorkspaceUi.section(ui.dashContent,"Manage your center");
-        card("TEAM", "Organization memberships", "Inspect staff and administrator assignments.", "View team", () -> go(R.id.admin_team, Page.TEAM));
-        card("OPERATIONS", "Business activity", "Review queues, appointments, bays, service history, feedback and audit entries.", "Open operations", () -> go(R.id.admin_operations, Page.OPERATIONS));
+        heading("Business overview", orgName + " • Today");
+        ItemDashboardCardBinding activity=card("OPERATIONS OVERVIEW", "Loading today's activity…", "Reading today's queue counters.", "View analytics", () -> open(Page.ANALYTICS));
+        NovaWorkspaceUi.section(ui.dashContent,"At a glance");
+        LinearLayout first=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active services","Occupied / active bays"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_nova_services});
+        LinearLayout second=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active staff","Confirmed visits"},new String[]{"…","…"},new int[]{R.drawable.ic_dash_person,R.drawable.ic_nova_bookings});
+        NovaWorkspaceUi.section(ui.dashContent,"Manage center");
+        int requestId=generation;
+        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Services","Team","Bays","Queues"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_dash_person,R.drawable.ic_nova_services,R.drawable.ic_nova_ticket},new Runnable[]{()->{if(valid(requestId))open(Page.SERVICES);},()->{if(valid(requestId))open(Page.TEAM);},()->{if(valid(requestId))open(Page.BAYS);},()->{if(valid(requestId)){chosenQueueDay=null;open(Page.QUEUES);}}});
+        NovaWorkspaceUi.section(ui.dashContent,"Center information");
+        setting(orgName,"Edit public center details",R.drawable.ic_nova_wrench,()->catalogEditor.organization(org,currentOrganization,()->open(Page.HOME)));
+        setting("Service scheduling","Configure appointment slots by service bay",R.drawable.ic_nova_bookings,()->open(Page.BAYS));
+        final String day=QueueCustomerPolicy.today(System.currentTimeMillis());
+        request(admin.listDailyQueues(org,day),list->{
+            long issued=0,waiting=0,completed=0;boolean missing=false;
+            for(QueueModel q:list){if(!org.equals(q.getOrganizationId())||!day.equals(q.getServiceDate()))continue;
+                Long i=q.getLastIssuedNumber(),w=q.getWaitingCount(),c=q.getCompletedCount();
+                if(i==null||w==null||c==null||i<0||w<0||c<0||c>i||w>i){missing=true;continue;}
+                issued+=i;waiting+=w;completed+=c;
+            }
+            String suffix=list.size()>=50||missing?"+":"";
+            set(activity,"OPERATIONS OVERVIEW",issued+suffix+" tokens issued", "Completed: "+completed+suffix+"  •  Waiting: "+waiting+suffix+"\nToday's queue counters (Pakistan time)."+(suffix.isEmpty()?"":" Partial records."),"View analytics",()->open(Page.ANALYTICS));
+        },r->set(activity,"OPERATIONS OVERVIEW","Activity unavailable","Today's queue counters could not be loaded.","Retry",()->open(Page.HOME)));
+        request(services.listOrganizationServices(org),list->{int n=0;for(ServiceModel x:list)if(org.equals(x.getOrganizationId())&&Boolean.TRUE.equals(x.getIsActive()))n++;NovaWorkspaceUi.metricValue(first,0,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(first,0,"—"));
+        request(admin.listBays(org),list->{int active=0,busy=0;for(CounterModel x:list)if(org.equals(x.getOrganizationId())&&Boolean.TRUE.equals(x.getIsActive())){active++;if(x.getCurrentTokenId()!=null)busy++;}NovaWorkspaceUi.metricValue(first,1,busy+" / "+active+(list.size()>=50?"*":""));},r->NovaWorkspaceUi.metricValue(first,1,"—"));
+        request(admin.listMemberships(org),list->{int n=0;for(MembershipModel x:list)if(org.equals(x.getOrganizationId())&&"STAFF".equals(x.getRole())&&Boolean.TRUE.equals(x.getIsActive()))n++;NovaWorkspaceUi.metricValue(second,0,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(second,0,"—"));
+        request(admin.listAppointments(org),list->{int n=0;for(AppointmentModel x:list)if(org.equals(x.getOrganizationId())&&"CONFIRMED".equals(x.getStatus()))n++;NovaWorkspaceUi.metricValue(second,1,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(second,1,"—"));
+        note(ui.dashContent,"Summaries use up to 50 returned records per list. + or * indicates partial counts; confirmed visits include all loaded dates.");
+    }
+    private void setting(String title,String detail,int icon,Runnable action){
+        final int requestId=generation;
+        NovaWorkspaceUi.setting(ui.dashContent,title,detail,icon,()->{if(valid(requestId))action.run();});
     }
     private void operations() {
-        heading("Operations", orgName + " • Business activity");
-        card("ANALYTICS", "Business analytics", "Review service activity, customer mix and performance reports.", "View analytics", () -> open(Page.ANALYTICS));
-        card("QUEUES", "Service queues", "Manage daily queues and active tokens.", "View queues", () -> open(Page.QUEUES));
-        card("VISITS", "Appointments", "Inspect confirmed and historical visit records.", "View appointments", () -> open(Page.VISITS));
-        card("BAYS", "Service bays", "Create bays, assign staff and manage appointment availability.", "View bays", () -> open(Page.BAYS));
-        card("HISTORY", "Completed service records", "Inspect recorded service history.", "View records", () -> open(Page.RECORDS));
-        card("FEEDBACK", "Customer feedback", "Review recorded ratings and comments.", "View feedback", () -> open(Page.FEEDBACK));
-        card("AUDIT", "Activity log", "Inspect available operational audit entries.", "View activity", () -> open(Page.AUDIT));
+        heading("Operations", orgName + " • Manage your center");
+        NovaWorkspaceUi.section(ui.dashContent,"Service management");
+        setting("Digital queues","Manage daily queues and active tokens",R.drawable.ic_nova_ticket,()->{chosenQueueDay=null;open(Page.QUEUES);});
+        setting("Appointments","Confirmed and historical visits",R.drawable.ic_nova_bookings,()->open(Page.VISITS));
+        setting("Service bays & scheduling","Configure bays, staff and appointment slots",R.drawable.ic_nova_services,()->open(Page.BAYS));
+        setting("Service catalog","Manage pricing and availability",R.drawable.ic_nova_wrench,()->open(Page.SERVICES));
+        NovaWorkspaceUi.section(ui.dashContent,"Organization");
+        setting("Team management","View staff and administrator assignments",R.drawable.ic_dash_person,()->open(Page.TEAM));
+        setting("Center details","Edit public name, address and contact details",R.drawable.ic_nova_wrench,()->catalogEditor.organization(org,currentOrganization,()->open(Page.OPERATIONS)));
+        NovaWorkspaceUi.section(ui.dashContent,"Reports & activity");
+        setting("Business analytics","Trends, performance and CSV export",R.drawable.ic_nova_chart,()->open(Page.ANALYTICS));
+        setting("Service history","Completed service records",R.drawable.ic_nova_check,()->open(Page.RECORDS));
+        setting("Customer feedback","Recorded ratings and comments",R.drawable.ic_dash_person,()->open(Page.FEEDBACK));
+        setting("Activity log","Operational audit entries",R.drawable.ic_nova_shield,()->open(Page.AUDIT));
     }
     private void analytics(){
         final int reportGeneration=generation;
-        heading("Business analytics",orgName+" • Pakistan service time");
+        heading("Analytics",orgName+" • Pakistan service time");
         com.ubaid.queuepilot.analytics.AnalyticsReport.Window w=new com.ubaid.queuepilot.analytics.AnalyticsReport.Window(System.currentTimeMillis(),analyticsDays);
-        NovaWorkspaceUi.filters(ui.dashContent,new String[]{"Today","Last 7 days","Last 30 days"},analyticsDays==1?"Today":analyticsDays==7?"Last 7 days":"Last 30 days",selected->{if(valid(reportGeneration)){analyticsDays="Today".equals(selected)?1:"Last 7 days".equals(selected)?7:30;open(Page.ANALYTICS);}});
-        card("PERIOD",w.days.get(0)+" to "+w.days.get(w.days.size()-1),"Token cohort by issue date; appointments by scheduled date.",null,null);
+        NovaWorkspaceUi.filters(ui.dashContent,new String[]{"Today","Last 7 days","Last 30 days"},analyticsDays==1?"Today":analyticsDays==7?"Last 7 days":"Last 30 days",selected->{if(valid(reportGeneration)){int days="Today".equals(selected)?1:"Last 7 days".equals(selected)?7:30;if(days!=analyticsDays){analyticsDays=days;open(Page.ANALYTICS);}else open(Page.ANALYTICS);}});
+        note(ui.dashContent,w.days.get(0)+" to "+w.days.get(w.days.size()-1)+" • Token issue date / scheduled visit date");
         ItemDashboardCardBinding loading=card("REPORT","Loading analytics…","Reading organization records from the server.",null,null);
         request(new BusinessAnalyticsRepository().load(org,w),r->{
             ui.dashContent.removeView(loading.getRoot());
-            card("COVERAGE",r.partial||r.invalid>0?"Incomplete report":"Report loaded","Up to 250 documents per collection. Data is read across separate queries, not one atomic snapshot. Invalid records: "+r.invalid+". Cancelled appointments are not retained by the booking model.",null,null);
-            NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Tokens issued","Completed"},new String[]{String.valueOf(r.issued),String.valueOf(r.completed)},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
-            NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Mean wait","Mean service"},new String[]{r.avgWait()+" min",r.avgService()+" min"},new int[]{R.drawable.ic_nova_clock,R.drawable.ic_nova_wrench});
-            card("TOKEN ACTIVITY",r.issued+" issued","Completed: "+r.completed+" • Cancelled: "+r.cancelled+" • No-show: "+r.noShow+"\nWaiting: "+r.waiting+" • Called: "+r.called+" • Serving: "+r.serving,null,null);
-            card("CUSTOMER MIX",r.online+" online / "+r.walkIn+" walk-in","Other sources: "+r.other,null,null);
-            analyticsBar("Online",r.online,r.issued);analyticsBar("Walk-in",r.walkIn,r.issued);if(r.other>0)analyticsBar("Other",r.other,r.issued);
-            card("PERFORMANCE",r.avgWait()+" min average wait","Issue to service start ("+r.waitSamples+" samples). Average service: "+r.avgService()+" min ("+r.serviceSamples+" completed samples).",null,null);
-            card("SCHEDULED VISITS",r.visits+" bookings","Confirmed: "+r.confirmed+" • Checked in: "+r.checkedIn+" • Completed: "+r.visitCompleted+" • No-show: "+r.visitNoShow,null,null);
-            card("BAYS NOW",r.occupancy()+" current occupancy","Occupied: "+r.occupiedBays+" / "+r.activeBays+" active • Available: "+r.availableBays+" • Other active: "+r.otherBays+" • Inactive: "+r.inactiveBays+". Not historical utilization.",null,null);
-            analyticsBar("Occupied now",r.occupiedBays,r.activeBays);
-            card("RECORDS",r.historyCompleted+" registered service completions","Daily queue counters: "+r.queueIssued+" issued, "+r.queueCompleted+" completed. Counters and token cohort can differ.",null,null);
-            card("DAILY TREND","Tokens issued per day","Bars scaled to the busiest loaded day.",null,null);
-            int max=1;for(int count:r.daily.values())max=Math.max(max,count);
-            for(Map.Entry<String,Integer> e:r.daily.entrySet())analyticsBar(e.getKey(),e.getValue(),max);
-            card("EXPORT","Download CSV report","Aggregate metrics only; includes range and coverage note.","Save CSV",()->{
+            if(r.partial||r.invalid>0)card("COVERAGE","Incomplete report","Some records were not returned or were invalid. Invalid records: "+r.invalid+". Totals may be understated.",null,null);
+            LinearLayout tabs=vertical(ui.dashContent), body=vertical(ui.dashContent);
+            renderAnalyticsTabs(tabs,body,r,reportGeneration);
+            note(ui.dashContent,"Up to 250 documents per collection; separate server queries, not an atomic snapshot. Cancelled appointments are not retained by the booking model.");
+            card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
                 if(owner.getChildFragmentManager().findFragmentByTag("analytics-export")==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid).show(owner.getChildFragmentManager(),"analytics-export");
             });
         },this::dataFailure);
     }
-    private void analyticsBar(String label,int value,int max){
-        View bar=owner.getLayoutInflater().inflate(R.layout.item_analytics_bar,ui.dashContent,false);
-        android.widget.TextView text=bar.findViewById(R.id.analytics_bar_label);text.setText(label+"  •  "+value);
-        android.widget.ProgressBar progress=bar.findViewById(R.id.analytics_bar_value);progress.setMax(Math.max(1,max));progress.setProgress(value);
-        ui.dashContent.addView(bar);
+    private LinearLayout vertical(LinearLayout parent){LinearLayout child=new LinearLayout(parent.getContext());child.setOrientation(LinearLayout.VERTICAL);parent.addView(child,new LinearLayout.LayoutParams(-1,-2));return child;}
+    private void note(LinearLayout parent,String message){
+        android.widget.TextView t=new android.widget.TextView(parent.getContext());t.setText(message);t.setTextSize(12);t.setTextColor(androidx.core.content.ContextCompat.getColor(parent.getContext(),R.color.nova_on_surface_variant));int pad=dp(parent,8);t.setPadding(pad,pad,pad,pad);parent.addView(t,new LinearLayout.LayoutParams(-1,-2));
+    }
+    private static int dp(View view,int n){return Math.round(n*view.getResources().getDisplayMetrics().density);}
+    private void renderAnalyticsTabs(LinearLayout tabs,LinearLayout body,com.ubaid.queuepilot.analytics.AnalyticsReport r,int requestId){
+        tabs.removeAllViews();body.removeAllViews();
+        NovaWorkspaceUi.filters(tabs,new String[]{"Overview","Queues","Visits","Performance"},analyticsTab,selected->{if(valid(requestId)){analyticsTab=selected;renderAnalyticsTabs(tabs,body,r,requestId);}});
+        switch(analyticsTab){
+            case "Queues":
+                NovaWorkspaceUi.metrics(body,new String[]{"Issued","Waiting cohort"},new String[]{String.valueOf(r.issued),String.valueOf(r.waiting)},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_clock});
+                NovaWorkspaceUi.section(body,"Queue outcomes");
+                outcomeBars(body,new String[]{"Waiting","Called","Serving","Completed","Cancelled","No-show","Other status"},new int[]{r.waiting,r.called,r.serving,r.completed,r.cancelled,r.noShow,Math.max(0,r.issued-r.waiting-r.called-r.serving-r.completed-r.cancelled-r.noShow)},r.issued);
+                mix(body,r);break;
+            case "Visits":
+                NovaWorkspaceUi.metrics(body,new String[]{"Scheduled","Completed"},new String[]{String.valueOf(r.visits),String.valueOf(r.visitCompleted)},new int[]{R.drawable.ic_nova_bookings,R.drawable.ic_nova_check});
+                NovaWorkspaceUi.section(body,"Visit outcomes");
+                outcomeBars(body,new String[]{"Confirmed","Checked in","Completed","No-show"},new int[]{r.confirmed,r.checkedIn,r.visitCompleted,r.visitNoShow},r.visits);break;
+            case "Performance":
+                averages(body,r);
+                NovaWorkspaceUi.section(body,"Current bay occupancy");
+                note(body,r.occupancy()+" • "+r.occupiedBays+" of "+r.activeBays+" active bays; not historical utilization.");
+                outcomeBars(body,new String[]{"Occupied","Available","Other active"},new int[]{r.occupiedBays,r.availableBays,r.otherBays},r.activeBays);
+                note(body,"Inactive bays: "+r.inactiveBays+" • Registered service completions: "+r.historyCompleted+". Queue counters: "+r.queueIssued+" issued / "+r.queueCompleted+" completed. Counters and token cohort may differ.");
+                trend(body,r);break;
+            default:
+                NovaWorkspaceUi.metrics(body,new String[]{"Tokens issued","Completed"},new String[]{String.valueOf(r.issued),String.valueOf(r.completed)},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
+                averages(body,r);trend(body,r);mix(body,r);break;
+        }
+    }
+    private void averages(LinearLayout parent,com.ubaid.queuepilot.analytics.AnalyticsReport r){
+        NovaWorkspaceUi.metrics(parent,new String[]{"Avg. wait","Avg. service"},new String[]{r.waitSamples==0?"—":r.avgWait()+"m",r.serviceSamples==0?"—":r.avgService()+"m"},new int[]{R.drawable.ic_nova_clock,R.drawable.ic_nova_wrench});
+        note(parent,"Wait: "+r.waitSamples+" issue-to-start samples • Service: "+r.serviceSamples+" completed samples.");
+    }
+    private void mix(LinearLayout parent,com.ubaid.queuepilot.analytics.AnalyticsReport r){
+        NovaWorkspaceUi.section(parent,"Customer mix");
+        outcomeBars(parent,new String[]{"Online","Walk-in","Other"},new int[]{r.online,r.walkIn,r.other},r.issued);
+    }
+    private void outcomeBars(LinearLayout parent,String[] labels,int[] values,int total){
+        for(int i=0;i<labels.length;i++){
+            View bar=owner.getLayoutInflater().inflate(R.layout.item_analytics_bar,parent,false);
+            android.widget.TextView text=bar.findViewById(R.id.analytics_bar_label);text.setText(labels[i]+"  •  "+values[i]+(total>0?" / "+total:""));
+            android.widget.ProgressBar progress=bar.findViewById(R.id.analytics_bar_value);progress.setMax(Math.max(1,total));progress.setProgress(values[i]);
+            progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);parent.addView(bar);
+        }
+    }
+    private void trend(LinearLayout parent,com.ubaid.queuepilot.analytics.AnalyticsReport r){
+        NovaWorkspaceUi.section(parent,"Token activity");
+        AdminTrendView.add(parent,r.daily);
     }
     private void loadedRow(String label, String title, String body) {
         ItemDashboardCardBinding row = card(label,title,body,null,null); searchable(row,label,title,body);
