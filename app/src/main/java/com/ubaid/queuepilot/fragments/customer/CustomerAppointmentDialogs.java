@@ -1,5 +1,10 @@
 package com.ubaid.queuepilot.fragments.customer;
 import android.content.DialogInterface;
+import android.view.View;
+import android.widget.TextView;
+import com.ubaid.queuepilot.R;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
@@ -29,10 +34,42 @@ final class CustomerAppointmentDialogs {
         load(d,vehicles.listMyActiveVehicles(),rows->{List<VehicleModel> eligible=new ArrayList<>();for(VehicleModel v:rows)if(v.getVehicleId()!=null&&uid.equals(v.getUserId())&&Boolean.TRUE.equals(v.getIsActive())&&s.getSupportedVehicleTypes()!=null&&s.getSupportedVehicleTypes().contains(v.getVehicleType()))eligible.add(v);if(eligible.isEmpty()){d.setMessage("No compatible active vehicle. Add one in My Garage.");return;}String[] labels=new String[eligible.size()];for(int i=0;i<labels.length;i++){VehicleModel v=eligible.get(i);labels[i]=v.getManufacturer()+" "+v.getModel()+" • "+v.getRegistrationNumber();}show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Choose vehicle").setItems(labels,(x,i)->{VehicleModel v=eligible.get(i);choose(s,v.getVehicleId(),labels[i],null,refresh);}).setNegativeButton("Cancel",null));});}
     private void choose(ServiceModel s,String vehicle,String label,AppointmentModel previous,Runnable refresh){
         AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Available appointments").setMessage("Checking available time slots…").setNegativeButton("Close",null));
-        load(d,slots.listAvailableSlots(s.getOrganizationId(),s.getServiceId(),Timestamp.now()),rows->{List<AppointmentSlotModel> eligible=new ArrayList<>();for(AppointmentSlotModel item:rows)if(item.getSlotId()!=null&&"AVAILABLE".equals(item.getStatus())&&future(item.getStartTime())&&item.getEndTime()!=null&&item.getEndTime().compareTo(item.getStartTime())>0&&s.getOrganizationId().equals(item.getOrganizationId())&&s.getServiceId().equals(item.getServiceId()))eligible.add(item);if(eligible.isEmpty()){d.setMessage("No published future slots. Check again after the service center adds availability.");return;}String[] labels=new String[eligible.size()];for(int i=0;i<labels.length;i++)labels[i]=time(eligible.get(i).getStartTime())+"\nEnds: "+time(eligible.get(i).getEndTime());show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Choose time • up to 50 slots").setItems(labels,(x,i)->confirm(s,vehicle,label,eligible.get(i),previous,refresh)).setNegativeButton("Cancel",null));});
+        load(d,slots.listAvailableSlots(s.getOrganizationId(),s.getServiceId(),Timestamp.now()),rows->{List<AppointmentSlotModel> eligible=new ArrayList<>();for(AppointmentSlotModel item:rows)if(item.getSlotId()!=null&&"AVAILABLE".equals(item.getStatus())&&future(item.getStartTime())&&item.getEndTime()!=null&&item.getEndTime().compareTo(item.getStartTime())>0&&s.getOrganizationId().equals(item.getOrganizationId())&&s.getServiceId().equals(item.getServiceId()))eligible.add(item);if(eligible.isEmpty()){d.setMessage("No published future slots. Check again after the service center adds availability.");return;}eligible.sort(Comparator.comparing(AppointmentSlotModel::getStartTime));showSlots(s,vehicle,label,previous,refresh,eligible);});
+    }
+    private static String format(Timestamp t,String pattern){SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.ENGLISH);f.setTimeZone(TimeZone.getTimeZone("Asia/Karachi"));return f.format(t.toDate());}
+    private Chip choice(ChipGroup group,String label){
+        Chip chip=(Chip)owner.getLayoutInflater().inflate(R.layout.item_nova_filter,group,false);
+        chip.setId(View.generateViewId());chip.setText(label);chip.setCheckable(true);chip.setMinHeight(Math.round(48*owner.getResources().getDisplayMetrics().density));chip.setEnsureMinTouchTargetSize(true);group.addView(chip);return chip;
+    }
+    private void showSlots(ServiceModel s,String vehicle,String label,AppointmentModel previous,Runnable refresh,List<AppointmentSlotModel> eligible){
+        View content=owner.getLayoutInflater().inflate(R.layout.dialog_customer_slot_picker,null,false);
+        ((TextView)content.findViewById(R.id.customerSlotService)).setText(s.getName());
+        ((TextView)content.findViewById(R.id.customerSlotVehicle)).setText(label);
+        ChipGroup dates=content.findViewById(R.id.customerSlotDates),times=content.findViewById(R.id.customerSlotTimes);
+        TextView summary=content.findViewById(R.id.customerSlotSummary);
+        Map<String,List<AppointmentSlotModel>> byDay=new LinkedHashMap<>();
+        for(AppointmentSlotModel slot:eligible)byDay.computeIfAbsent(format(slot.getStartTime(),"yyyy-MM-dd"),k->new ArrayList<>()).add(slot);
+        AlertDialog picker=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(previous==null?"Book appointment":"Reschedule visit").setView(content).setNegativeButton("Cancel",null).setPositiveButton("Review booking",null));
+        final AppointmentSlotModel[] selected={null};
+        picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
+        Consumer<List<AppointmentSlotModel>> renderTimes=rows->{
+            selected[0]=null;times.removeAllViews();summary.setText("Choose an available time.");picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
+            for(AppointmentSlotModel slot:rows){
+                Chip chip=choice(times,format(slot.getStartTime(),"h:mm a")+" – "+format(slot.getEndTime(),"h:mm a"));
+                chip.setOnClickListener(v->{if(!valid(picker))return;selected[0]=slot;times.check(chip.getId());summary.setText(time(slot.getStartTime())+"\nEnds: "+time(slot.getEndTime()));picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(true);});
+            }
+        };
+        boolean first=true;
+        for(List<AppointmentSlotModel> rows:byDay.values()){
+            Chip day=choice(dates,format(rows.get(0).getStartTime(),"EEE d MMM"));
+            day.setOnClickListener(v->{if(!valid(picker))return;dates.check(day.getId());renderTimes.accept(rows);});
+            if(first){dates.check(day.getId());renderTimes.accept(rows);first=false;}
+        }
+        picker.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v->{if(!valid(picker)||selected[0]==null)return;if(!future(selected[0].getStartTime())){summary.setText("This time has passed. Close and check available times again.");picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);return;}confirm(s,vehicle,label,selected[0],previous,refresh);});
     }
     private void confirm(ServiceModel s,String vehicle,String label,AppointmentSlotModel slot,AppointmentModel previous,Runnable refresh){boolean change=previous!=null;
         AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(change?"Confirm reschedule":"Confirm appointment").setMessage(s.getName()+"\n"+label+"\n"+time(slot.getStartTime())+"\nEnds: "+time(slot.getEndTime())+"\n"+(change?"Your old appointment remains unchanged if this operation fails.":"Availability is checked again when you confirm.")).setNegativeButton("Back",null).setPositiveButton(change?"Reschedule":"Book appointment",null));
+        d.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(x->{if(valid(d)&&!busy)choose(s,vehicle,label,previous,refresh);});
         d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(!valid(d)||busy)return;submit(d,change?mutations.reschedule(s.getOrganizationId(),s.getServiceId(),vehicle,slot.getSlotId(),previous.getNotes()==null?"":previous.getNotes(),previous.getAppointmentId()):mutations.book(s.getOrganizationId(),s.getServiceId(),vehicle,slot.getSlotId(),""),refresh);});
     }
     void manage(AppointmentModel a,Runnable refresh){if(a.getAppointmentId()==null)return;
@@ -41,5 +78,5 @@ final class CustomerAppointmentDialogs {
     }
     private void reschedule(AppointmentModel a,Runnable refresh){if(a.getServiceId()==null||a.getVehicleId()==null)return;AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Reschedule").setMessage("Checking the service…").setNegativeButton("Close",null));load(d,services.getService(a.getServiceId()),s->{if(!Boolean.TRUE.equals(s.getIsActive())||!Boolean.TRUE.equals(s.getSupportsAppointments())||!Objects.equals(a.getOrganizationId(),s.getOrganizationId())){d.setMessage("This service is no longer available for appointments.");return;}choose(s,a.getVehicleId(),a.getVehicleLabel(),a,refresh);});}
     private void cancel(AppointmentModel a,Runnable refresh){AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Cancel appointment?").setMessage(time(a.getStartTime())+"\nYour appointment will be cancelled and its slot released. It will no longer appear in your bookings.").setPositiveButton("Cancel appointment",null).setNegativeButton("Keep appointment",null));d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(valid(d)&&!busy)submit(d,mutations.cancel(a.getAppointmentId()),refresh);});}
-    private <T> void submit(AlertDialog d,Task<RepositoryResult<T>> task,Runnable refresh){busy=true;d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setText("Processing…");task.addOnCompleteListener(done->{if(!valid(d))return;busy=false;RepositoryResult<T> r=done.isSuccessful()?done.getResult():null;if(r!=null&&r.isSuccess()){close();refresh.run();return;}d.setMessage((r==null?"Operation not confirmed.":r.getMessage())+"\nClose and refresh bookings before trying again.");d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);d.getButton(DialogInterface.BUTTON_NEGATIVE).setText("Close");d.setCancelable(true);d.setCanceledOnTouchOutside(true);});}
+    private <T> void submit(AlertDialog d,Task<RepositoryResult<T>> task,Runnable refresh){busy=true;d.setCancelable(false);d.setCanceledOnTouchOutside(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(false);d.getButton(DialogInterface.BUTTON_POSITIVE).setText("Processing…");task.addOnCompleteListener(done->{if(!valid(d))return;busy=false;RepositoryResult<T> r=done.isSuccessful()?done.getResult():null;if(r!=null&&r.isSuccess()){close();android.widget.Toast.makeText(owner.requireContext(),"Appointment updated",android.widget.Toast.LENGTH_SHORT).show();refresh.run();return;}d.setMessage((r==null?"Operation not confirmed.":r.getMessage())+"\nClose and refresh bookings before trying again.");d.getButton(DialogInterface.BUTTON_NEGATIVE).setEnabled(true);d.getButton(DialogInterface.BUTTON_NEGATIVE).setText("Close");d.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(v->{if(valid(d))close();});d.setCancelable(true);d.setCanceledOnTouchOutside(true);});}
 }

@@ -65,8 +65,8 @@
                         android:src="@drawable/ic_queuenova_logo"
 
                         android:scaleType="fitCenter"
-                        android:scaleX="1.30"
-                        android:scaleY="1.30"
+                        android:scaleX="1.12"
+                        android:scaleY="1.12"
 
                         android:importantForAccessibility="no" />
 
@@ -101,7 +101,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
 
-                android:layout_marginTop="@dimen/spacing_lg"
+                android:layout_marginTop="@dimen/spacing_md"
 
                 android:orientation="vertical"
                 android:gravity="center">
@@ -213,7 +213,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
 
-                android:layout_marginTop="@dimen/spacing_lg"
+                android:layout_marginTop="@dimen/spacing_md"
 
                 android:orientation="vertical">
 
