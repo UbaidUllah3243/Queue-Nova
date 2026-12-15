@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:background="@drawable/bg_nova_setting" android:layout_marginBottom="8dp">
     <TextView android:id="@+id/analytics_bar_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceBodyMedium" />
-    <ProgressBar android:id="@+id/analytics_bar_value" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="12dp" android:max="100" android:progressTint="?attr/colorPrimary" android:layout_marginTop="6dp" />
+    <ProgressBar android:id="@+id/analytics_bar_value" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:max="100" android:progressTint="@color/nova_button_fill" android:progressBackgroundTint="@color/nova_surface_container" android:layout_marginTop="6dp" />
 </LinearLayout>

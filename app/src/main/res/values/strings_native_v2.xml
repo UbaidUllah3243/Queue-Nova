@@ -1,0 +1,11 @@
+<resources>
+    <string name="v2_more">More</string>
+    <string name="v2_overview">Overview</string>
+    <string name="v2_analytics">Analytics</string>
+    <string name="v2_theme_light">Switch to light theme</string>
+    <string name="v2_theme_dark">Switch to dark theme</string>
+    <string name="v2_ai_unavailable">Nova AI is not enabled yet. The custom model will be integrated after UI approval.</string>
+    <string name="v2_role_customer">Customer</string>
+    <string name="v2_role_staff">Staff</string>
+    <string name="v2_role_admin">Admin</string>
+</resources>

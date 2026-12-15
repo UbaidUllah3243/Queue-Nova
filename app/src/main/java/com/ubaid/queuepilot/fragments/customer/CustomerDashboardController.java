@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.views.NovaWorkspaceUi;
 import com.ubaid.queuepilot.databinding.LayoutCustomerWorkspaceBinding;
 import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
 import com.ubaid.queuepilot.firebase.FirebaseManager;
@@ -29,7 +30,7 @@ import java.util.function.Consumer;
 
 /** UI owned by LoginFragment's view lifecycle. No account data persisted here. */
 public final class CustomerDashboardController {
-    private enum Page { HOME, SERVICES, BOOKINGS, AI, VEHICLES, NOTIFICATIONS, PROFILE, HISTORY }
+    private enum Page { HOME, SERVICES, BOOKINGS, AI, VEHICLES, NOTIFICATIONS, PROFILE, HISTORY, MORE }
     private final Fragment owner;
     private final FrameLayout host;
     private final LayoutCustomerWorkspaceBinding ui;
@@ -45,6 +46,10 @@ public final class CustomerDashboardController {
     private final ServiceRecordRepository records = new ServiceRecordRepository();
     private final QueueRepository queues = new QueueRepository();
     private Page page = Page.HOME;
+    private Page lastPrimary=Page.HOME;
+    private boolean syncingNav;
+    private Page aiPrevious=Page.HOME;
+    private boolean restoringPage;
     private String orgId, orgName, historyVehicleId;
     private boolean closed, suppressSearch;
     private final Handler alertHandler=new Handler(Looper.getMainLooper());
@@ -57,6 +62,8 @@ public final class CustomerDashboardController {
     private List<OrganizationModel> organizationRows = new ArrayList<>();
     private List<ServiceModel> serviceRows = new ArrayList<>();
     private boolean catalogLoaded;
+    private String categoryFilter="All";
+    private boolean visitTab;
     private final GarageEditor garageEditor;
     private final QueueCustomerDialogs queueDialogs;
     private final CustomerAppointmentDialogs appointmentDialogs;
@@ -75,13 +82,29 @@ public final class CustomerDashboardController {
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
         ui.dashNav.setOnItemSelectedListener(item -> {
+            if(syncingNav)return true;
             int id = item.getItemId();
             if (id == R.id.dash_home) open(Page.HOME);
             else if (id == R.id.dash_services) open(Page.SERVICES);
-            else if (id == R.id.dash_bookings) open(Page.BOOKINGS);
             else if (id == R.id.dash_ai) open(Page.AI);
+            else if (id == R.id.dash_bookings) open(Page.BOOKINGS);
+            else if (id == R.id.dash_more) open(Page.MORE);
             else return false;
             return true;
+        });
+        ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
+        ui.dashNav.setItemIconTintList(null);
+        boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
+        ui.dashBack.setOnClickListener(v -> handleBack());
+        ui.dashNav.setOnItemReselectedListener(item -> {
+            if(syncingNav)return;
+            int id = item.getItemId();
+            if (id == R.id.dash_home) open(Page.HOME);
+            else if (id == R.id.dash_services) open(Page.SERVICES);
+            else if (id == R.id.dash_ai) open(Page.AI);
+            else if (id == R.id.dash_bookings) open(Page.BOOKINGS);
+            else if (id == R.id.dash_more) open(Page.MORE);
         });
         ui.dashProfile.setOnClickListener(v -> open(Page.PROFILE));
         ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
@@ -100,6 +123,13 @@ public final class CustomerDashboardController {
         if(NovaAlerts.enabled(owner.requireContext(),uid))NovaAlerts.enable(owner.requireContext(),uid);
         alertHandler.post(alertPoll);
     }
+    public android.os.Bundle snapshot() {
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","customer");b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("orgId",orgId);b.putString("orgName",orgName);b.putString("historyVehicleId",historyVehicleId);b.putBoolean("visitTab",visitTab);return b;
+    }
+    public void restore(android.os.Bundle b) {
+        if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"customer".equals(b.getString("role")))return;
+        try { orgId=b.getString("orgId");orgName=b.getString("orgName");historyVehicleId=b.getString("historyVehicleId");visitTab=b.getBoolean("visitTab",false); lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+    }
     public void close() {
         if(passes!=null)passes.close();
         closed = true; generation++; alertHandler.removeCallbacks(alertPoll);
@@ -112,12 +142,16 @@ public final class CustomerDashboardController {
                 && owner.getView() != null && Objects.equals(uid, FirebaseManager.getInstance().getCurrentUserId());
     }
     private void go(int id, Page target) {
-        if (ui.dashNav.getSelectedItemId() == id) open(target); else ui.dashNav.setSelectedItemId(id);
+        open(target);
     }
     public boolean handleBack() {
         if (page == Page.HOME) return false;
+        if (page == Page.AI) { open(aiPrevious == Page.AI ? Page.HOME : aiPrevious); return true; }
+        if (page == Page.MORE) { open(Page.HOME); return true; }
+        if (page == Page.PROFILE || page == Page.NOTIFICATIONS || page == Page.VEHICLES) { open(lastPrimary); return true; }
+
         if (page == Page.HISTORY) { open(Page.VEHICLES); return true; }
-        if (page == Page.SERVICES && orgId != null) { orgId = null; orgName = null; open(Page.SERVICES); return true; }
+        if (page == Page.SERVICES && orgId != null) { orgId = null; orgName = null; categoryFilter="All"; open(Page.SERVICES); return true; }
         go(R.id.dash_home, Page.HOME); return true;
     }
     private void open(Page next) {
@@ -125,6 +159,13 @@ public final class CustomerDashboardController {
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
+        if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
+        boolean primary = next == Page.HOME || next == Page.SERVICES || next == Page.AI || next == Page.BOOKINGS || next == Page.MORE;
+        if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
+        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
+        ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
+        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        if(next!=Page.SERVICES || page!=Page.SERVICES) categoryFilter="All";
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
@@ -132,12 +173,13 @@ public final class CustomerDashboardController {
         suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus();
         ui.dashScroll.scrollTo(0, 0);
-        ui.dashRefresh.setVisibility(next == Page.AI ? View.GONE : View.VISIBLE);
+        ui.dashRefresh.setVisibility(next == Page.AI || next == Page.MORE ? View.GONE : View.VISIBLE);
         switch (next) {
             case HOME: home(); break;
             case SERVICES: catalog(); break;
             case BOOKINGS: bookings(); break;
             case AI: ai(); break;
+            case MORE: more(); break;
             case VEHICLES: vehicleList(); break;
             case NOTIFICATIONS: notificationList(); break;
             case PROFILE: profile(); break;
@@ -151,10 +193,12 @@ public final class CustomerDashboardController {
     }
     private void set(ItemDashboardCardBinding row, String eyebrow, String title, String body, String action, Runnable click) {
         row.cardEyebrow.setText(eyebrow); row.cardTitle.setText(title); row.cardBody.setText(body);
+        NovaWorkspaceUi.style(row,eyebrow,title);
         row.cardAction.setVisibility(action != null && click != null ? View.VISIBLE : View.GONE);
         row.cardAction.setText(action == null ? "" : action);
         final int request = generation;
         row.cardAction.setOnClickListener(v -> { if (click != null && valid(request)) click.run(); });
+        NovaWorkspaceUi.primary(row);
     }
     private ItemDashboardCardBinding card(String eyebrow, String title, String body, String action, Runnable click) {
         return card(ui.dashContent, eyebrow, title, body, action, click);
@@ -180,17 +224,17 @@ public final class CustomerDashboardController {
     }
     private void home() {
         heading("Hello, " + name, "Your vehicle services, all in one place.");
-        card("SERVICE CENTER", orgName == null ? "Find your service center" : orgName, "Explore the automotive services available to you.", "Explore services", () -> go(R.id.dash_services, Page.SERVICES));
+
         ItemDashboardCardBinding token = card("QUEUE", "Checking your tokens…", "Loading latest server records.", null, null);
         read(tokens.listMyTokens(), token, list -> {
             TokenModel active = null;
             for (TokenModel item : list) if (CustomerDashboardPolicy.activeToken(item.getStatus())) { active = item; break; }
-            if (active == null) set(token, "QUEUE", "No active token in recent records", "Choose a service to join an open queue.", "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
+            if (active == null) set(token, "WELCOME", "Skip the waiting room.", "Choose a service and get a digital token or book a visit.", "Explore services", () -> go(R.id.dash_services, Page.SERVICES));
             else {
                 TokenModel selected = active;
                 String title = text(selected.getTokenNumber(), "Active token");
-                String body = text(selected.getStatus(), "Status unavailable") + " • " + text(selected.getVehicleLabel(), "Vehicle not specified") + "\nOpen bookings to track the token live.";
-                set(token, "ACTIVE TOKEN", title, body, "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
+                String body = text(selected.getStatus(), "Status unavailable") + " • " + text(selected.getVehicleLabel(), "Vehicle not specified") + (selected.getCounterId()==null?"":"\nAssigned bay reference: "+selected.getCounterId()) + "\nTrack the token for live updates.";
+                set(token, "ACTIVE TOKEN", title, body, "Track token", () -> queueDialogs.track(selected,()->open(Page.HOME)));
                 if (selected.getQueueId() != null) {
                     int request = generation;
                     queues.getQueue(selected.getQueueId()).addOnCompleteListener(done -> {
@@ -198,28 +242,36 @@ public final class CustomerDashboardController {
                         QueueModel q = done.getResult().getData();
                         if (q == null) return;
                         String waiting = q.getWaitingCount() == null ? "Unavailable" : String.valueOf(q.getWaitingCount());
-                        set(token, "ACTIVE TOKEN", title, body + "\nTotal queue waiting: " + waiting, "View bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
+                        set(token, "ACTIVE TOKEN", title, body + "\nTotal queue waiting: " + waiting, "Track token", () -> queueDialogs.track(selected,()->open(Page.HOME)));
                     });
                 }
             }
         });
+        NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
+        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Join queue","Book visit","My garage","Nova AI"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings,R.drawable.ic_nova_car,R.drawable.ic_nova_ai},new Runnable[]{()->go(R.id.dash_services,Page.SERVICES),()->go(R.id.dash_services,Page.SERVICES),()->open(Page.VEHICLES),()->go(R.id.dash_ai,Page.AI)});
+        NovaWorkspaceUi.section(ui.dashContent,"Upcoming visit");
         ItemDashboardCardBinding appointment = card("APPOINTMENT", "Checking upcoming visits…", "Loading latest server records.", null, null);
         read(appointments.listMyAppointments(), appointment, list -> {
             AppointmentModel next = null;
             long now = System.currentTimeMillis();
             for (AppointmentModel a : list) if (a.getStartTime() != null && CustomerDashboardPolicy.upcoming(a.getStatus(), a.getStartTime().toDate().getTime(), now)
                     && (next == null || a.getStartTime().compareTo(next.getStartTime()) < 0)) next = a;
-            if (next == null) set(appointment, "APPOINTMENT", "No upcoming visit in recent records", "View your appointment history.", "My bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
+            if (next == null) set(appointment, "APPOINTMENT", "No upcoming visits", "View your appointment history.", "My bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
             else set(appointment, "UPCOMING VISIT", date(next.getStartTime()), text(next.getVehicleLabel(), "Vehicle not specified") + " • Confirmed", "My bookings", () -> go(R.id.dash_bookings, Page.BOOKINGS));
         });
+        NovaWorkspaceUi.section(ui.dashContent,"My garage");
         ItemDashboardCardBinding vehicle = card("GARAGE", "Checking your vehicles…", "Loading your registered vehicles.", "My vehicles", () -> open(Page.VEHICLES));
-        read(vehicles.listMyVehicles(), vehicle, list -> set(vehicle, "GARAGE", list.size() == 50 ? "50+ vehicle records" : list.size() + " vehicle records", "View your saved vehicles and service history.", "My vehicles", () -> open(Page.VEHICLES)));
+        read(vehicles.listMyVehicles(), vehicle, list -> {
+            VehicleModel first=null; for(VehicleModel v:list)if(Boolean.TRUE.equals(v.getIsActive())){first=v;break;}
+            if(first==null)set(vehicle,"GARAGE","No active vehicles","Add or reactivate a vehicle before booking.","My garage",()->open(Page.VEHICLES));
+            else set(vehicle,"GARAGE",text(first.getManufacturer(),"Vehicle")+" "+text(first.getModel(),""),text(first.getRegistrationNumber(),"Registration unavailable")+" • "+text(first.getVehicleType(),"Vehicle")+"\n"+list.size()+" loaded vehicle records","My garage",()->open(Page.VEHICLES));
+        });
         ItemDashboardCardBinding notification = card("INBOX", "Checking notifications…", "Loading your latest messages.", "Open inbox", () -> open(Page.NOTIFICATIONS));
         read(notifications.listMyNotifications(), notification, list -> {
             int unread = 0; for (NotificationModel n : list) if (!Boolean.TRUE.equals(n.getIsRead())) unread++;
             set(notification, "INBOX", unread + " unread in recent messages", list.isEmpty() ? "No messages yet." : text(list.get(0).getTitle(), "New message"), "Open inbox", () -> open(Page.NOTIFICATIONS));
         });
-        card("NOVA AI", "Your intelligent service assistant", "Personalized assistance will be enabled when the custom-trained model is integrated.", "Nova AI", () -> go(R.id.dash_ai, Page.AI));
+
     }
     private void catalog() {
         heading(orgId == null ? "Service centers" : "Available services", orgId == null ? "Choose an automotive service center." : orgName + " • Server catalog");
@@ -239,18 +291,22 @@ public final class CustomerDashboardController {
                 if (o.getOrganizationId() == null || !CustomerDashboardPolicy.matches(query, o.getName(), o.getAddress(), o.getCategory())) continue;
                 count++;
                 card("SERVICE CENTER", text(o.getName(), "Automotive service center"), text(o.getAddress(), "Address not published") + "\n" + text(o.getDescription(), "Browse available services."), "View services", () -> {
-                    orgId = o.getOrganizationId(); orgName = text(o.getName(), orgId); open(Page.SERVICES);
+                    categoryFilter="All"; orgId = o.getOrganizationId(); orgName = text(o.getName(), orgId); open(Page.SERVICES);
                 });
             }
         } else {
-            card("SELECTED CENTER", orgName, "Browse the latest published service details.", "Change center", () -> { orgId = null; orgName = null; open(Page.SERVICES); });
+            card("SELECTED CENTER", orgName, "Browse the latest published service details.", "Change center", () -> { orgId = null; orgName = null; categoryFilter="All"; open(Page.SERVICES); });
+            java.util.LinkedHashSet<String> cats=new java.util.LinkedHashSet<>();cats.add("All");for(ServiceModel item:serviceRows)cats.add(text(item.getCategory(),"Other"));
+            if(!cats.contains(categoryFilter))categoryFilter="All";
+            NovaWorkspaceUi.filters(ui.dashContent,cats.toArray(new String[0]),categoryFilter,selected->{categoryFilter=selected;renderCatalog();});
             for (ServiceModel s : serviceRows) {
+                if(!"All".equals(categoryFilter)&&!categoryFilter.equals(text(s.getCategory(),"Other")))continue;
                 if (!CustomerDashboardPolicy.matches(query, s.getName(), s.getCategory(), s.getDescription())) continue;
                 count++;
                 String duration = s.getEstimatedDurationMinutes() == null ? "Duration unavailable" : s.getEstimatedDurationMinutes() + " min estimated";
                 String options = (Boolean.TRUE.equals(s.getSupportsAppointments()) ? "Appointments offered" : "No appointments offered") + " • " + (Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Walk-ins offered" : "No walk-ins offered");
-                card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options, Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Join queue" : null, () -> { int request=generation; queueDialogs.join(s,()->{if(valid(request))go(R.id.dash_bookings,Page.BOOKINGS);}); });
-                if(Boolean.TRUE.equals(s.getSupportsAppointments())) card("APPOINTMENTS",text(s.getName(),"Service"),"Select an available visit time for your vehicle.","Book appointment",()->{int request=generation;appointmentDialogs.book(s,()->{if(valid(request))go(R.id.dash_bookings,Page.BOOKINGS);});});
+                ItemDashboardCardBinding serviceCard = card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options + "\nVehicles: " + (s.getSupportedVehicleTypes()==null?"Not published":android.text.TextUtils.join(", ",s.getSupportedVehicleTypes())), Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Join queue" : null, () -> { int request=generation; queueDialogs.join(s,()->{if(valid(request)){visitTab=false;go(R.id.dash_bookings,Page.BOOKINGS);}}); });
+                if(Boolean.TRUE.equals(s.getSupportsAppointments())) { final int request=generation; NovaWorkspaceUi.secondary(serviceCard,"Book visit",()->{if(valid(request))appointmentDialogs.book(s,()->{if(valid(request)){visitTab=true;go(R.id.dash_bookings,Page.BOOKINGS);}});}); }
             }
         }
         if (count == 0) card("CATALOG", query.trim().isEmpty() ? "Nothing published yet" : "No matching results", query.trim().isEmpty() ? "Your administrator will publish the catalog. Refresh when ready." : "Try a different search.", null, null);
@@ -259,21 +315,31 @@ public final class CustomerDashboardController {
     private void bookings() {
         if(passes==null)passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner);
         heading("My bookings", "Your latest tokens and appointments. Open a token for live tracking.");
+        NovaWorkspaceUi.filters(ui.dashContent,new String[]{"Queue tokens","Appointments"},visitTab?"Appointments":"Queue tokens",selected->{visitTab="Appointments".equals(selected);open(Page.BOOKINGS);});
         LinearLayout tokenSection = section(); LinearLayout appointmentSection = section();
+        tokenSection.setVisibility(visitTab?View.GONE:View.VISIBLE);appointmentSection.setVisibility(visitTab?View.VISIBLE:View.GONE);
         ItemDashboardCardBinding t = card(tokenSection, "TOKENS", "Loading tokens…", "Checking your records.", null, null);
         read(tokens.listMyTokens(), t, list -> {
             tokenSection.removeAllViews();
             if (list.isEmpty()) card(tokenSection, "TOKENS", "No tokens yet", "Your confirmed tokens will appear here.", null, null);
-            for (TokenModel item : list) card(tokenSection, "TOKEN • " + text(item.getStatus(), "UNKNOWN"), text(item.getTokenNumber(), "Token"), text(item.getVehicleLabel(), "Vehicle not specified") + "\n" + date(item.getCreatedAt()), item.getTokenId()!=null && item.getQueueId()!=null ? "Track token" : null, ()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
-            for(TokenModel item:list)if(uid.equals(item.getUserId())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))card(tokenSection,"QR PASS",text(item.getTokenNumber(),"Token"),"Show your token reference at reception.","Show QR",()->passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token")));
+            for (TokenModel item : list) {
+                if(!uid.equals(item.getUserId()))continue;
+                ItemDashboardCardBinding row=card(tokenSection,"TOKEN • "+text(item.getStatus(),"UNKNOWN"),text(item.getTokenNumber(),"Token"),text(item.getVehicleLabel(),"Vehicle not specified")+"\n"+date(item.getCreatedAt()),item.getTokenId()!=null&&item.getQueueId()!=null?"Track token":null,()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
+                final int request=generation;
+                if(com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(request))passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token"));});
+            }
             if (list.size() == 50) card(tokenSection, "RESULT LIMIT", "Latest 50 tokens", "Older records are not shown yet.", null, null);
         });
         ItemDashboardCardBinding a = card(appointmentSection, "APPOINTMENTS", "Loading visits…", "Checking your records.", null, null);
         read(appointments.listMyAppointments(), a, list -> {
             appointmentSection.removeAllViews();
             if (list.isEmpty()) card(appointmentSection, "APPOINTMENTS", "No appointments yet", "Your confirmed appointments will appear here.", null, null);
-            for (AppointmentModel item : list) card(appointmentSection, "VISIT • " + text(item.getStatus(), "UNKNOWN"), date(item.getStartTime()), text(item.getVehicleLabel(), "Vehicle not specified") + "\nEnd: " + date(item.getEndTime()), item.getAppointmentId()!=null?"View appointment":null, ()->{int request=generation;appointmentDialogs.manage(item,()->{if(valid(request))open(Page.BOOKINGS);});});
-            for(AppointmentModel item:list)if(uid.equals(item.getUserId())&&"CONFIRMED".equals(item.getStatus())&&item.getAppointmentId()!=null)card(appointmentSection,"QR PASS","Appointment pass",date(item.getStartTime()),"Show QR",()->{int request=generation;appointments.getPass(item.getAppointmentId()).addOnCompleteListener(done->{if(!valid(request))return;RepositoryResult<String> result=done.isSuccessful()?done.getResult():null;if(result!=null&&result.isSuccess())passes.show("A",result.getData(),date(item.getStartTime()));else android.widget.Toast.makeText(owner.requireContext(),"Booking changed or pass unavailable. Refresh bookings.",android.widget.Toast.LENGTH_LONG).show();});});
+            for(AppointmentModel item:list){
+                if(!uid.equals(item.getUserId()))continue;
+                ItemDashboardCardBinding row=card(appointmentSection,"VISIT • "+text(item.getStatus(),"UNKNOWN"),date(item.getStartTime()),text(item.getVehicleLabel(),"Vehicle not specified")+"\nEnd: "+date(item.getEndTime()),item.getAppointmentId()!=null?"View visit":null,()->{int request=generation;appointmentDialogs.manage(item,()->{if(valid(request))open(Page.BOOKINGS);});});
+                final int request=generation;
+                if("CONFIRMED".equals(item.getStatus())&&item.getAppointmentId()!=null)NovaWorkspaceUi.secondary(row,"Show QR",()->{if(!valid(request))return;appointments.getPass(item.getAppointmentId()).addOnCompleteListener(done->{if(!valid(request))return;RepositoryResult<String> result=done.isSuccessful()?done.getResult():null;if(result!=null&&result.isSuccess())passes.show("A",result.getData(),date(item.getStartTime()));else android.widget.Toast.makeText(owner.requireContext(),"Booking changed or pass unavailable. Refresh bookings.",android.widget.Toast.LENGTH_LONG).show();});});
+            }
             if (list.size() == 50) card(appointmentSection, "RESULT LIMIT", "50 appointments shown", "Older records are not shown yet.", null, null);
         });
     }
@@ -331,6 +397,7 @@ public final class CustomerDashboardController {
     private void notificationList() {
         heading("Notifications", "Messages from QueueNova and your service center.");
         renderLocalAlerts();
+        NovaWorkspaceUi.section(ui.dashContent,"Cloud inbox");
         LinearLayout remote=section();
         ItemDashboardCardBinding loading = card(remote,"INBOX", "Loading…", "Checking your messages.", null, null);
         read(notifications.listMyNotifications(), loading, list -> {
@@ -356,10 +423,9 @@ public final class CustomerDashboardController {
     }
     private void renderLocalAlerts(){
         android.content.Context c=owner.requireContext(); boolean enabled=NovaAlerts.enabled(c,uid);
-        card("DEVICE ALERTS",enabled?"Service alerts enabled":"Enable service alerts",
-            "Checks while you use QueueNova and periodically in the background. Internet required; alerts may be delayed.",enabled?"Turn off":"Turn on",()->{
-                if(enabled)NovaAlerts.disable(c);else NovaAlerts.enable(c,uid);open(Page.NOTIFICATIONS);
-            });
+        com.ubaid.queuepilot.databinding.ItemNovaToggleBinding toggle=com.ubaid.queuepilot.databinding.ItemNovaToggleBinding.inflate(owner.getLayoutInflater(),ui.dashContent,false);
+        toggle.toggleTitle.setText("Service alerts");toggle.toggleBody.setText("Foreground checks and best-effort background reminders. Internet required.");toggle.toggleSwitch.setChecked(enabled);
+        final int request=generation;toggle.toggleSwitch.setOnCheckedChangeListener((button,on)->{if(!valid(request))return;if(on)NovaAlerts.enable(c,uid);else NovaAlerts.disable(c);open(Page.NOTIFICATIONS);});ui.dashContent.addView(toggle.getRoot());
         if(enabled){
             card("ANDROID PERMISSION",NovaAlerts.allowed(c)?"Notifications allowed":"Notifications disabled",
                 "The in-app inbox works even without Android notification permission.",NovaAlerts.allowed(c)?null:"Allow notifications",()->{
@@ -368,19 +434,41 @@ public final class CustomerDashboardController {
                     else {android.content.Intent intent;if(android.os.Build.VERSION.SDK_INT>=26){intent=new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);intent.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.getPackageName());}else{intent=new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+c.getPackageName()));}owner.startActivity(intent);}
                 });
             NovaAlerts.refresh(c,uid);
+            NovaWorkspaceUi.section(ui.dashContent,"Device alerts");
             java.util.List<NovaAlerts.Entry> events=NovaAlerts.entries(c,uid);
             if(events.isEmpty())card("LOCAL ALERTS","No device alerts yet","Refresh this screen after the next service check.",null,null);
             for(NovaAlerts.Entry e:events)card(e.read?"READ • DEVICE":"UNREAD • DEVICE",e.title,DateFormat.getDateTimeInstance().format(new java.util.Date(e.time)),e.read?null:"Mark as read",()->{NovaAlerts.markRead(c,uid,e.key);open(Page.NOTIFICATIONS);});
         }
     }
     private void profile() {
-        heading("My account", "Manage your personal information and session.");
-        card("PROFILE", name, "Update your full name and contact number.", "Edit profile", editProfile);
-        card("SECURITY", "Account access", "Revalidate your current session against the server.", "Check access", recheck);
-        card("SESSION", "Sign out", "Return to the sign-in screen and clear your saved catalog.", "Sign out", signOut);
+        heading("My account", "Your profile and preferences");
+        NovaWorkspaceUi.profile(ui.dashContent,name,"Customer workspace");
+        NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
+        NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
+        NovaWorkspaceUi.setting(ui.dashContent,"My garage","Vehicles and service history",R.drawable.ic_nova_car,()->open(Page.VEHICLES));
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
+        NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
+        NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
+        NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
+        NovaWorkspaceUi.setting(ui.dashContent,"Sign out","End your current session",R.drawable.ic_nova_shield,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Sign out?").setPositiveButton("Sign out",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
     }
     private void ai() {
         heading("Nova AI", "Your intelligent automotive service assistant.");
-        card("COMING LATER", "Personalized assistance", "Nova AI will use our own trained TensorFlow Lite model. Chat and personalized actions are not available until the AI integration package is installed.", "Explore services", () -> go(R.id.dash_services, Page.SERVICES));
+        View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);ui.dashContent.addView(chat);
+        NovaWorkspaceUi.section(ui.dashContent,"Explore while AI is being prepared");
+        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"My bookings","Services"},new int[]{R.drawable.ic_nova_bookings,R.drawable.ic_nova_services},new Runnable[]{()->go(R.id.dash_bookings,Page.BOOKINGS),()->go(R.id.dash_services,Page.SERVICES)});
+    }
+
+    private void more() {
+        heading("More", "Manage your workspace and account.");
+        final int request = generation;
+        NovaWorkspaceUi.section(ui.dashContent,"Workspace");
+        NovaWorkspaceUi.setting(ui.dashContent,"My garage","Manage your vehicles",R.drawable.ic_nova_car,()->{if(valid(request))open(Page.VEHICLES);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Service history","Choose a vehicle to view its history",R.drawable.ic_nova_bookings,()->{if(valid(request))open(Page.VEHICLES);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your service assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
+        NovaWorkspaceUi.section(ui.dashContent,"Account");
+        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
+        NovaWorkspaceUi.setting(ui.dashContent,"My account","Profile and settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.PROFILE);});
     }
 }

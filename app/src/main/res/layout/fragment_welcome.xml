@@ -229,11 +229,11 @@
 
                     android:text="@string/welcome_get_started"
 
-                    android:textColor="?attr/colorOnPrimary"
+                    android:textColor="@color/nova_button_text"
 
                     app:icon="@drawable/ic_nova_forward"
                     app:iconGravity="textEnd"
-                    app:iconTint="?attr/colorOnPrimary" />
+                    app:iconTint="@color/nova_button_text" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSignIn"

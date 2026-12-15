@@ -37,6 +37,7 @@ public final class LoginFragment extends Fragment {
     private StaffDashboardController staffDashboard;
     private AdminDashboardController adminDashboard;
     private boolean firstResume = true;
+    private Bundle pendingWorkspace;
 
     public LoginFragment() { super(R.layout.fragment_login); }
 
@@ -44,7 +45,11 @@ public final class LoginFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentLoginBinding.bind(view);
         rendered = null;
+        if(savedInstanceState!=null)pendingWorkspace=savedInstanceState.getBundle("workspace_navigation");
         model = new ViewModelProvider(this).get(AuthViewModel.class);
+        binding.roleCustomer.setOnClickListener(v -> chooseRole("CUSTOMER"));
+        binding.roleStaff.setOnClickListener(v -> chooseRole("STAFF"));
+        binding.roleAdmin.setOnClickListener(v -> chooseRole("ADMIN"));
         binding.btnBack.setOnClickListener(v -> back());
         binding.btnPrimary.setOnClickListener(v -> primary());
         binding.btnSecondary.setOnClickListener(v -> secondary());
@@ -95,6 +100,7 @@ public final class LoginFragment extends Fragment {
     private static String value(TextInputEditText field) {
         return field.getText() == null ? "" : field.getText().toString();
     }
+    private void chooseRole(String role) { rendered=null; hideKeyboard(); model.chooseRole(role); }
     private void switchMode(Mode mode) {
         hideKeyboard();
         model.switchMode(mode, value(binding.etEmail));
@@ -102,6 +108,7 @@ public final class LoginFragment extends Fragment {
     private void primary() {
         if (binding == null || model.current() == null || model.current().busy) return;
         Mode mode = model.current().mode;
+        if (mode == Mode.LOGIN && model.requestedRole()==null) return;
         if (mode == Mode.VERIFY) { model.refreshVerification(); return; }
         switch (mode) {
             case SESSION: case CUSTOMER: case STAFF: case ADMIN: case BLOCKED:
@@ -165,6 +172,7 @@ public final class LoginFragment extends Fragment {
         if (mode == Mode.ADMIN && adminDashboard != null && adminDashboard.handleBack()) return;
         if (mode == Mode.RESET || mode == Mode.REGISTER) switchMode(Mode.LOGIN);
         else if (mode == Mode.EDIT_PROFILE) model.recheckSession();
+        else if (mode == Mode.LOGIN && model.requestedRole()!=null && !model.hasSession()) model.clearRole();
         else if (model.hasSession()) requireActivity().finish();
         else returnToWelcome();
     }
@@ -197,6 +205,7 @@ public final class LoginFragment extends Fragment {
             if (customerDashboard == null) {
                 customerDashboard = new CustomerDashboardController(this, binding.customerDashboardHost,
                         model.profileName(), model::editProfile, this::signOut, model::recheckSession);
+                customerDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
             return;
         }
@@ -209,7 +218,8 @@ public final class LoginFragment extends Fragment {
             if (staffDashboard == null) {
                 staffDashboard = new StaffDashboardController(this, binding.customerDashboardHost,
                         model.profileName(), model.selectedOrganization(), model::changeOrganization,
-                        this::signOut, model::recheckSession);
+                        this::signOut, model::recheckSession, model::editProfile);
+                staffDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
             return;
         }
@@ -222,16 +232,20 @@ public final class LoginFragment extends Fragment {
             if (adminDashboard == null) {
                 adminDashboard = new AdminDashboardController(this, binding.customerDashboardHost,
                         model.profileName(), model.selectedOrganization(), model::changeOrganization,
-                        this::signOut, model::recheckSession);
+                        this::signOut, model::recheckSession, model::editProfile);
+                adminDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
             return;
         }
+        if (model.hasSession() && (mode==Mode.SESSION||mode==Mode.VERIFY||mode==Mode.EDIT_PROFILE)) rememberWorkspace();
+        else if(mode==Mode.LOGIN || mode==Mode.BLOCKED || (mode==Mode.ORGANIZATION && model.selectedOrganization().isEmpty()))pendingWorkspace=null;
         closeAdminDashboard();
         closeStaffDashboard();
         closeCustomerDashboard();
         visible(binding.customerDashboardHost, false);
         visible(binding.authScroll, true);
         boolean changed = rendered != mode;
+        boolean picker = mode == Mode.LOGIN && model.requestedRole() == null && !model.hasSession();
         boolean form = mode == Mode.LOGIN || mode == Mode.REGISTER || mode == Mode.RESET;
         boolean register = mode == Mode.REGISTER;
         boolean verify = mode == Mode.VERIFY;
@@ -271,14 +285,18 @@ public final class LoginFragment extends Fragment {
             }
             binding.authScroll.smoothScrollTo(0, 0);
         }
-        visible(binding.authForm, form);
+        visible(binding.rolePicker, picker);
+        if (picker) { binding.tvAuthTitle.setText("Choose your workspace"); binding.tvAuthSubtitle.setText("Select the role for your authorized account."); }
+        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText("Sign in • " + ("ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText("Use the credentials for this workspace."); }
+        visible(binding.btnPrimary,!picker);
+        visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);
         visible(binding.organizationLayout, organizationForm);
         visible(binding.passwordLayout, mode == Mode.LOGIN || register);
         visible(binding.passwordChecklist, register);
         visible(binding.confirmationLayout, register);
-        visible(binding.btnForgot, mode == Mode.LOGIN);
-        visible(binding.btnSecondary, form || verify || mode == Mode.EDIT_PROFILE || mode == Mode.CUSTOMER || mode == Mode.STAFF || mode == Mode.ADMIN);
+        visible(binding.btnForgot, mode == Mode.LOGIN && !picker);
+        visible(binding.btnSecondary, !picker && ((form && (mode != Mode.LOGIN || "CUSTOMER".equals(model.requestedRole()))) || verify || mode == Mode.EDIT_PROFILE));
         visible(binding.btnSignOut, signedInScreen);
         visible(binding.tvAccountEmail, signedInScreen);
         binding.tvAccountEmail.setText(state.email);
@@ -309,7 +327,17 @@ public final class LoginFragment extends Fragment {
         if (firstResume) firstResume = false;
         else if (model != null && !com.ubaid.queuepilot.fragments.shared.PassScannerDialogs.consumeCameraReturn(this)) model.onForeground();
     }
+    private void rememberWorkspace() {
+        if(customerDashboard!=null)pendingWorkspace=customerDashboard.snapshot();
+        else if(staffDashboard!=null)pendingWorkspace=staffDashboard.snapshot();
+        else if(adminDashboard!=null)pendingWorkspace=adminDashboard.snapshot();
+    }
+    @Override public void onSaveInstanceState(@NonNull Bundle state) {
+        rememberWorkspace(); if(pendingWorkspace!=null)state.putBundle("workspace_navigation",pendingWorkspace); super.onSaveInstanceState(state);
+    }
     private void signOut() {
+        pendingWorkspace=null;
+        closeCustomerDashboard(); closeStaffDashboard(); closeAdminDashboard();
         com.ubaid.queuepilot.notifications.NovaAlerts.disable(requireContext());
         model.signOut();
     }

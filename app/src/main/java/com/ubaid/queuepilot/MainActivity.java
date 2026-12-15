@@ -32,6 +32,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
 
     private View splashOverlay;
+    private boolean formationStarted;
+    private final Runnable splashTimeout = this::removeSplashImmediately;
 
     private ValueAnimator formationAnimator;
 
@@ -52,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
         SplashScreen splashScreen =
                 SplashScreen.installSplashScreen(this);
 
+        com.ubaid.queuepilot.views.NovaWorkspaceUi.applyTheme(this);
         super.onCreate(savedInstanceState);
 
         EdgeToEdge.enable(this);
@@ -69,6 +72,9 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
 
             prepareSplashScreen();
+            // The system exit callback is not guaranteed for every launch path.
+            binding.getRoot().postDelayed(this::startFormationAnimation, 400L);
+            binding.getRoot().postDelayed(splashTimeout, 3500L);
 
             splashScreen.setOnExitAnimationListener(
                     splashScreenViewProvider -> {
@@ -155,9 +161,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void startFormationAnimation() {
 
-        if (splashOverlay == null) {
+        if (splashOverlay == null || formationStarted || isFinishing() || isDestroyed()) {
             return;
         }
+        formationStarted = true;
 
         NovaFormationView logo =
                 splashOverlay.findViewById(
@@ -258,51 +265,28 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void finishSplashScreen() {
+        if (splashOverlay == null) return;
+        splashOverlay.animate().alpha(0f).setDuration(180L).setStartDelay(250L)
+                .withEndAction(this::removeSplashImmediately).start();
+    }
 
-        if (splashOverlay == null) {
-            return;
-        }
-
-        splashOverlay.animate()
-                .alpha(0f)
-                .setDuration(180)
-                .setStartDelay(900L)
-                .withEndAction(() -> {
-
-                    if (splashOverlay != null) {
-
-                        binding.getRoot().removeView(
-                                splashOverlay
-                        );
-
-                        splashOverlay = null;
-                    }
-
-                    binding.getRoot().setBackground(
-                            previousBackground
-                    );
-
-                    insetsController
-                            .setAppearanceLightStatusBars(
-                                    previousLightStatusBars
-                            );
-
-                    insetsController
-                            .setAppearanceLightNavigationBars(
-                                    previousLightNavigationBars
-                            );
-
-                    navigationView
-                            .setImportantForAccessibility(
-                                    previousAccessibility
-                            );
-                })
-                .start();
+    private void removeSplashImmediately() {
+        if (splashOverlay == null || binding == null) return;
+        View old = splashOverlay;
+        splashOverlay = null;
+        old.animate().cancel();
+        binding.getRoot().removeView(old);
+        binding.getRoot().removeCallbacks(splashTimeout);
+        binding.getRoot().setBackground(previousBackground);
+        insetsController.setAppearanceLightStatusBars(previousLightStatusBars);
+        insetsController.setAppearanceLightNavigationBars(previousLightNavigationBars);
+        navigationView.setImportantForAccessibility(previousAccessibility);
     }
 
     @Override
     protected void onDestroy() {
 
+        if (binding != null) binding.getRoot().removeCallbacks(splashTimeout);
         if (formationAnimator != null) {
 
             formationAnimator.removeAllListeners();

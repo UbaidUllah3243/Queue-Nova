@@ -9,7 +9,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.NonNull;
@@ -27,8 +26,6 @@ public class WelcomeFragment extends Fragment {
 
     private FragmentWelcomeBinding binding;
 
-    private ViewTreeObserver.OnPreDrawListener
-            splashPreDrawListener;
 
     public WelcomeFragment() {
         super(R.layout.fragment_welcome);
@@ -49,23 +46,9 @@ public class WelcomeFragment extends Fragment {
 
         configureButtons();
 
-        if (savedInstanceState == null) {
-
-            // Hide the entire Welcome content immediately.
-            // INVISIBLE preserves the layout measurements.
-
-            binding.welcomeContent.setVisibility(
-                    View.INVISIBLE
-            );
-
-            waitForSplashCompletion(view);
-
-        } else {
-
-            binding.welcomeContent.setVisibility(
-                    View.VISIBLE
-            );
-        }
+        // The Activity overlay covers this content. Never hide it pending an animation callback.
+        binding.welcomeContent.setVisibility(View.VISIBLE);
+        if (savedInstanceState == null) revealWelcomeScreen();
     }
 
     private void applyTypography() {
@@ -186,64 +169,6 @@ public class WelcomeFragment extends Fragment {
         );
     }
 
-    private void waitForSplashCompletion(View rootView) {
-
-        splashPreDrawListener = () -> {
-
-            if (binding == null || !isAdded()) {
-
-                removeSplashListener();
-
-                return true;
-            }
-
-            View splashOverlay =
-                    requireActivity().findViewById(
-                            R.id.splashContainer
-                    );
-
-            // Keep the Welcome content hidden
-            // while the custom splash overlay exists.
-
-            if (splashOverlay != null) {
-
-                return true;
-            }
-
-            // Splash overlay has been removed.
-
-            removeSplashListener();
-
-            revealWelcomeScreen();
-
-            return true;
-        };
-
-        rootView.getViewTreeObserver()
-                .addOnPreDrawListener(
-                        splashPreDrawListener
-                );
-    }
-
-    private void removeSplashListener() {
-
-        if (binding != null
-                && splashPreDrawListener != null) {
-
-            ViewTreeObserver observer =
-                    binding.getRoot().getViewTreeObserver();
-
-            if (observer.isAlive()) {
-
-                observer.removeOnPreDrawListener(
-                        splashPreDrawListener
-                );
-            }
-        }
-
-        splashPreDrawListener = null;
-    }
-
     private void revealWelcomeScreen() {
 
         if (binding == null) {
@@ -349,7 +274,6 @@ public class WelcomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
 
-        removeSplashListener();
 
         if (binding != null) {
 

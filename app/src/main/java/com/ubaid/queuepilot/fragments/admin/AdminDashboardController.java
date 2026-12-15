@@ -4,10 +4,12 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.views.NovaWorkspaceUi;
 import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
 import com.ubaid.queuepilot.fragments.shared.AppointmentOperationsDialogs;
 import com.ubaid.queuepilot.utils.QueueOperatorPolicy;
@@ -27,7 +29,7 @@ import java.util.function.Consumer;
 
 /** Organization administration workspace with transactional queue operations. */
 public final class AdminDashboardController {
-    private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, ANALYTICS, NOTIFICATIONS, ACCOUNT }
+    private enum Page { HOME, SERVICES, TEAM, OPERATIONS, QUEUES, TOKENS, VISITS, BAYS, FEEDBACK, RECORDS, AUDIT, ANALYTICS, NOTIFICATIONS, ACCOUNT, MORE, AI }
     private final Fragment owner;
     private final CatalogEditor catalogEditor;
     private final BayEditor bayEditor;
@@ -35,7 +37,7 @@ public final class AdminDashboardController {
     private final FrameLayout host;
     private final LayoutAdminWorkspaceBinding ui;
     private final String uid, org, name;
-    private final Runnable changeOrganization, signOut, recheck;
+    private final Runnable changeOrganization, signOut, recheck, editProfile;
     private final UserRepository users = new UserRepository();
     private final MembershipRepository memberships = new MembershipRepository();
     private final OrganizationRepository organizations = new OrganizationRepository();
@@ -55,32 +57,46 @@ public final class AdminDashboardController {
     private final Map<View, String> searchRows = new LinkedHashMap<>();
     private String orgName, zoneId, queueService, queueId, queueDay;
     private Page page = Page.HOME;
+    private Page lastPrimary=Page.HOME;
+    private boolean syncingNav;
+    private Page aiPrevious=Page.HOME;
+    private boolean restoringPage;
     private int generation;
     private int analyticsDays=7;
     private boolean closed, suppressSearch;
 
     public AdminDashboardController(Fragment owner, FrameLayout host, String name, String organizationId,
-            Runnable changeOrganization, Runnable signOut, Runnable recheck) {
+            Runnable changeOrganization, Runnable signOut, Runnable recheck, Runnable editProfile) {
         this.owner = owner; this.bayEditor=new BayEditor(owner); this.walkIns=new com.ubaid.queuepilot.fragments.shared.WalkInDialogs(owner); this.scanner=new com.ubaid.queuepilot.fragments.shared.PassScannerDialogs(owner); this.passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner); this.queueDialogs = new QueueOperationsDialogs(owner); this.visitDialogs = new AppointmentOperationsDialogs(owner); this.catalogEditor = new CatalogEditor(owner); this.host = host; this.org = organizationId;
         this.uid = FirebaseManager.getInstance().getCurrentUserId(); this.name = CustomerDashboardPolicy.text(name, "Administrator");
-        this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck;
+        this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck; this.editProfile=editProfile;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
         ui.dashNav.setOnItemSelectedListener(item -> {
+            if(syncingNav)return true;
             int id = item.getItemId();
             if (id == R.id.admin_home) open(Page.HOME);
-            else if (id == R.id.admin_services) open(Page.SERVICES);
-            else if (id == R.id.admin_team) open(Page.TEAM);
             else if (id == R.id.admin_operations) open(Page.OPERATIONS);
+            else if (id == R.id.admin_services) open(Page.SERVICES);
+            else if (id == R.id.admin_analytics) open(Page.ANALYTICS);
+            else if (id == R.id.admin_more) open(Page.MORE);
             else return false;
             return true;
         });
         ui.dashNav.setOnItemReselectedListener(item -> {
-            if (item.getItemId() == R.id.admin_home) open(Page.HOME);
-            else if (item.getItemId() == R.id.admin_services) open(Page.SERVICES);
-            else if (item.getItemId() == R.id.admin_team) open(Page.TEAM);
-            else if (item.getItemId() == R.id.admin_operations) open(Page.OPERATIONS);
+            if(syncingNav)return;
+            int id = item.getItemId();
+            if (id == R.id.admin_home) open(Page.HOME);
+            else if (id == R.id.admin_operations) open(Page.OPERATIONS);
+            else if (id == R.id.admin_services) open(Page.SERVICES);
+            else if (id == R.id.admin_analytics) open(Page.ANALYTICS);
+            else if (id == R.id.admin_more) open(Page.MORE);
         });
+        ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
+        ui.dashAi.setOnClickListener(v -> open(Page.AI));
+        boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
+        ui.dashBack.setOnClickListener(v -> handleBack());
         ui.dashProfile.setOnClickListener(v -> open(Page.ACCOUNT));
         ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
         ui.dashRefresh.setOnClickListener(v -> open(page));
@@ -91,6 +107,13 @@ public final class AdminDashboardController {
         });
         open(Page.HOME);
     }
+    public android.os.Bundle snapshot() {
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);return b;
+    }
+    public void restore(android.os.Bundle b) {
+        if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"admin".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
+        try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsDays=b.getInt("analyticsDays",7); lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+    }
     public void close() { bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
@@ -98,6 +121,12 @@ public final class AdminDashboardController {
     }
     public boolean handleBack() {
         if (page == Page.HOME) return false;
+        if (page == Page.AI) { open(aiPrevious == Page.AI ? Page.HOME : aiPrevious); return true; }
+        if (page == Page.MORE) { open(Page.HOME); return true; }
+        if (page == Page.ACCOUNT || page == Page.NOTIFICATIONS) { open(lastPrimary); return true; }
+
+        if (page == Page.TEAM) { open(Page.MORE); return true; }
+        if (page == Page.ANALYTICS) { open(Page.HOME); return true; }
         if (page == Page.TOKENS) { open(Page.QUEUES); return true; }
         if (EnumSet.of(Page.QUEUES, Page.VISITS, Page.BAYS, Page.FEEDBACK, Page.RECORDS, Page.AUDIT, Page.ANALYTICS).contains(page)) {
             open(Page.OPERATIONS); return true;
@@ -105,7 +134,7 @@ public final class AdminDashboardController {
         go(R.id.admin_home, Page.HOME); return true;
     }
     private void go(int id, Page target) {
-        if (ui.dashNav.getSelectedItemId() == id) open(target); else ui.dashNav.setSelectedItemId(id);
+        open(target);
     }
     private static String text(String v, String fallback) { return CustomerDashboardPolicy.text(v, fallback); }
     private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle); }
@@ -116,10 +145,12 @@ public final class AdminDashboardController {
     }
     private void set(ItemDashboardCardBinding row, String label, String title, String body, String action, Runnable click) {
         row.cardEyebrow.setText(label); row.cardTitle.setText(title); row.cardBody.setText(body);
+        NovaWorkspaceUi.style(row,label,title);
         row.cardAction.setText(action == null ? "" : action);
         row.cardAction.setVisibility(action != null && click != null ? View.VISIBLE : View.GONE);
         final int request = generation;
         row.cardAction.setOnClickListener(v -> { if (click != null && valid(request)) click.run(); });
+        NovaWorkspaceUi.primary(row);
     }
     private void searchable(ItemDashboardCardBinding row, String... fields) {
         StringBuilder combined = new StringBuilder();
@@ -167,10 +198,18 @@ public final class AdminDashboardController {
         queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
+        if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
+        boolean primary = next == Page.HOME || next == Page.OPERATIONS || next == Page.SERVICES || next == Page.ANALYTICS || next == Page.MORE;
+        if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.admin_home;break;case OPERATIONS: id=R.id.admin_operations;break;case SERVICES: id=R.id.admin_services;break;case ANALYTICS: id=R.id.admin_analytics;break;case MORE: id=R.id.admin_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
+        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
+        ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
+        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        ui.dashAi.setVisibility(next==Page.AI?View.GONE:View.VISIBLE);
         page = next; generation++; clear();
         suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus(); ui.dashScroll.scrollTo(0,0);
-        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT ? View.GONE : View.VISIBLE);
+        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI ? View.GONE : View.VISIBLE);
+        ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
         heading("Admin workspace", "Checking your service center access…");
         card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
         if (!StaffDashboardPolicy.validId(org)) { unavailable("Invalid service center ID."); return; }
@@ -203,6 +242,8 @@ public final class AdminDashboardController {
                         case ANALYTICS: analytics(); break;
                         case NOTIFICATIONS: notificationList(); break;
                         case ACCOUNT: account(); break;
+                        case MORE: more(); break;
+                        case AI: ai(); break;
                     }
                 }, r -> unavailable(error(r)));
             }, r -> unavailable(error(r)));
@@ -210,23 +251,25 @@ public final class AdminDashboardController {
     }
     private void home() {
         heading("Hello, " + name, orgName + " • Administration");
-        card("ORGANIZATION", orgName, "Service center ID: " + org + "\nTime zone: " + StaffDashboardPolicy.zone(zoneId).getID(), "Manage account", () -> open(Page.ACCOUNT));
+        card("OPERATIONS OVERVIEW", orgName, "Service center ID: " + org + "\nTime zone: " + StaffDashboardPolicy.zone(zoneId).getID(), "Manage account", () -> open(Page.ACCOUNT));
+        NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
+        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Services","Team","Bays","Analytics"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_dash_person,R.drawable.ic_nova_services,R.drawable.ic_nova_chart},new Runnable[]{()->go(R.id.admin_services,Page.SERVICES),()->go(R.id.admin_team,Page.TEAM),()->open(Page.BAYS),()->open(Page.ANALYTICS)});
+        NovaWorkspaceUi.section(ui.dashContent,"Center overview");
         card("SETTINGS", "Service center details", "Edit the public name, description, address and contact details.", "Edit service center", () -> catalogEditor.organization(org, currentOrganization, () -> open(Page.HOME)));
-        ItemDashboardCardBinding catalog = card("CATALOG", "Loading services…", "Checking the organization catalog.", null, null);
+        LinearLayout topMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active services","Queues today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_wrench,R.drawable.ic_nova_ticket});
+        LinearLayout bottomMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Waiting today","Completed today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_clock,R.drawable.ic_nova_check});
         request(services.listOrganizationServices(org), list -> {
-            int count = 0, active = 0;
-            for (ServiceModel item : list) if (AdminDashboardPolicy.inScope(org,item.getOrganizationId())) {
-                count++; if (Boolean.TRUE.equals(item.getIsActive())) active++;
-            }
-            set(catalog,"CATALOG",AdminDashboardPolicy.loadedCount(count),"Active in loaded records: " + active,"View services",() -> go(R.id.admin_services, Page.SERVICES));
-        }, this::dataFailure);
-        ItemDashboardCardBinding today = card("TODAY", "Loading queue summaries…", "Reading today's service date.", null, null);
-        String day = QueueCustomerPolicy.today(System.currentTimeMillis());
-        request(admin.listDailyQueues(org, day), list -> {
-            int count = 0;
-            for (QueueModel q : list) if (AdminDashboardPolicy.inScope(org,q.getOrganizationId()) && day.equals(q.getServiceDate())) count++;
-            set(today,"TODAY • " + day,AdminDashboardPolicy.loadedCount(count),"Recorded queues, not a lifetime total.","View operations",() -> go(R.id.admin_operations, Page.OPERATIONS));
-        }, this::dataFailure);
+            int active=0;for(ServiceModel item:list)if(AdminDashboardPolicy.inScope(org,item.getOrganizationId())&&Boolean.TRUE.equals(item.getIsActive()))active++;
+            NovaWorkspaceUi.metricValue(topMetrics,0,String.valueOf(active)+(list.size()==50?"+":""));
+        },r->NovaWorkspaceUi.metricValue(topMetrics,0,"—"));
+        String day=QueueCustomerPolicy.today(System.currentTimeMillis());
+        request(admin.listDailyQueues(org,day),list->{long wait=0,done=0;int count=0;for(QueueModel q:list)if(AdminDashboardPolicy.inScope(org,q.getOrganizationId())&&day.equals(q.getServiceDate())){count++;wait+=q.getWaitingCount()==null?0:q.getWaitingCount();done+=q.getCompletedCount()==null?0:q.getCompletedCount();}String suffix=list.size()==50?"+":"";NovaWorkspaceUi.metricValue(topMetrics,1,count+suffix);NovaWorkspaceUi.metricValue(bottomMetrics,0,wait+suffix);NovaWorkspaceUi.metricValue(bottomMetrics,1,done+suffix);},r->{NovaWorkspaceUi.metricValue(topMetrics,1,"—");NovaWorkspaceUi.metricValue(bottomMetrics,0,"—");NovaWorkspaceUi.metricValue(bottomMetrics,1,"—");});
+        LinearLayout capacity=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active bays","Occupied now"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_services,R.drawable.ic_nova_car});
+        request(admin.listBays(org),list->{int active=0,busy=0;for(CounterModel b:list)if(org.equals(b.getOrganizationId())&&Boolean.TRUE.equals(b.getIsActive())){active++;if(b.getCurrentTokenId()!=null)busy++;}String suffix=list.size()==50?"+":"";NovaWorkspaceUi.metricValue(capacity,0,active+suffix);NovaWorkspaceUi.metricValue(capacity,1,busy+suffix);},r->{NovaWorkspaceUi.metricValue(capacity,0,"—");NovaWorkspaceUi.metricValue(capacity,1,"—");});
+        LinearLayout teamMetrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Active staff","Pending visits"},new String[]{"…","…"},new int[]{R.drawable.ic_dash_person,R.drawable.ic_nova_bookings});
+        request(admin.listMemberships(org),list->{int count=0;for(MembershipModel m:list)if(org.equals(m.getOrganizationId())&&"STAFF".equals(m.getRole())&&Boolean.TRUE.equals(m.getIsActive()))count++;NovaWorkspaceUi.metricValue(teamMetrics,0,count+(list.size()==50?"+":""));},r->NovaWorkspaceUi.metricValue(teamMetrics,0,"—"));
+        request(admin.listAppointments(org),list->{int count=0;for(AppointmentModel a:list)if(org.equals(a.getOrganizationId())&&("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus())))count++;NovaWorkspaceUi.metricValue(teamMetrics,1,count+(list.size()==50?"+":""));},r->NovaWorkspaceUi.metricValue(teamMetrics,1,"—"));
+        NovaWorkspaceUi.section(ui.dashContent,"Manage your center");
         card("TEAM", "Organization memberships", "Inspect staff and administrator assignments.", "View team", () -> go(R.id.admin_team, Page.TEAM));
         card("OPERATIONS", "Business activity", "Review queues, appointments, bays, service history, feedback and audit entries.", "Open operations", () -> go(R.id.admin_operations, Page.OPERATIONS));
     }
@@ -244,13 +287,14 @@ public final class AdminDashboardController {
         final int reportGeneration=generation;
         heading("Business analytics",orgName+" • Pakistan service time");
         com.ubaid.queuepilot.analytics.AnalyticsReport.Window w=new com.ubaid.queuepilot.analytics.AnalyticsReport.Window(System.currentTimeMillis(),analyticsDays);
-        card("PERIOD",w.days.get(0)+" to "+w.days.get(w.days.size()-1),"Token cohort by issue date; appointments by scheduled date.","Change period",()->{
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Report period").setItems(new String[]{"Today","Last 7 days","Last 30 days"},(d,i)->{if(valid(reportGeneration)){analyticsDays=new int[]{1,7,30}[i];open(Page.ANALYTICS);}}).show();
-        });
+        NovaWorkspaceUi.filters(ui.dashContent,new String[]{"Today","Last 7 days","Last 30 days"},analyticsDays==1?"Today":analyticsDays==7?"Last 7 days":"Last 30 days",selected->{if(valid(reportGeneration)){analyticsDays="Today".equals(selected)?1:"Last 7 days".equals(selected)?7:30;open(Page.ANALYTICS);}});
+        card("PERIOD",w.days.get(0)+" to "+w.days.get(w.days.size()-1),"Token cohort by issue date; appointments by scheduled date.",null,null);
         ItemDashboardCardBinding loading=card("REPORT","Loading analytics…","Reading organization records from the server.",null,null);
         request(new BusinessAnalyticsRepository().load(org,w),r->{
             ui.dashContent.removeView(loading.getRoot());
             card("COVERAGE",r.partial||r.invalid>0?"Incomplete report":"Report loaded","Up to 250 documents per collection. Data is read across separate queries, not one atomic snapshot. Invalid records: "+r.invalid+". Cancelled appointments are not retained by the booking model.",null,null);
+            NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Tokens issued","Completed"},new String[]{String.valueOf(r.issued),String.valueOf(r.completed)},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
+            NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Mean wait","Mean service"},new String[]{r.avgWait()+" min",r.avgService()+" min"},new int[]{R.drawable.ic_nova_clock,R.drawable.ic_nova_wrench});
             card("TOKEN ACTIVITY",r.issued+" issued","Completed: "+r.completed+" • Cancelled: "+r.cancelled+" • No-show: "+r.noShow+"\nWaiting: "+r.waiting+" • Called: "+r.called+" • Serving: "+r.serving,null,null);
             card("CUSTOMER MIX",r.online+" online / "+r.walkIn+" walk-in","Other sources: "+r.other,null,null);
             analyticsBar("Online",r.online,r.issued);analyticsBar("Walk-in",r.walkIn,r.issued);if(r.other>0)analyticsBar("Other",r.other,r.issued);
@@ -297,7 +341,7 @@ public final class AdminDashboardController {
             if (!StaffDashboardPolicy.validId(item.getServiceId())) return;
             ItemDashboardCardBinding row = card(Boolean.TRUE.equals(item.getIsActive()) ? "ACTIVE" : "INACTIVE", text(item.getName(),"Service"), body, "Edit service", () -> catalogEditor.service(org,item,() -> open(Page.SERVICES)));
             searchable(row,item.getName(),item.getCategory(),body);
-            if(Boolean.TRUE.equals(item.getIsActive())) card("QUEUE",text(item.getName(),"Service"),"Open this service’s daily queue.","Open today’s queue",()->queueDialogs.openToday(org,item.getServiceId(),()->{chosenQueueDay=null;open(Page.QUEUES);}));
+            if(Boolean.TRUE.equals(item.getIsActive())) {final int request=generation;NovaWorkspaceUi.secondary(row,"Open queue",()->{if(valid(request))queueDialogs.openToday(org,item.getServiceId(),()->{if(valid(request)){chosenQueueDay=null;open(Page.QUEUES);}});});}
         });
     }
     private void teamList() {
@@ -359,7 +403,7 @@ public final class AdminDashboardController {
     }
     private void bayList() {
         heading("Service bays", orgName + " • Configuration and availability");
-        card("BAY CATALOG","Configure service bays","Create a bay for an active service. Existing queue processing remains single-lane.","Add bay",()->request(services.listActiveServices(org),items->{
+        card("BAY CATALOG","Configure service bays","Create a compatible bay for parallel queue processing and scheduled visits.","Add bay",()->request(services.listActiveServices(org),items->{
             if(items.isEmpty()){card("BAYS","No active services","Create a service first.","Services",()->open(Page.SERVICES));return;}
             String[] labels=new String[items.size()];for(int i=0;i<items.size();i++)labels[i]=text(items.get(i).getName(),"Service");
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Select service").setItems(labels,(d,i)->{ServiceModel service=items.get(i);request(admin.listMemberships(org),members->bayEditor.show(org,service.getServiceId(),labels[i],null,members,()->open(Page.BAYS)),this::dataFailure);}).setNegativeButton("Cancel",null).show();
@@ -368,7 +412,7 @@ public final class AdminDashboardController {
             if (!AdminDashboardPolicy.inScope(org,b.getOrganizationId())) return;
             String body="Service: " + text(b.getServiceId(),"Unknown") + "\n" + (Boolean.TRUE.equals(b.getIsActive()) ? "Active" : "Inactive") + "\nAssigned staff UID: " + text(b.getAssignedStaffId(),"Unassigned") + "\nUpdated: " + date(b.getUpdatedAt());
             ItemDashboardCardBinding row=card(text(b.getStatus(),"Unknown status"),text(b.getCounterName(),"Service bay"),body,"Manage slots",()->visitDialogs.bay(b,()->open(Page.BAYS)));searchable(row,b.getStatus(),b.getCounterName(),body);
-            if("SERVICE_BAY".equals(b.getCounterType()))card("CONFIGURATION",text(b.getCounterName(),"Service bay"),"Edit name, staff assignment or appointment availability.","Edit bay",()->request(admin.listMemberships(org),members->bayEditor.show(org,b.getServiceId(),b.getServiceId(),b,members,()->open(Page.BAYS)),this::dataFailure));
+            if("SERVICE_BAY".equals(b.getCounterType())){final int requestId=generation;NovaWorkspaceUi.secondary(row,"Edit bay",()->{if(valid(requestId))request(admin.listMemberships(org),members->bayEditor.show(org,b.getServiceId(),b.getServiceId(),b,members,()->open(Page.BAYS)),this::dataFailure);});}
         });
     }
     private void feedbackList() {
@@ -418,9 +462,34 @@ public final class AdminDashboardController {
         });
     }
     private void account() {
-        heading("Admin account", "Verified administrator workspace");
-        card("PROFILE", name, orgName + "\nRole: ADMIN\nService center ID: " + org, "Check account access", recheck);
-        card("WORKSPACE", "Change service center", "Only your authorized memberships can open a workspace.", "Change workspace", changeOrganization);
-        card("SESSION", "Sign out securely", "Clear the current session and catalog cache.", "Sign out", signOut);
+        heading("My account", "Your profile and preferences");
+        NovaWorkspaceUi.profile(ui.dashContent,name,"Admin workspace • "+orgName);
+        NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
+        NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
+        NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+org,R.drawable.ic_nova_wrench,changeOrganization);
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
+        NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
+        NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
+        NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
+        NovaWorkspaceUi.setting(ui.dashContent,"Sign out","End your current session",R.drawable.ic_nova_shield,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Sign out?").setPositiveButton("Sign out",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
+    }
+
+    private void more() {
+        heading("More", "Manage your workspace and account.");
+        final int request = generation;
+        NovaWorkspaceUi.section(ui.dashContent,"Workspace");
+        NovaWorkspaceUi.setting(ui.dashContent,"Team management","Manage organization memberships",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.TEAM);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Operations","Queues, visits and service bays",R.drawable.ic_staff_queue,()->{if(valid(request))open(Page.OPERATIONS);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Business analytics","Reports and performance",R.drawable.ic_nova_chart,()->{if(valid(request))open(Page.ANALYTICS);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your workspace assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
+        NovaWorkspaceUi.section(ui.dashContent,"Account");
+        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Administrator account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});
+    }
+    private void ai() {
+        heading("Nova AI", "Your intelligent automotive service assistant.");
+        View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);
+        ui.dashContent.addView(chat);
     }
 }

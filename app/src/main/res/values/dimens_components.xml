@@ -13,9 +13,9 @@
     <!-- Corner radius -->
     <dimen name="radius_small">8dp</dimen>
     <dimen name="radius_medium">12dp</dimen>
-    <dimen name="radius_button">14dp</dimen>
-    <dimen name="radius_input">14dp</dimen>
-    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_button">12dp</dimen>
+    <dimen name="radius_input">12dp</dimen>
+    <dimen name="radius_card">17dp</dimen>
     <dimen name="radius_large">20dp</dimen>
     <dimen name="radius_extra_large">28dp</dimen>
 
@@ -31,7 +31,7 @@
     <dimen name="icon_container">48dp</dimen>
 
     <!-- General layout -->
-    <dimen name="screen_padding">24dp</dimen>
+    <dimen name="screen_padding">20dp</dimen>
     <dimen name="card_padding">16dp</dimen>
     <dimen name="card_elevation">2dp</dimen>
     <dimen name="border_width">1dp</dimen>

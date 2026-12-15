@@ -62,7 +62,7 @@ final class QueueCustomerDialogs {
         if(!valid(d)||busy)return;boolean ok=confirmed(liveToken)&&uid.equals(liveToken.getString("userId"));
         d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.getString("status"))&&"ONLINE".equals(liveToken.getString("source")));
         if(!ok){d.setMessage("Live token unavailable. Reconnect to confirm the current status.");return;}
-        String status=liveToken.getString("status");String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");
+        String status=liveToken.getString("status");String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");String bay=liveToken.getString("counterId");if(bay!=null)msg+="\nAssigned bay reference: "+bay;
         if(confirmed(liveQueue)&&Objects.equals(liveToken.getString("queueId"),liveQueue.getId())){
             Long count=liveQueue.getLong("waitingCount");msg+="\nQueue: "+liveQueue.getString("status")+"\nTotal waiting: "+(count==null?"Unavailable":count);
             if("WAITING".equals(status)){long n=QueueCustomerPolicy.earlierBound(liveToken.getLong("sequenceNumber"),count);long estimate=QueueCustomerPolicy.workload(liveToken.getLong("sequenceNumber"),count,duration);if(n>=0)msg+="\nEarlier waiting tokens: at most "+n;if(estimate>=0)msg+="\nEarlier waiting work: up to "+estimate+" min at nominal duration (not a personal ETA).";msg+="\nExact position and personal ETA unavailable.";}

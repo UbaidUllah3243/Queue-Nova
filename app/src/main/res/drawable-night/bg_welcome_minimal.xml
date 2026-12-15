@@ -6,7 +6,7 @@
         android:type="radial"
         android:startColor="#24234D"
         android:centerColor="#151B35"
-        android:endColor="#0B1020"
+        android:endColor="#080B16"
         android:centerX="0.5"
         android:centerY="0.30"
         android:gradientRadius="280dp" />

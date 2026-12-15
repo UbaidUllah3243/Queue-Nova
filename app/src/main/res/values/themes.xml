@@ -68,9 +68,22 @@
         <item name="textInputStyle">@style/Widget.QueueNova.Input</item>
         <item name="materialCardViewStyle">@style/Widget.QueueNova.Card</item>
 
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.QueueNova.Dialog</item>
+        <item name="android:colorAccent">@color/nova_primary</item>
     </style>
 
     <style name="Theme.QueuePilotAI"
         parent="Base.Theme.QueuePilotAI" />
 
+    <style name="ThemeOverlay.QueueNova.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/nova_surface</item>
+        <item name="colorOnSurface">@color/nova_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/nova_on_surface_variant</item>
+        <item name="colorPrimary">@color/nova_primary</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.QueueNova.Dialog</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.QueueNova.Dialog</item>
+    </style>
+    <style name="ShapeAppearance.QueueNova.Dialog" parent="">
+        <item name="cornerFamily">rounded</item><item name="cornerSize">20dp</item>
+    </style>
 </resources>

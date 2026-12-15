@@ -85,6 +85,7 @@ public final class AuthViewModel extends AndroidViewModel {
             if (!validSession(expected)) return;
             if (!result.isSuccess()) {
                 if (result.getError() == RepositoryError.NOT_FOUND) {
+                    if (requestedRole != null && !"CUSTOMER".equals(requestedRole)) { rejectRole(); return; }
                     profile = null;
                     publish(Mode.PROFILE, false, false, "Your email is verified. Complete your customer profile.", accountEmail());
                 } else sessionFailure(result.getMessage());
@@ -94,6 +95,7 @@ public final class AuthViewModel extends AndroidViewModel {
             if (profile == null || !InputValidator.isValidFullName(profile.getFullName())) {
                 sessionFailure("Profile data is incomplete. Contact support or try again."); return;
             }
+            if (!AccountAccessPolicy.requestedRoleMatches(requestedRole,profile.getRole())) { rejectRole(); return; }
             switch (AccountAccessPolicy.route(expected, profile.getUid(), profile.getRole(), profile.getAccountStatus())) {
                 case CUSTOMER:
                     organizationId = ""; organizationName = "";
@@ -129,7 +131,7 @@ public final class AuthViewModel extends AndroidViewModel {
         });
     }
     public void editProfile() {
-        if (busy() || profile == null || current() == null || current().mode != Mode.CUSTOMER) return;
+        if (busy() || profile == null || current() == null || (current().mode != Mode.CUSTOMER && current().mode != Mode.STAFF && current().mode != Mode.ADMIN)) return;
         publish(Mode.EDIT_PROFILE, false, false, "", accountEmail());
     }
     public void selectOrganization(String id) {
@@ -174,6 +176,13 @@ public final class AuthViewModel extends AndroidViewModel {
 
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private boolean initialized, cleared;
+    private String requestedRole;
+    public String requestedRole() { return requestedRole; }
+    public void chooseRole(String role) {
+        if (busy() || hasSession() || !("CUSTOMER".equals(role)||"STAFF".equals(role)||"ADMIN".equals(role))) return;
+        requestedRole=role; publish(Mode.LOGIN,false,false,"", "");
+    }
+    public void clearRole() { if (!busy() && !hasSession()) { requestedRole=null; publish(Mode.LOGIN,false,false,"", ""); } }
     private long nextResendAt;
     public LiveData<State> getState() { return state; }
     public State current() { return state.getValue(); }
@@ -191,10 +200,11 @@ public final class AuthViewModel extends AndroidViewModel {
         if (auth.getCurrentUser() != null) {
             publish(Mode.VERIFY, false, false, "", accountEmail());
             refreshVerification();
-        } else publish(register ? Mode.REGISTER : Mode.LOGIN, false, false, "", "");
+        } else { requestedRole=register?"CUSTOMER":null; publish(register ? Mode.REGISTER : Mode.LOGIN, false, false, "", ""); }
     }
     public void switchMode(Mode mode, String email) {
         if (busy() || auth.getCurrentUser() != null) return;
+        if (mode == Mode.REGISTER) requestedRole="CUSTOMER";
         if (mode == Mode.LOGIN || mode == Mode.REGISTER || mode == Mode.RESET)
             publish(mode, false, false, "", email);
     }
@@ -275,13 +285,18 @@ public final class AuthViewModel extends AndroidViewModel {
             else publish(Mode.VERIFY, false, false, "Email not verified yet. Open the link in your inbox and try again.", accountEmail());
         });
     }
+    private void rejectRole() {
+        com.ubaid.queuepilot.notifications.NovaAlerts.disable(getApplication());
+        String oldUid=uid(); auth.signOut(); if(oldUid!=null)preferences.edit().remove("org_"+oldUid).apply(); profile=null; organizationId=""; organizationName=""; requestedRole=null; nextResendAt=0;
+        publish(Mode.LOGIN,false,true,"This account is not authorized for the selected workspace. Choose the correct role and sign in again.","");
+    }
     public void signOut() {
         if (busy()) return;
         String oldUid = uid();
         auth.signOut();
         if (oldUid != null) preferences.edit().remove("org_" + oldUid).apply();
         profile = null; organizationId = ""; organizationName = "";
-        nextResendAt = 0;
+        nextResendAt = 0; requestedRole=null;
         publish(Mode.LOGIN, false, false, "Signed out securely.", "");
     }
     @Override protected void onCleared() { cleared = true; super.onCleared(); }
