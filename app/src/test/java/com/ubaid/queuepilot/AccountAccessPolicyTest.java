@@ -15,4 +15,9 @@ public class AccountAccessPolicyTest {
     @Test public void wrongRole() { assertFalse(AccountAccessPolicy.membershipAllowed("a","org","ADMIN","a","org","STAFF",true)); }
     @Test public void inactiveMember() { assertFalse(AccountAccessPolicy.membershipAllowed("a","org","STAFF","a","org","STAFF",false)); }
     @Test public void customerCannotUseMember() { assertFalse(AccountAccessPolicy.membershipAllowed("a","org","CUSTOMER","a","org","CUSTOMER",true)); }
+    @Test public void matchingSelectedRole() { assertTrue(AccountAccessPolicy.requestedRoleMatches("ADMIN","ADMIN")); }
+    @Test public void customerCannotSelectAdmin() { assertFalse(AccountAccessPolicy.requestedRoleMatches("ADMIN","CUSTOMER")); }
+    @Test public void staffCannotSelectCustomer() { assertFalse(AccountAccessPolicy.requestedRoleMatches("CUSTOMER","STAFF")); }
+    @Test public void unknownRequestedRoleDenied() { assertFalse(AccountAccessPolicy.requestedRoleMatches("OTHER","OTHER")); }
+    @Test public void restoredSessionStillUsesVerifiedProfile() { assertTrue(AccountAccessPolicy.requestedRoleMatches(null,"STAFF")); }
 }
