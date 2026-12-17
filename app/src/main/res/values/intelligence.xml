@@ -1,0 +1,10 @@
+<resources>
+    <string name="intelligence_brand">NOVA INTELLIGENCE</string>
+    <string name="intelligence_status">Chat is unavailable</string>
+    <string name="intelligence_notice">AI is not connected. Messages cannot be entered or sent.</string>
+    <string name="intelligence_guide">In your workspace</string>
+    <string name="intelligence_customer">Open Visits to check service progress or manage an appointment. Choose Services to join a queue or book a visit.</string>
+    <string name="intelligence_staff">Open Queues to call a customer or Scan to verify a pass. Check Visits for scheduled work.</string>
+    <string name="intelligence_admin">Review active work in Operations. Open Insights for reports or Manage to update your center.</string>
+    <string name="intelligence_input">Messaging unavailable</string>
+</resources>

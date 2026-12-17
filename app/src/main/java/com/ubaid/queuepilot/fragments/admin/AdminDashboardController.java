@@ -574,8 +574,7 @@ public final class AdminDashboardController {
         NovaWorkspaceUi.setting(ui.dashContent,"Administrator account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});
     }
     private void ai() {
-        heading("Nova AI", "Your service assistant");
-        View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);
-        ui.dashContent.addView(chat);
+        heading("Nova", "Intelligence unavailable");
+        com.ubaid.queuepilot.views.NovaIntelligence.show(ui.dashContent, R.string.intelligence_admin);
     }
 }

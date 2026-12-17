@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 9 · Unavailable Nova Intelligence
+
+Verified fe02831d876f0d0d9c874f29b08e4a158f456c1b locally, upstream and on GitHub. Replaced placeholder and example prompts with an orbital Nova Spark, unavailable status, empty message area, non-editable composer and role-specific directions to ordinary tabs. NovaIntelligence exposes only an unavailable capability check. The freeze overrides any roadmap or UI approval language. Removed obsolete strings. No model assets, inference path, remote provider or assistant actions were added.
+
+build/night9.log passed four Midnight journeys. Expanded coverage includes all three roles, disabled input and send, headings, Back, services, operations, center editor, help, appearance and real inbox record. build/small9.log passed Platinum Customer at 360 dp with 130% text. Inspected all three Midnight Nova views and Platinum. Fixed low-contrast Platinum orb mark with light ink on its permanent dark disc. Reduced search hint now fits. Rebuilt after resource cleanup. Java and dependency catalog scan found no AI integration and APK inspection found no model files. The active SwiftShader run reported 43 late frames of 46 and 161,771 KB PSS (build/perf9.log). Investigate duplicate invalidations and repeat without captures. Interactive suite stopped for fresh final regression. Next run final verification including verified registration, recovery, final APKs and matrices.
+
 ## 17 December 2026 · Phase 8 · Motion, hierarchy and scaling
 
 Verified 92d5d800076b255aaed4e89aba497e695ab93307 locally, upstream and remotely. The Midnight captures showed weak contrast in weight between headings and body text. Explicit AppCompat fonts now preserve Plus Jakarta weights. Added heading and pane semantics, status live regions, native tab feedback, short page and pass transitions and a system animation setting check including API 24–25. Reduced motion bypasses the custom splash. Replaced a clipped search hint with separate center and service hints.

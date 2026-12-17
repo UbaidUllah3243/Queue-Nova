@@ -61,6 +61,30 @@ public class WorkspaceTest {
         fail("Missing label " + text);
     }
 
+    private void label(String text) throws Exception {
+        awaitText(text);
+        scenario.onActivity(activity -> {
+            View v = findLabel(activity.findViewById(R.id.dashContent), text);
+            while (v != null && !v.isClickable() && v.getParent() instanceof View) v = (View) v.getParent();
+            assertNotNull(v);
+            assertTrue(text, v.performClick());
+        });
+    }
+
+    private void checkIntelligence() throws Exception {
+        await("Nova");
+        assertFalse(com.ubaid.queuepilot.views.NovaIntelligence.STATUS.available());
+        scenario.onActivity(activity -> {
+            TextView state = activity.findViewById(R.id.intelligenceState);
+            assertEquals(app.getString(R.string.intelligence_status), state.getText().toString());
+            assertTrue(androidx.core.view.ViewCompat.isAccessibilityHeading(state));
+            View input = activity.findViewById(R.id.intelligenceInput);
+            assertFalse(input.isEnabled());
+            assertFalse(input.onCheckIsTextEditor());
+            assertFalse(activity.findViewById(R.id.intelligenceSend).isEnabled());
+        });
+    }
+
     private void checkWorkspace() {
         scenario.onActivity(activity -> {
             int min = Math.round(48 * activity.getResources().getDisplayMetrics().density);
@@ -153,8 +177,30 @@ public class WorkspaceTest {
                     assertEquals(ids.length + 1, nav.getMenu().size());
                     assertEquals(tab, nav.getSelectedItemId());
                 });
+                if (tab == R.id.dash_ai) checkIntelligence();
                 if (tab == R.id.admin_analytics) awaitText("Save CSV");
                 capture(user + "-" + app.getResources().getResourceEntryName(tab));
+                if (tab == R.id.dash_services) {
+                    label("View services");
+                    await("Services");
+                    capture(user + "-services");
+                    tap(R.id.dashBack);
+                    await("Service centers");
+                }
+                if (tab == R.id.admin_operations) {
+                    for (String[] route : new String[][]{{"Appointments","visits"},{"Activity log","audit"},
+                            {"Customer feedback","feedback"},{"Service history","history"}}) {
+                        label(route[0]);
+                        await(route[0]);
+                        capture(user + "-" + route[1]);
+                        tap(R.id.dashBack);
+                        await("Operations");
+                    }
+                    label("Center details");
+                    capture(user + "-center");
+                    androidx.test.espresso.Espresso.pressBack();
+                    await("Operations");
+                }
                 if (tab == R.id.admin_more) {
                     onView(withText("Team management")).perform(click());
                     await("Team");
@@ -185,10 +231,23 @@ public class WorkspaceTest {
                     onView(withText("Cancel")).perform(click());
                 }
             }
+            if (!"c1".equals(user)) {
+                tap(R.id.dashAi);
+                checkIntelligence();
+                capture(user + "-ai");
+                androidx.test.espresso.Espresso.pressBack();
+                await(pages[pages.length - 1]);
+            }
             tap(R.id.dashProfile);
             await("My account");
             checkWorkspace();
             capture(user + "-account");
+            label("Help and support");
+            capture(user + "-help");
+            onView(withText("Done")).perform(click());
+            label("Appearance");
+            capture(user + "-appearance");
+            onView(withText("Cancel")).perform(click());
             tap(R.id.dashNotifications);
             await("Notifications");
             capture(user + "-notifications");

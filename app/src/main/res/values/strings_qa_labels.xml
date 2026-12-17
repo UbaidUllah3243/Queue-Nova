@@ -6,7 +6,7 @@
     <string name="qa_label_admin">Admin</string>
     <string name="qa_label_appearance">Appearance</string>
     <string name="qa_label_appointments_accepted">Appointments accepted</string>
-    <string name="qa_label_ask_nova_not_enabled_yet">Ask Nova (not enabled yet)</string>
+
     <string name="qa_label_available_times">Available times</string>
     <string name="qa_label_back">Back</string>
     <string name="qa_label_book_services_join_queues_and_manage_vehicles">Book services, join queues and manage vehicles.</string>
@@ -22,9 +22,9 @@
     <string name="qa_label_duration_in_minutes_5_480">Duration in minutes (5–480)</string>
     <string name="qa_label_enable_or_disable_service_alerts">Enable or disable service alerts</string>
     <string name="qa_label_fuel_type">Fuel type</string>
-    <string name="qa_label_how_long_is_my_wait">How long is my wait?</string>
-    <string name="qa_label_integration_pending">Integration pending</string>
-    <string name="qa_label_intelligence_in_progress">Intelligence in progress</string>
+
+
+
     <string name="qa_label_keep_your_vehicle_details_accurate_for_service_visits">Keep your vehicle details accurate for service visits.</string>
     <string name="qa_label_manage_assigned_queues_visits_and_service_bays">Manage assigned queues, visits and service bays.</string>
     <string name="qa_label_manage_your_center_team_and_analytics">Manage your center, team and analytics.</string>
@@ -36,7 +36,7 @@
     <string name="qa_label_only_published_available_slots_are_listed_availability_is_ch">Only published available slots are listed. Availability is checked again on confirmation.</string>
     <string name="qa_label_other">Other</string>
     <string name="qa_label_pickup">Pickup</string>
-    <string name="qa_label_planned_conversations">Planned conversations</string>
+
     <string name="qa_label_price_pkr">Price (PKR)</string>
     <string name="qa_label_prices_are_in_pkr_changes_apply_to_the_catalog_existing_book">Prices are in PKR. Changes apply to the catalog; existing booking records are preserved.</string>
     <string name="qa_label_queuenova_qr_pass">QueueNova QR pass</string>
@@ -47,20 +47,20 @@
     <string name="qa_label_service_center_name">Service center name</string>
     <string name="qa_label_service_name">Service name</string>
     <string name="qa_label_serving">Serving</string>
-    <string name="qa_label_show_my_appointments">Show my appointments</string>
+
     <string name="qa_label_staff">Staff</string>
     <string name="qa_label_supported_vehicle_types">Supported vehicle types</string>
     <string name="qa_label_suv">Suv</string>
-    <string name="qa_label_the_custom_trained_model_has_not_been_connected_yet_conversa">The custom-trained model has not been connected yet. Conversations will be available after integration.</string>
+
     <string name="qa_label_uncheck_active_to_retire_this_service_without_deleting_its_r">Uncheck Active to retire this service without deleting its records. Existing queues and visits are not cancelled.</string>
     <string name="qa_label_update_the_public_service_center_details_id_industry_time_zo">Update the public service center details. ID, industry, time zone and account permissions remain unchanged.</string>
     <string name="qa_label_van">Van</string>
     <string name="qa_label_vehicle_type">Vehicle type</string>
     <string name="qa_label_waiting">Waiting</string>
     <string name="qa_label_walk_ins_accepted">Walk-ins accepted</string>
-    <string name="qa_label_which_services_are_available">Which services are available?</string>
+
     <string name="qa_label_workspace_access_is_verified_securely_after_sign_in_staff_an">Workspace access is verified securely after sign-in. Staff and Admin accounts require an assigned membership.</string>
-    <string name="qa_label_your_personal_automotive_service_assistant">Your personal automotive service assistant</string>
+
     <string name="qa_message_account">ACCOUNT</string>
     <string name="qa_message_account_details">Account details</string>
     <string name="qa_message_account_details_unavailable_refresh_to_retry">Account details unavailable. Refresh to retry.</string>
