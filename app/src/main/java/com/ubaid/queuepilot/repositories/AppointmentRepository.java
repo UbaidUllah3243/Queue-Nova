@@ -22,6 +22,6 @@ public final class AppointmentRepository extends BaseRepository {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId, serviceId)) return invalid();
-        return list(collection("visits").whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereEqualTo("assignedStaffId", user).whereIn("status", java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW")).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
+        return list(collection("visits").whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereEqualTo("assignedStaffId", user).whereIn("status", java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW","CANCELLED")).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
     }
 }

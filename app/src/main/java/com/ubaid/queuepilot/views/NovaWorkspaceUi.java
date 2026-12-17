@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.offline.ConnectivityMonitor;
 import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
 import com.ubaid.queuepilot.databinding.ItemNovaShortcutBinding;
 import java.util.Locale;
@@ -34,9 +35,31 @@ public final class NovaWorkspaceUi {
                 : "Staff".equals(role)
                 ? "Select an assigned service in Today. Call from Queues and verify arrival in Scan. Check Visits and Bays before starting work."
                 : "Use Operations to review active work, Insights for reporting and Manage to configure the center and assignments.";
-        new MaterialAlertDialogBuilder(context).setTitle(role + " help")
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context).setTitle(role + " help")
                 .setMessage(instructions + "\n\nIf data looks out of date, refresh and check your connection. Contact the service center for booking or access issues. Never share passwords or pass codes in support requests.")
+                .setNeutralButton(R.string.workspace_connection, null)
                 .setPositiveButton("Done", null).show();
+        // Recheck in the same window so focus stays on the recovery control.
+        Button connection = dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL);
+        connection.setOnClickListener(view -> {
+            dialog.setTitle(R.string.workspace_recovery);
+            String status = connectionMessage(context);
+            dialog.setMessage(status);
+            connection.setText(R.string.workspace_recheck);
+            connection.announceForAccessibility(status);
+        });
+    }
+
+    private static String connectionMessage(Context context) {
+        String status;
+        switch (ConnectivityMonitor.current(context)) {
+            case ONLINE: status = "Network connected. Individual services may still be unavailable."; break;
+            case UNVALIDATED: status = "Network found. Internet access is unconfirmed."; break;
+            case OFFLINE: status = "Offline. Reconnect to load current records."; break;
+            default: status = "Network status unavailable. Check your device settings.";
+        }
+        return status + "\n\nIf loading fails, reconnect and refresh. If a change was interrupted, check the latest record before trying again."
+                + "\n\nNo results? Clear filters and check the selected center. If access changed, sign in again or contact your center.";
     }
 
     public static void appearance(Context c) {

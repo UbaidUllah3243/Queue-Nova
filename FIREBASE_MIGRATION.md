@@ -1,5 +1,15 @@
 # Firebase persistence, isolation and migration contract
 
+## Integrated candidate and release gates · 17 December 2026
+
+All test traffic remains on loopback services for demo-queuenova. The app opens the current workspace only after authentication and checks membership again on server reads. WorkspaceObserver uses user, center, membership, notification and bounded role-specific operational subscriptions. Customer records also use RecordFeed. The local authority links existing eligible Staff identities only. Creating or changing a global role must remain outside the client. Command retries and historical snapshots must survive any replacement service.
+
+Before any independently authorized rollout, inventory source paths, IDs and counts with the owner, capture a restore-tested backup and freeze conflicting writers. Reconcile each source against a versioned ledger, quarantine ambiguous ownership, stale holds and inconsistent times, replay on a disposable copy and compare history, receipts, counts, assignments, availability, occupancy and financial totals. A seven-source synthetic rehearsal cannot establish live readiness. Do not infer missing owners or reissue historical passes.
+
+Host a separately reviewed HTTPS authority with project-bound token and revocation checks, least-privilege runtime IAM, managed secrets, redacted audit logs, bounded requests, monitoring, rate controls and durable idempotency. Rehearse the exact rules, index manifest and representative queries against an approved staging project. Wait for index builds before switching readers. The emulator cannot certify deployed index readiness. Check throughput and cost of listeners and pagination before increasing limits. Free local emulators cover development. Hosting, reads, indexes, logging, backups and messaging can incur costs. Obtain budget and deployment authorization separately. Remote push needs trusted sending infrastructure and consent. Device alerts remain optional.
+
+For rollback, gate new commands, keep committed receipts, freeze writes, reconcile changes since the backup and switch compatible readers and authority versions together. Preserve new records for controlled replay. Never restore an older snapshot over newer confirmed history without reconciliation. Keep emulator fixtures, credentials and local and release configurations separate. No rollout actions were taken.
+
 ## 1. Local authority in Phase 1
 
 This section describes the running implementation. Sections 2–5 retain the rollout design. Where they differ, the pilot choices here apply only to local v2 data. No production inventory, billing, deployment or migration has occurred.

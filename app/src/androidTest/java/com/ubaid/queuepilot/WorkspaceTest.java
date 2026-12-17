@@ -71,6 +71,49 @@ public class WorkspaceTest {
         });
     }
 
+    private void radio(String operation) throws Exception {
+        android.os.ParcelFileDescriptor descriptor = runner.getUiAutomation()
+                .executeShellCommand("cmd connectivity airplane-mode " + operation);
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)) {
+            while (in.read() != -1) { /* wait for shell completion */ }
+        }
+    }
+
+    /** Optional, explicit emulator-only check. Never touch physical or host radios. */
+    private void savedServices() throws Exception {
+        if (!"yes".equals(InstrumentationRegistry.getArguments().getString("catalogOffline"))) return;
+        assertEquals("com.ubaid.queuepilot.local", app.getPackageName());
+        assertEquals("sdk_gphone16k_x86_64", android.os.Build.MODEL);
+        assertEquals(0, android.provider.Settings.Global.getInt(app.getContentResolver(),
+                android.provider.Settings.Global.AIRPLANE_MODE_ON, -1));
+        awaitText("Wash A");
+        try {
+            radio("enable");
+            for (int i = 0; i < 60 && com.ubaid.queuepilot.offline.ConnectivityMonitor.current(app)
+                    != com.ubaid.queuepilot.offline.ConnectivityMonitor.State.OFFLINE; i++) Thread.sleep(150);
+            assertEquals(1, android.provider.Settings.Global.getInt(app.getContentResolver(),
+                    android.provider.Settings.Global.AIRPLANE_MODE_ON, -1));
+            assertEquals(com.ubaid.queuepilot.offline.ConnectivityMonitor.State.OFFLINE,
+                    com.ubaid.queuepilot.offline.ConnectivityMonitor.current(app));
+            capture("c1-network-change");
+            await("Saved services");
+            awaitText("Retry live catalog");
+            awaitText("Wash A");
+            scenario.onActivity(activity -> {
+                View area = activity.findViewById(R.id.dashContent);
+                assertNull(findLabel(area, "Join queue"));
+                assertNull(findLabel(area, "Book visit"));
+            });
+            capture("c1-offline");
+        } finally {
+            radio("disable");
+        }
+        await("Services");
+        awaitText("Wash A");
+        awaitText("Book visit");
+        capture("c1-reconnected");
+    }
+
     private void checkIntelligence() throws Exception {
         await("Nova");
         assertFalse(com.ubaid.queuepilot.views.NovaIntelligence.STATUS.available());
@@ -103,6 +146,10 @@ public class WorkspaceTest {
         });
     }
 
+    private androidx.test.espresso.ViewInteraction dialogText(String text) {
+        return onView(withText(text)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog());
+    }
+
     private void tap(int id) {
         scenario.onActivity(activity -> {
             View view = activity.findViewById(id);
@@ -113,8 +160,10 @@ public class WorkspaceTest {
 
     private void capture(String name) throws Exception {
         if (!"yes".equals(InstrumentationRegistry.getArguments().getString("evidence"))) return;
-        Thread.sleep(800);
-        runner.waitForIdleSync();
+        if (!name.equals("entry-splash")) {
+            Thread.sleep(800);
+            runner.waitForIdleSync();
+        }
         Bitmap bitmap = runner.getUiAutomation().takeScreenshot();
         assertNotNull(bitmap);
         File path = new File(app.getExternalFilesDir(null), name + ".png");
@@ -123,12 +172,90 @@ public class WorkspaceTest {
         } finally { bitmap.recycle(); }
     }
 
+    private void awaitForm(int title) throws Exception {
+        java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
+        for (int i = 0; i < 150; i++) {
+            scenario.onActivity(activity -> {
+                TextView heading = activity.findViewById(R.id.tvAuthTitle);
+                if (heading != null && heading.isShown() && app.getString(title).contentEquals(heading.getText())
+                        && activity.findViewById(R.id.btnPrimary).isEnabled()) ready.set(true);
+            });
+            if (ready.get()) return;
+            Thread.sleep(150);
+        }
+        fail("Missing form " + app.getString(title));
+    }
+
+    // Only look up this test's newly generated address in the isolated Auth emulator.
+    private void verifyEmail(String address) throws Exception {
+        com.ubaid.queuepilot.firebase.FirebaseManager manager =
+                com.ubaid.queuepilot.firebase.FirebaseManager.getInstance();
+        assertEquals("demo-queuenova", manager.getFirebaseApp().getOptions().getProjectId());
+        java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(
+                "http://10.0.2.2:9299/emulator/v1/projects/demo-queuenova/oobCodes").openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(5000);
+        connection.setReadTimeout(8000);
+        try (java.io.InputStream input = connection.getInputStream();
+             java.util.Scanner reader = new java.util.Scanner(input, "UTF-8")) {
+            org.json.JSONArray rows = new org.json.JSONObject(reader.useDelimiter("\\A").next()).getJSONArray("oobCodes");
+            for (int i = 0; i < rows.length(); i++) {
+                org.json.JSONObject row = rows.getJSONObject(i);
+                if (address.equals(row.optString("email")) && "VERIFY_EMAIL".equals(row.optString("requestType"))) {
+                    Tasks.await(manager.getAuth().applyActionCode(row.getString("oobCode")), 20, TimeUnit.SECONDS);
+                    return;
+                }
+            }
+            fail("No verification mail for new customer");
+        } finally { connection.disconnect(); }
+    }
+
+    @Test public void onboarding() throws Exception {
+        new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        String address = "driver-" + java.util.UUID.randomUUID() + "@example.test";
+        String pass = "Demo!" + java.util.UUID.randomUUID() + "7";
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            Thread.sleep(2400);
+            tap(R.id.btnSignIn);
+            tap(R.id.roleCustomer);
+            tap(R.id.btnSecondary);
+            awaitForm(R.string.auth_register_title);
+            session.onActivity(activity -> {
+                ((TextView) activity.findViewById(R.id.etEmail)).setText(address);
+                ((TextView) activity.findViewById(R.id.etPassword)).setText(pass);
+                ((TextView) activity.findViewById(R.id.etConfirm)).setText(pass);
+            });
+            tap(R.id.btnPrimary);
+            awaitForm(R.string.auth_verify_title);
+            capture("entry-verify");
+            verifyEmail(address);
+            tap(R.id.btnPrimary);
+            awaitForm(R.string.onboard_profile_title);
+            capture("entry-onboard");
+            session.onActivity(activity -> ((TextView) activity.findViewById(R.id.etFullName)).setText("Test Driver"));
+            tap(R.id.btnPrimary);
+            await("Hello");
+            assertEquals("CUSTOMER", Tasks.await(new com.ubaid.queuepilot.repositories.UserRepository().getMyProfile(),
+                    20, TimeUnit.SECONDS).getData().getRole());
+            capture("entry-new-home");
+        } finally { auth.signOut(); }
+    }
+
     @Test public void entry() throws Exception {
         new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
         AuthRepository auth = new AuthRepository();
         auth.signOut();
         try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
             scenario = session;
+            java.util.concurrent.atomic.AtomicBoolean formation = new java.util.concurrent.atomic.AtomicBoolean();
+            session.onActivity(activity -> {
+                View logo = activity.findViewById(R.id.novaFormationView);
+                formation.set(logo != null && logo.isShown());
+            });
+            if (formation.get()) capture("entry-splash");
             Thread.sleep(2400);
             capture("entry-welcome");
             tap(R.id.btnSignIn);
@@ -184,6 +311,7 @@ public class WorkspaceTest {
                     label("View services");
                     await("Services");
                     capture(user + "-services");
+                    savedServices();
                     tap(R.id.dashBack);
                     await("Service centers");
                 }
@@ -206,8 +334,8 @@ public class WorkspaceTest {
                     await("Team");
                     capture("admina-team");
                     onView(withText("Link staff")).perform(click());
-                    onView(withText("Review")).perform(click());
-                    onView(withText("Cancel")).perform(click());
+                    dialogText("Review").perform(click());
+                    dialogText("Cancel").perform(click());
                     tap(R.id.dashBack);
                     await("Manage");
                     onView(withText("Service bays")).perform(click());
@@ -223,12 +351,12 @@ public class WorkspaceTest {
                 }
                 if (tab == R.id.staff_scan) {
                     onView(withText("Scan or enter code")).perform(click());
-                    onView(withText("Appointment")).perform(click());
-                    onView(withText("Enter pass code manually")).perform(click());
-                    onView(withText("Verify")).perform(click());
-                    onView(withText("Enter pass code")).check(androidx.test.espresso.assertion.ViewAssertions
+                    dialogText("Appointment").perform(click());
+                    dialogText("Enter pass code manually").perform(click());
+                    dialogText("Verify").perform(click());
+                    dialogText("Enter pass code").check(androidx.test.espresso.assertion.ViewAssertions
                             .matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
-                    onView(withText("Cancel")).perform(click());
+                    dialogText("Cancel").perform(click());
                 }
             }
             if (!"c1".equals(user)) {
@@ -244,10 +372,19 @@ public class WorkspaceTest {
             capture(user + "-account");
             label("Help and support");
             capture(user + "-help");
-            onView(withText("Done")).perform(click());
+            onView(withText(R.string.workspace_connection))
+                    .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+            onView(withText(R.string.workspace_recheck))
+                    .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+            onView(withText(R.string.workspace_recovery))
+                    .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                    .check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                            androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+            capture(user + "-states");
+            dialogText("Done").perform(click());
             label("Appearance");
             capture(user + "-appearance");
-            onView(withText("Cancel")).perform(click());
+            dialogText("Cancel").perform(click());
             tap(R.id.dashNotifications);
             await("Notifications");
             capture(user + "-notifications");
@@ -260,7 +397,7 @@ public class WorkspaceTest {
                 });
                 runner.waitForIdleSync();
                 Thread.sleep(1300);
-                onView(withText("Close")).perform(click());
+                dialogText("Close").perform(click());
             }
             session.recreate();
             await("Notifications");
@@ -268,6 +405,16 @@ public class WorkspaceTest {
             await("My account");
             tap(R.id.dashBack);
             await(pages[pages.length - 1]);
+            if ("c1".equals(user)) {
+                tap(R.id.dashProfile);
+                await("My account");
+                label("Appearance");
+                dialogText(light ? "Midnight" : "Platinum").perform(click());
+                runner.waitForIdleSync();
+                assertEquals(light ? 2 : 1, appearance.getInt("mode", 0));
+                await("My account");
+                capture("c1-theme-switch");
+            }
         } finally {
             assertTrue(appearance.edit().putInt("mode", previous).commit());
             auth.signOut();

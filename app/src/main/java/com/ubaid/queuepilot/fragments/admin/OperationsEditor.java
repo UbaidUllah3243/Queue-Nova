@@ -1,5 +1,6 @@
 package com.ubaid.queuepilot.fragments.admin;
 
+import com.ubaid.queuepilot.R;
 import android.content.Context;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -44,7 +45,7 @@ final class OperationsEditor {
         }
         form.addView(uid);
         MaterialSwitch enabled = new MaterialSwitch(context);
-        enabled.setText("Active center membership");
+        enabled.setText(R.string.workspace_membership);
         enabled.setChecked(member == null || Boolean.TRUE.equals(member.getIsActive()));
         enabled.setMinHeight(inset * 3);
         form.addView(enabled);
@@ -56,7 +57,8 @@ final class OperationsEditor {
             boolean active = Boolean.TRUE.equals(service.getIsActive());
             if (!active && !selected.contains(id)) continue;
             android.widget.CheckBox item = new android.widget.CheckBox(context);
-            item.setText(service.getName() + " · " + id + (active ? "" : " (retired)"));
+            item.setText(item.getResources().getString(active ? R.string.workspace_service
+                        : R.string.workspace_retired_service, service.getName(), id));
             item.setChecked(selected.contains(id));
             item.setMinHeight(inset * 3);
             item.setOnCheckedChangeListener((button, checked) -> {

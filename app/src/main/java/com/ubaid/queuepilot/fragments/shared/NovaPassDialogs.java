@@ -41,7 +41,7 @@ public final class NovaPassDialogs {
             Bitmap bitmap=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);
             View view=owner.getLayoutInflater().inflate(R.layout.dialog_nova_pass,null,false);
             ((ImageView)view.findViewById(R.id.pass_image)).setImageBitmap(bitmap);
-            ((TextView)view.findViewById(R.id.pass_description)).setText(description+"\nShow only to center staff. Expires in 10 minutes or when replaced or used.");
+            ((TextView)view.findViewById(R.id.pass_description)).setText(view.getResources().getString(R.string.workspace_pass_description, description));
             ((TextView)view.findViewById(R.id.pass_code)).setText(payload);
             AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Nova Pass").setView(view).setPositiveButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});
             if (d.getWindow() != null) d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);

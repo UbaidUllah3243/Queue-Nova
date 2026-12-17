@@ -1,6 +1,6 @@
 package com.ubaid.queuepilot.fragments.auth;
 
-import android.animation.ValueAnimator;
+import com.ubaid.queuepilot.views.AtelierMotion;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
@@ -322,7 +322,7 @@ public final class LoginFragment extends Fragment {
                 case ADMIN: labels(R.string.onboard_admin_title, R.string.onboard_ready_subtitle, R.string.onboard_refresh, R.string.onboard_change_org); break;
                 case BLOCKED: labels(R.string.onboard_blocked_title, R.string.onboard_blocked_subtitle, R.string.onboard_retry, R.string.auth_sign_out); break;
             }
-            if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) {
+            if (AtelierMotion.enabled(binding.getRoot())) {
                 binding.authContent.animate().cancel();
                 binding.authContent.setAlpha(0.7f);
                 binding.authContent.animate().alpha(1f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
@@ -335,7 +335,13 @@ public final class LoginFragment extends Fragment {
             String role = "ADMIN".equals(model.requestedRole()) ? "Administrator" :
                     "STAFF".equals(model.requestedRole()) ? "Staff" : "Customer";
             binding.tvAuthSubtitle.setText(getString(R.string.atelier_role_sign_in, role)); }
-        visible(binding.btnPrimary,!picker);
+        // A returning verified session also passes through VERIFY while the token
+        // refreshes. Do not instruct the owner to open an email until it resolves.
+        if (verify) {
+            binding.tvAuthTitle.setText(state.busy ? R.string.onboard_session_title : R.string.auth_verify_title);
+            binding.tvAuthSubtitle.setText(state.busy ? R.string.onboard_session_subtitle : R.string.auth_verify_subtitle);
+        }
+        visible(binding.btnPrimary,!picker && !(verify && state.busy));
         visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);
         visible(binding.organizationLayout, organizationForm);
@@ -343,7 +349,7 @@ public final class LoginFragment extends Fragment {
         visible(binding.passwordChecklist, register);
         visible(binding.confirmationLayout, register);
         visible(binding.btnForgot, mode == Mode.LOGIN && !picker);
-        visible(binding.btnSecondary, !picker && ((form && (mode != Mode.LOGIN || "CUSTOMER".equals(model.requestedRole()))) || verify || mode == Mode.EDIT_PROFILE));
+        visible(binding.btnSecondary, !picker && ((form && (mode != Mode.LOGIN || "CUSTOMER".equals(model.requestedRole()))) || (verify && !state.busy) || mode == Mode.EDIT_PROFILE));
         visible(binding.btnSignOut, signedInScreen);
         visible(binding.tvAccountEmail, signedInScreen);
         binding.tvAccountEmail.setText(state.email);

@@ -1,6 +1,64 @@
 # QueueNova | Verification procedures and regression matrix
 
-Read each scenario alongside its [acceptance row](ACCEPTANCE_CRITERIA.md) for phase, method and exact pass condition. **Only B01 and B02 executed in Phase 0.** Other rows specify future work. Retain negative cases independent of successful paths. These are procedures, not invented automated test results.
+## Integrated pilot · 17 December 2026
+
+[Engineering report](PRE_AI_FINAL_REPORT.md) records the candidate identity. [Screen ledger](SCREEN_MAPPING.md) covers each route and [acceptance register](ACCEPTANCE_CRITERIA.md) retains each original expected result. Local evidence is under the ignored build directory. The initial test failure, retry and subsequent version are separate observations.
+
+| Journey | Verified evidence and result | Remaining checks |
+|---|---|---|
+| Identity | WorkspaceTest created a random fictional account, consumed only its own Auth emulator email action and saved the verified profile. IdentityTest covered duplicate registration, reset request, wrong role and profile edit with restoration. Each role reached its home. | External email, complete reset link and background revocation permutations |
+| Garage and discovery | Customer selected a center, loaded Wash A and switched appearance. LocalWorkflowTest created a vehicle, edited it, rejected stale edits and an active archive, then archived and reactivated it after completion and checked linked history. ServerPage rejected a cursor after switching accounts. | Multiple simultaneous catalog edits and deep-page visual permutations |
+| Queue | Android opened the day if needed, joined, checked rank and assignment, rejected foreign access, called, verified a scoped proof, rejected double redemption, served, checked Admin occupancy and totals, completed, checked history and marked the matching message read. A new waiting token was cancelled and duplicate cancellation denied. Transactions 23–37 and 64–73 cover competing calls, next-day expiry, guest privacy and carryover. | One uninterrupted three-device overnight observation and real camera |
+| Appointment | Android published offers, booked, rejected duplicate booking, preserved ID during move, cancelled, checked Staff readback, rebooked, verified, held the bay, completed and checked notifications and metrics. Transaction checks 38–56 and 74–83 include conflicting reservations, invalid moves, pass expiry and protected history. | Sustained calendar rollover on hardware |
+| Configuration | workspace.test.mjs used the running loopback command server. Customer saw authorized changes, stale revisions failed, linked Staff read its assigned bay, suspension took effect, retirement removed public visibility, and the scoped audit query was denied after center deactivation. Feedback pages had 50 and 3 distinct entries. Transactions 57–58 cover orphan repair. | Full editor and stale-modal permutations |
+| Insights | OperationalMetricsTest and AnalyticsReportTest, server reads at 1, 7 and 30 days, sum of daily values, service filter and CSV content without vehicle ID. Readiness for saving checked in WorkspaceTest. | End-to-end Android document provider, cancellation and simulated write failure |
+| Recovery and inclusion | Four transport probes. Cache persistence, identity separation, expiry, clearing, Back, recreation, Help and real appearance change. System animation bypass and 48 dp toolbar checks. | Complete TalkBack, device permission, eviction and keyboard grid |
+| Pre-AI | All role journeys checked unavailable content, disabled input and send, ordinary navigation and permanent separation. Native package evidence in report. | Hardware, deployed services and signing are outside the pilot |
+
+### Evidence index
+
+- `verify10.log` contains 12 static checks, the migration rehearsal, two seeds in a disposable suite, 123 rules assertions, a shared revision, 20 duplicate pairs, 20 call versus booking races, and 85 authority checks. The v1 353-check result in `phase1-legacy.log` is historical. Do not load v1 rules into the active session.
+- `evidence10.log` ran ten checks. Eight passed. Two failures occurred on initial authentication before any change. Both passed in `retry10.log` against the same session. The eleven remaining tests passed in `other10.log`. These account for 21 different instrumented methods. The two writing journeys use fresh queue and slot state. They were not replayed on top of completed bookings.
+- `outages10.log` records individual Auth, Firestore and command failures and restoration. The script restored normal routing. `resume-health.log` is the non-mutating preflight. `config10.log` is the additive scoped configuration test.
+- `final10.log` records 19 passes with evidence. A faster repeat exposed focus races in `steady10.log` and `focus10.log`. After updating Help in place and selecting dialog roots explicitly, `direct11.log` passed 19 without captures. This set excludes only the two writing journeys. `contrast10.log` covers nine pairs per theme. Screenshot comparisons are qualitative.
+
+### Reuse an existing session
+
+Run `node security-tests/ready.mjs` first. Keep healthy services and existing records intact. With a demo installation and no competing instrumentation, this repeat omits the two transactions that depend on a fresh fixture. Onboarding still creates a unique fictional identity. Generated captures may include earlier files. Check timestamps before associating them with a run.
+
+```powershell
+adb -s emulator-5554 shell am instrument -w -e evidence yes -e notClass com.ubaid.queuepilot.LocalWorkflowTest#queueThroughHistory,com.ubaid.queuepilot.LocalWorkflowTest#visitThroughHistory com.ubaid.queuepilot.local.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 pull /sdcard/Android/data/com.ubaid.queuepilot.local/files build/review
+```
+
+Run `node security-tests/workspace.test.mjs` only against the ready local command server. This creates a new random synthetic center with its own feedback fixtures and assignment. It deactivates only that center at the end, retaining its test history. It does not seed or clear the shared session. For a new independent run of all tests, use the fresh-session procedure below.
+
+### Final installed candidate
+
+`build/direct13.log` passed 19 tests in 85.76 seconds, using the retained demo suite, excluding the two previously completed writing journeys and enabling the catalog outage check. `build/direct13-install.log` matched the installed base APK to the debug hash. The immediate post-install intent landed during Android package update, so the launch result is taken from `build/startup13.log` after the update. The original 1344 × 2992, 480 dpi display was restored. Cold MainActivity launch took 4175 ms at the original resolution. The warm intent reached the existing instance. Scoped log scan found zero startup errors. No remote service was contacted by the health probe. The AVD and original services remain up.
+
+### Closing regression and evidence
+
+After the first fast run, the Help check stayed in its existing window. Dialog controls now target Espresso dialog roots. The next 19-test run passed in 59.92 seconds (`direct11.log`). The first connectivity probe (`network11.log`) remained on the live list after network loss. A delayed, coalesced capability recheck and a device-state assertion corrected this. The next probe passed and produced `network12/c1-offline.png` and `network12/c1-reconnected.png`. The latter contains the live service again. All three roles passed at 360 dp, font scale 1.3, animation scale zero, Platinum (`platinum12.log`). Earlier QA copies may contain stale files from previous pulls. Use the named captures only.
+
+The network probe is optional. It temporarily uses airplane mode only on the dedicated sdk_gphone16k_x86_64 AVD with airplane mode initially off. Wi-Fi and mobile data were both enabled before and after. Do not use it on a device shared with other work. The probe requires the direct debug build, installed test APK and seeded Wash A service.
+
+```powershell
+adb -s emulator-5554 shell am instrument -w -e evidence yes -e catalogOffline yes -e class com.ubaid.queuepilot.WorkspaceTest#customer com.ubaid.queuepilot.local.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Use `build/jvm13.log`, `build/candidate13.log`, `build/align13.log` and `build/abi13.log` for the final binaries. Build from the repository root using the installed toolchain and private local release configuration.
+
+```powershell
+.\gradlew.bat --max-workers=3 testDebugUnitTest --rerun-tasks
+.\gradlew.bat --max-workers=3 assembleDebug assembleDebugAndroidTest assembleRelease lintDebug
+python scripts/Check-Atelier.py
+Get-ChildItem app/build/outputs/apk -Filter *.apk -Recurse | ForEach-Object {
+    & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\zipalign.exe" -c -P 16 4 $_.FullName
+    if ($LASTEXITCODE) { throw 'APK alignment failed' }
+    Get-FileHash -LiteralPath $_.FullName
+}
+```
 
 ## Phase 1 execution record · 17 December 2026
 

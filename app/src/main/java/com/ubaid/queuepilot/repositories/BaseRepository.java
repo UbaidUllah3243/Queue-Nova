@@ -73,8 +73,20 @@ public abstract class BaseRepository {
     }
     protected <T> Task<RepositoryResult<List<T>>> list(Query query, Class<T> type, String expectedUid) {
         if (expectedUid == null) return signedOut();
-        return adapt(query.limit(PAGE_LIMIT).get(Source.SERVER), snapshot ->
-                sessionResult(expectedUid, snapshot.toObjects(type)));
+        return page(query, type, expectedUid, PAGE_LIMIT);
+    }
+    protected <T> Task<RepositoryResult<List<T>>> page(Query query, Class<T> type,
+                                                        String expectedUid, long limit) {
+        if (limit < 1 || limit > PAGE_LIMIT) return invalid();
+        if (expectedUid == null || !Objects.equals(expectedUid, uid())) return signedOut();
+        return adapt(query.limit(limit).get(Source.SERVER), snapshot -> {
+            List<T> rows = snapshot.toObjects(type);
+            if (snapshot.size() == limit) {
+                Query next = query.startAfter(snapshot.getDocuments().get(snapshot.size() - 1));
+                rows = new ServerPage<>(rows, () -> page(next, type, expectedUid, limit));
+            }
+            return sessionResult(expectedUid, rows);
+        });
     }
     protected <T> Task<RepositoryResult<List<T>>> operatorList(Query query,Class<T> type,String user,String assignment) {
         if(user==null)return signedOut();

@@ -223,7 +223,8 @@ public final class StaffDashboardController {
         ui.dashSearchLayout.setVisibility(next == Page.SCAN || next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI ? View.GONE : View.VISIBLE);
         ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
         heading("Staff workspace", "Checking your service center access…");
-        card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
+        // The heading already reports the access check. Avoid inflating a temporary
+        // action card for every navigation while the three server reads are in flight.
         if (!StaffDashboardPolicy.validId(org)) { unavailable("Invalid service center ID."); return; }
         request(users.getMyProfile(), profile -> {
             if (!uid.equals(profile.getUid()) || !"STAFF".equals(profile.getRole()) || !"ACTIVE".equals(profile.getAccountStatus())) {
@@ -343,7 +344,7 @@ public final class StaffDashboardController {
                             hero.cardAction.setEnabled(true);
                             break;
                         }
-                    }, ignored -> hero.cardBody.setText("Refresh to check the next eligible customer."));
+                    }, ignored -> hero.cardBody.setText(R.string.workspace_refresh_priority));
                     break;
                 }
             },e->NovaWorkspaceUi.metricValue(metrics,0,"—"));
@@ -427,9 +428,7 @@ public final class StaffDashboardController {
         card("QR PASS","Verify appointment pass","Scan or enter a confirmed appointment reference.","Scan QR",()->{int request=generation;scanner.open("A",org,selectedService,null,()->valid(request),t->{},a->visitDialogs.visit(a,()->open(Page.VISITS)));});
         NovaWorkspaceUi.setting(ui.dashContent,"Assigned service",serviceName,R.drawable.ic_nova_wrench,()->open(Page.HOME));
         statusControls("All","Confirmed","Checked in","Overdue","Completed","No show","Cancelled");visitDateControls();
-        ItemDashboardCardBinding loading = card("VISITS", "Loading appointments…", "Reading assigned service records.", null, null);
-        request(appointments.listServiceAppointmentsForStaff(org, selectedService), list -> {
-            ui.dashContent.removeView(loading.getRoot());
+        staffPage(appointments.listServiceAppointmentsForStaff(org, selectedService), "VISITS", ui.dashContent.getChildCount(), list -> {
             if (list.isEmpty()) card("VISITS", "No appointments recorded", "Confirmed visits will appear here.", null, null);
             List<AppointmentModel> ordered=new ArrayList<>(list);ordered.sort(Comparator.comparing(AppointmentModel::getStartTime,Comparator.nullsLast(Comparator.naturalOrder())));
             for (AppointmentModel a : ordered) {
@@ -445,15 +444,41 @@ public final class StaffDashboardController {
                 }); compact(row);registerRow(row.getRoot(),status,a.getStartTime(),status,title,body);
             }
             finishFilters();
+        });
+    }
+    private <T> void staffPage(Task<RepositoryResult<List<T>>> task, String label,
+                               int start, Consumer<List<T>> render) {
+        ItemDashboardCardBinding loading = card(label, "Loading records…", "Checking assigned work.", null, null);
+        request(task, list -> {
+            if (ui.dashContent.indexOfChild(loading.getRoot()) != start) {
+                ui.dashContent.removeViews(start, ui.dashContent.getChildCount() - start);
+                searchRows.clear();
+                rowStatuses.clear();
+                visitStarts.clear();
+                bayRows.clear();
+                noFilterResults = null;
+                ui.dashScroll.scrollTo(0, 0);
+            } else ui.dashContent.removeView(loading.getRoot());
+            render.accept(list);
+            if (ServerPage.canContinue(list)) {
+                ItemDashboardCardBinding more = ItemDashboardCardBinding.inflate(
+                        owner.getLayoutInflater(), ui.dashContent, false);
+                set(more, "RESULTS", "Check the next page",
+                        "Filters apply to this page. Refresh to start over.", "Next page", () -> {
+                            more.cardAction.setEnabled(false);
+                            staffPage(ServerPage.next(list), label, start, render);
+                        });
+                ui.dashContent.addView(more.getRoot());
+            }
         }, this::dataFailure);
     }
+
     private void bayList() {
         heading("Service bays",serviceName+" • Current capacity");
         NovaWorkspaceUi.setting(ui.dashContent,"Assigned service",serviceName,R.drawable.ic_nova_wrench,()->open(Page.HOME));
         statusControls("All","Available","Occupied","Unavailable");
-        ItemDashboardCardBinding loading=card("BAYS","Loading service bays…","Reading assigned service records.",null,null);
-        request(counters.listServiceCounters(org,selectedService),list->{
-            ui.dashContent.removeView(loading.getRoot());int count=0;LinearLayout line=null;
+        staffPage(counters.listServiceCounters(org,selectedService), "BAYS", ui.dashContent.getChildCount(), list -> {
+            int count=0;LinearLayout line=null;
             boolean narrow=owner.getResources().getConfiguration().screenWidthDp<360||owner.getResources().getConfiguration().fontScale>1.2f;int columns=narrow?1:2;
             for(CounterModel c:list){if(!scopedBay(c,selectedService))continue;
                 if(count%columns==0){line=new LinearLayout(owner.requireContext());line.setOrientation(LinearLayout.HORIZONTAL);line.setWeightSum(columns);ui.dashContent.addView(line,new LinearLayout.LayoutParams(-1,-2));bayRows.add(line);}
@@ -461,7 +486,8 @@ public final class StaffDashboardController {
                 View tile=owner.getLayoutInflater().inflate(R.layout.item_staff_bay_tile,line,false);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);lp.setMargins(dp(3),0,dp(3),dp(8));line.addView(tile,lp);count++;
                 android.widget.TextView nameView=tile.findViewById(R.id.staffBayName),state=tile.findViewById(R.id.staffBayState),detail=tile.findViewById(R.id.staffBayDetail);
-                nameView.setText(title);state.setText(status);detail.setText(type+(uid.equals(c.getAssignedStaffId())?" • Assigned to you":""));
+                nameView.setText(title);state.setText(status);detail.setText(uid.equals(c.getAssignedStaffId())
+                        ? detail.getResources().getString(R.string.workspace_assignment, type) : type);
                 int tone="Available".equals(status)?R.color.nova_good:"Occupied".equals(status)?R.color.nova_secondary:R.color.nova_warn;
                 int ink=androidx.core.content.ContextCompat.getColor(owner.requireContext(),tone);state.setTextColor(ink);((com.google.android.material.card.MaterialCardView)tile).setStrokeColor(ink);
                 final int req = generation;
@@ -488,7 +514,7 @@ public final class StaffDashboardController {
                 registerRow(tile,status,null,title,status,type,c.getCurrentTokenId());
             }
             if(count==0)card("BAYS","No service bays configured","Ask your administrator to configure service bays.",null,null);finishFilters();
-        },this::dataFailure);
+        });
     }
     private void refreshInboxBadge() {
         final int request = generation;

@@ -1,0 +1,17 @@
+<resources>
+    <string name="workspace_rank_missing">Position unavailable</string>
+    <string name="workspace_rank">%1$s ahead at last check • No guaranteed ETA</string>
+    <string name="workspace_pass_description">%1$s\nShow only to center staff. Expires in 10 minutes or when replaced or used.</string>
+    <string name="workspace_slot_range">%1$s\nEnds at %2$s</string>
+    <string name="workspace_account_details">Name · %1$s\nEmail · %2$s\nPhone · %3$s\nRole · %4$s</string>
+    <string name="workspace_refresh_priority">Refresh to check the next eligible customer.</string>
+    <string name="workspace_assignment">%1$s • Assigned to you</string>
+    <string name="workspace_membership">Active center membership</string>
+    <string name="workspace_service">%1$s · %2$s</string>
+    <string name="workspace_retired_service">%1$s · %2$s (retired)</string>
+    <string name="workspace_chart_fraction">%1$s  •  %2$d / %3$d</string>
+    <string name="workspace_chart_value">%1$s  •  %2$d</string>
+    <string name="workspace_connection">Connection</string>
+    <string name="workspace_recovery">Connection and recovery</string>
+    <string name="workspace_recheck">Check again</string>
+</resources>

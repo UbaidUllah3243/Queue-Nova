@@ -96,9 +96,19 @@ public class NovaFormationView extends View {
 
         canvas.scale(scale, scale);
 
-        // Preserve the official Nova Spark geometry.
-
-
+        // Keep the system splash mark visible underneath the progressive strokes.
+        if (progress < 0.8f) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(8f);
+            paint.setColor(indigo);
+            paint.setAlpha(96);
+            canvas.drawCircle(27f, 31f, 18f, paint);
+            canvas.drawLine(36f, 40f, 52f, 56f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(cyan);
+            paint.setAlpha(96);
+            canvas.drawPath(starPath, paint);
+        }
         drawQRing(canvas);
         drawQTail(canvas);
         drawNovaStar(canvas);

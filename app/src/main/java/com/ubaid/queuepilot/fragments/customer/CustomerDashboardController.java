@@ -128,7 +128,7 @@ public final class CustomerDashboardController {
         if(passes!=null)passes.close();
         closed = true; generation++; alertHandler.removeCallbacks(alertPoll);
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
-        organizationRows.clear(); serviceRows.clear();
+        organizationRows = new ArrayList<>(); serviceRows = new ArrayList<>();
         host.removeAllViews();
     }
     private boolean valid(int request) {
@@ -254,12 +254,12 @@ public final class CustomerDashboardController {
                         (row, error) -> {
             if (!valid(request) || summary.getParent() == null) return;
             int stamp = ++rankRequest;
-            summary.setText("Position unavailable");
+            summary.setText(R.string.workspace_rank_missing);
             if (error != null || row == null || !row.exists() || row.getMetadata().isFromCache()
                     || row.getMetadata().hasPendingWrites()) return;
             new CommandRepository().submit("position", "record", token.getTokenId()).addOnCompleteListener(done -> {
                 if (stamp != rankRequest || !valid(request) || !done.isSuccessful() || !done.getResult().isSuccess()) return;
-                summary.setText(done.getResult().getData() + " ahead at last check • No guaranteed ETA");
+                summary.setText(summary.getResources().getString(R.string.workspace_rank, done.getResult().getData()));
             });
         });
     }
@@ -374,9 +374,9 @@ public final class CustomerDashboardController {
             card("CONNECTION", "Connection uncertain", "You can browse recent saved details.", "Browse saved", this::savedCatalog);
         }
         if (orgId == null) read(catalogData.centers(), loading, list -> {
-            organizationRows = new ArrayList<>(list); catalogLoaded = true; renderCatalog();
+            organizationRows = list; catalogLoaded = true; renderCatalog();
         }); else read(catalogData.services(orgId), loading, list -> {
-            serviceRows = new ArrayList<>(list); catalogLoaded = true; renderCatalog();
+            serviceRows = list; catalogLoaded = true; renderCatalog();
         });
     }
     private void savedCatalog() {
@@ -439,7 +439,29 @@ public final class CustomerDashboardController {
             }
         }
         if (count == 0) card("CATALOG", query.trim().isEmpty() ? "No matching services yet" : "No matching results", query.trim().isEmpty() ? "Try another category or booking type." : "Try a different search.", null, null);
-        if ((orgId == null ? organizationRows.size() : serviceRows.size()) == 50) card("RESULT LIMIT", "Showing up to 50 records", "Search filters the loaded records only.", null, null);
+        if (orgId == null) catalogPage(organizationRows, rows -> organizationRows = rows);
+        else catalogPage(serviceRows, rows -> serviceRows = rows);
+    }
+
+    private <T> void catalogPage(List<T> rows, Consumer<List<T>> replace) {
+        if (!ServerPage.canContinue(rows)) return;
+        ItemDashboardCardBinding more = card("CATALOG", "More results", "", null, null);
+        set(more, "CATALOG", "Check the next page", "Search and filters apply to the current page. Refresh to start over.",
+                "Next page", () -> {
+                    catalogLoaded = false;
+                    more.cardAction.setEnabled(false);
+                    read(ServerPage.next(rows), more, next -> {
+                        if (next.isEmpty()) {
+                            set(more, "CATALOG", "End of results", "No more records.", "Start over", () -> open(page));
+                            catalogLoaded = true;
+                            return;
+                        }
+                        replace.accept(next);
+                        catalogLoaded = true;
+                        renderCatalog();
+                        ui.dashScroll.scrollTo(0, 0);
+                    });
+                });
     }
     private void bookings() {
         if(passes==null)passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner);

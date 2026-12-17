@@ -1,6 +1,6 @@
 # QueueNova
 
-QueueNova is a native Android application for vehicle service queues and appointments. The owner has accepted the Midnight Nova Atelier Phase 1 backend for isolated development. The Android app uses Java, XML, Firebase Authentication and Firestore. The local command service handles operations that require trusted transactions.
+QueueNova is a native Android application for vehicle service queues and appointments. Midnight Nova Atelier includes Customer, Staff and Administrator workspaces for isolated development. See the [pre-AI report](PRE_AI_FINAL_REPORT.md) for evidence and remaining gates. Nova Intelligence is deliberately unavailable. The Android app uses Java, XML, Firebase Authentication and Firestore. The local command service handles operations that require trusted transactions.
 
 ## Set up a development checkout
 
@@ -16,6 +16,16 @@ npm.cmd --prefix security-tests ci
 Run verification with the dedicated ports free. First use can download the Gradle distribution, dependencies and emulator binaries. The debug build uses `app/src/debug/demo-services.json` and the isolated ID `com.ubaid.queuepilot.local`. It does not require production credentials or the private design handoff. Keep release configuration and signing material outside Git. Release commands remain disabled until an approved service exists.
 
 ## Run locally
+
+Boot an API 37 16 KB x86_64 virtual device on port 5554. This checkout was exercised with the existing Pixel_8_Pro AVD. Use the installed SDK emulator binary and check the runtime before continuing.
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_8_Pro -port 5554 -no-snapshot-save
+# In a separate terminal after boot
+adb -s emulator-5554 shell getconf PAGE_SIZE
+```
+
+Expect 16384. Choose an existing 16 KB system image if your local AVD has a different name. The test APK and debug APK install side by side with any production app. Never connect this suite to a production export.
 
 Start these in separate terminals from the repository root. Wait for each service to be ready before starting the next.
 

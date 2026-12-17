@@ -1,12 +1,11 @@
-
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M0,0 H108 V108 H0 Z" />
-
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Keep the Nova Spark within the platform splash mask during cold startup. -->
+    <group android:translateX="22" android:translateY="22">
+        <path android:pathData="M45,31a18,18 0,1 1,-36,0a18,18 0,1 1,36,0M36,40l16,16"
+            android:strokeWidth="8" android:strokeLineCap="round" android:strokeColor="@color/atelier_hero_action"/>
+        <path android:pathData="M49,2Q51,11 60,13Q51,15 49,24Q47,15 38,13Q47,11 49,2"
+            android:fillColor="@color/atelier_hero_live"/>
+    </group>
 </vector>

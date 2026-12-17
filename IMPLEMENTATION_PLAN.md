@@ -1,6 +1,8 @@
 # QueueNova | Dependency and delivery plan
 
-**Phase 1 local implementation.** Owner authorization covers A through E. See [verification results](TEST_MATRIX.md) and [the pilot contract](FIREBASE_MIGRATION.md). Phase 2 remains separate. Deployment, paid hosting, live migration, publication and AI remain unauthorized.
+**Execution through Phase 10, 17 December 2026.** The owner accepted the isolated Phase 1 baseline and authorized Phases 2–10. The sections below preserve the planned scope. Consult the [engineering report](PRE_AI_FINAL_REPORT.md), [acceptance results](ACCEPTANCE_CRITERIA.md) and [pilot contract](FIREBASE_MIGRATION.md) for the actual implementation.
+
+The retained Java/XML workspaces use WorkspaceNavigation and NovaWorkspaceUi. Phase 3 hardened entry and recovery, Phase 4 added Customer workflows, Phase 5 assigned Staff work and Phase 6 Administrator operations and reports. Phase 7 connected event listeners, record detail and saved catalogs. Phase 8 refined native motion, type and scaling. Phase 9 permits an unavailable visual surface only. Phase 10 checks the integrated candidate. No phase or UI approval lifts the AI freeze. Deployment, paid hosting, live migration, publication and AI remain unauthorized.
 
 Use the [master contract](MASTER_IMPLEMENTATION.md), [screen inventory](SCREEN_MAPPING.md), [persistence plan](FIREBASE_MIGRATION.md), [acceptance register](ACCEPTANCE_CRITERIA.md) and [test matrix](TEST_MATRIX.md) together. File targets below are proposed. Keep the single existing module, package, Java 11 and supported SDKs. Characterize working paths before extracting them. Keep changes reviewable by feature.
 

@@ -18,10 +18,22 @@ public final class ConnectivityMonitor implements AutoCloseable {
     private boolean registered;
     private State last;
     private final ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
-        @Override public void onAvailable(Network network) { main.post(() -> emit()); }
-        @Override public void onLost(Network network) { main.post(() -> emit()); }
-        @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { main.post(() -> emit()); }
+        @Override public void onAvailable(Network network) { changed(); }
+        @Override public void onLost(Network network) { changed(); }
+        @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { changed(); }
     };
+
+    private final Runnable settle = this::emit;
+    private void changed() {
+        main.post(() -> {
+            if (!started) return;
+            emit();
+            // A callback can race the platform update to getActiveNetwork during a
+            // transport handover. Coalesce one recheck after the current burst.
+            main.removeCallbacks(settle);
+            main.postDelayed(settle, 650);
+        });
+    }
 
     public ConnectivityMonitor(Context context, Listener listener) {
         manager = (ConnectivityManager) context.getApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -59,6 +71,7 @@ public final class ConnectivityMonitor implements AutoCloseable {
     }
     @Override public void close() {
         started = false;
+        main.removeCallbacks(settle);
         if (registered) {
             try { manager.unregisterNetworkCallback(callback); }
             catch (IllegalArgumentException ignored) { }

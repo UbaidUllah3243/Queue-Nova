@@ -1,9 +1,8 @@
 
 package com.ubaid.queuepilot.fragments.auth;
 
-import android.animation.ValueAnimator;
+import com.ubaid.queuepilot.views.AtelierMotion;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -157,9 +156,7 @@ public class WelcomeFragment extends Fragment {
 
         // Respect Android's animation settings.
 
-        if (Build.VERSION.SDK_INT
-                >= Build.VERSION_CODES.O
-                && !ValueAnimator.areAnimatorsEnabled()) {
+        if (!AtelierMotion.enabled(binding.getRoot())) {
 
             binding.welcomeContent.setVisibility(
                     View.VISIBLE

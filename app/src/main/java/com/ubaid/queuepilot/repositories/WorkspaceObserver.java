@@ -108,12 +108,9 @@ public final class WorkspaceObserver implements DefaultLifecycleObserver, AutoCl
         guard(db.document("users/" + user), true, false);
         watch(db.collection("notifications").whereEqualTo("userId", user)
                 .orderBy("createdAt", Query.Direction.DESCENDING), true);
-        if (org == null) {
-            for (String path : new String[]{"tokens", "visits"})
-                watch(db.collection(path).whereEqualTo("userId", user)
-                        .orderBy("updatedAt", Query.Direction.DESCENDING), false);
-            return;
-        }
+        // Customer panels subscribe directly through RecordFeed. Reloading the whole
+        // page on the same event would discard pagination and close open dialogs.
+        if (org == null) return;
         guard(db.document("organizations/" + org), false, false);
         guard(db.document("organizations/" + org + "/memberships/" + user), false, true);
         boolean staff = "STAFF".equals(role);

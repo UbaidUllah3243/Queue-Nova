@@ -1,5 +1,68 @@
 # Atelier → Android destination and interaction map
 
+## Native screen ledger · 17 December 2026
+
+All 50 role and route requests resolve to 46 role-specific destinations. Each row uses the matching validated route as its reference. The screenshot column is relative to `build/final10/` unless prefixed by `build/`. Open the local files in this checkout. Generated captures and private references are excluded from Git. Reviewed native/reference pairs for 49 routes using the supplied dark reference PNGs. Formation uses the handoff. Actual browser demo bars, mock data, fake actions and sample responses are excluded. A route match does not establish exact pixel parity.
+
+WorkspaceTest exercised role navigation, Back, account restoration and the listed interactions. The 390 dp sample used Midnight workspaces and Platinum entry. Status and help in this set precede the single-dialog focus fix. The later tests in the [test ledger](TEST_MATRIX.md) cover that change. H means measured header names, 48 dp controls and heading checks on role home and account. D means dialog interaction and visual label inspection. V means visual text and layout inspection. N means disabled control and heading assertions. These codes never imply a TalkBack pass. The 360 dp Platinum pass in `build/platinum12/` covers enlarged text across all three roles. `build/network12/c1-offline.png` and `c1-reconnected.png` show saved and live service cards. `build/spark10.png` shows the corrected account check. The full route by width by theme cross-product remains open.
+
+| Role | Request → destination | Native component | Screenshot | Functional sample | Accessibility | Visual review and differences |
+|---|---|---|---|---|---|---|
+| Customer | home → home | CustomerDashboardController | `c1-home.png` | Home and recent activity | H | Idle Pulse, real recent entry instead of preview rank |
+| Customer | services → services | CustomerDashboardController | `c1-services.png` | Choose center and inspect Wash A | V | Native chips and full details |
+| Customer | bookings → bookings | CustomerDashboardController | `c1-dash_bookings.png` | Visits filters and empty active list | V | History maps to Visits. Past uses its own filter |
+| Customer | garage → garage | GarageEditor and Customer dashboard | `c1-dash_garage.png` | Garage tab and actual vehicle data | V | Category artwork above editable cards |
+| Customer | history → bookings | CustomerDashboardController | `c1-dash_bookings.png` | Alias · Visits filters and empty active list | V | History maps to Visits. Past uses its own filter |
+| Customer | ai → ai | NovaIntelligence | `c1-dash_ai.png` | Disabled input and send asserted | N | Unavailable, no prompts or fake conversation |
+| Customer | notifications → notifications | SharedInbox | `c1-notifications.png` | Open and restore inbox | V | Customer record detail, operator inbox may be empty |
+| Customer | account → account | SharedAccount | `c1-account.png` | Account, help and restoration | H | Read-only identity fields grouped on a card |
+| Customer | more → account | SharedAccount | `c1-account.png` | Alias · Account, help and restoration | H | Read-only identity fields grouped on a card |
+| Customer | centers → centers | CustomerDashboardController | `c1-dash_services.png` | Read both centers and return | V | Center list precedes services |
+| Customer | help → help | NovaWorkspaceUi.help | `c1-help.png` | Open role help | D | Dialog with direct local recovery guidance |
+| Customer | appearance → appearance | NovaWorkspaceUi.appearance | `c1-appearance.png` | Open and dismiss, Customer switch | D | System option and native radio controls |
+| Customer | states → states | NovaWorkspaceUi.help | `c1-states.png` | Check connection twice | D | Live status replaces simulated example gallery |
+| Customer | splash → splash | MainActivity and NovaFormationView | `build/spark1.png` | Cold launch and reduced motion | V | System Spark during cold start. No standalone reference PNG or frame-by-frame certification |
+| Customer | welcome → welcome | WelcomeFragment | `entry-welcome.png` | Enter role selector | V | Platinum, no demo controls |
+| Customer | login → login | LoginFragment | `entry-login.png` | Customer entry and invalid email | V | Empty fields and protected password |
+| Customer | signup → signup | LoginFragment | `entry-signup.png` | Submit unique test identity | V | Profile follows verification |
+| Customer | recover → recover | LoginFragment | `entry-recover.png` | Recovery form and reset request | V | Real reset request, generic result |
+| Customer | verify → verify | LoginFragment | `entry-verify.png` | Emulator email action and token refresh | V | No simulated verification |
+| Customer | onboard → onboard | LoginFragment | `entry-onboard.png` | Save profile, enter new home | V | Garage available after profile, no sample account |
+| Staff | home → home | StaffDashboardController | `s1-home.png` | Service floor and assigned workload | H | No eligible head on capture |
+| Staff | queues → queues | StaffDashboardController | `s1-staff_queues.png` | Assigned day and service | V | Date controls precede queue records |
+| Staff | visits → visits | StaffDashboardController | `s1-staff_visits.png` | Assigned visit filters | V | Schedule aliases Visits. Publish from assigned bay |
+| Staff | bays → bays | StaffDashboardController | `s1-staff_bays.png` | Scoped status tiles | V | Only eligible assignment is visible |
+| Staff | scan → scan | PassScannerDialogs | `s1-staff_scan.png` | Invalid manual input and cancel | V | Camera and manual paths in a sheet |
+| Staff | schedule → visits | StaffDashboardController | `s1-staff_visits.png` | Alias · Assigned visit filters | V | Schedule aliases Visits. Publish from assigned bay |
+| Staff | ai → ai | NovaIntelligence | `s1-ai.png` | Disabled input and send asserted | N | Unavailable, no prompts or fake conversation |
+| Staff | notifications → notifications | SharedInbox | `s1-notifications.png` | Open and restore inbox | V | Customer record detail, operator inbox may be empty |
+| Staff | account → account | SharedAccount | `s1-account.png` | Account, help and restoration | H | Read-only identity fields grouped on a card |
+| Staff | more → account | SharedAccount | `s1-account.png` | Alias · Account, help and restoration | H | Read-only identity fields grouped on a card |
+| Staff | help → help | NovaWorkspaceUi.help | `s1-help.png` | Open role help | D | Dialog with direct local recovery guidance |
+| Staff | appearance → appearance | NovaWorkspaceUi.appearance | `s1-appearance.png` | Open and dismiss, Customer switch | D | System option and native radio controls |
+| Staff | states → states | NovaWorkspaceUi.help | `s1-states.png` | Check connection twice | D | Live status replaces simulated example gallery |
+| Admin | home → home | AdminDashboardController | `admina-home.png` | Overview and actual counts | H | Pilot totals and exception reporting |
+| Admin | operations → operations | AdminDashboardController | `admina-admin_operations.png` | Open visits, audit, feedback and history | V | Grouped shortcuts, totals in Overview |
+| Admin | services → services | CatalogEditor | `admina-services.png` | Catalog and Back | V | Native service cards show real data |
+| Admin | visits → visits | AppointmentOperationsDialogs | `admina-visits.png` | Scoped appointments list | V | Scheduled and historical work in one list |
+| Admin | bays → bays | OperationsEditor and BayManagementRepository | `admina-bays.png` | Bay list and Back | V | Scheduling and editing on each bay |
+| Admin | team → team | OperationsEditor | `admina-team.png` | Link form validation, dismiss | V | Membership IDs and service assignment controls |
+| Admin | analytics → analytics | AdminDashboardController and AnalyticsReport | `admina-admin_analytics.png` | Wait for export affordance | V | Range and scope before charts, export by document picker |
+| Admin | center → center | CatalogEditor | `admina-center.png` | Open real center editor | D | Native dialog retains center identity |
+| Admin | audit → audit | AuditLogRepository | `admina-audit.png` | Scoped activity log | V | Empty state captured, fixture entries separately verified |
+| Admin | feedback → feedback | AdminDashboardRepository | `admina-feedback.png` | Scoped ratings feed | V | Empty state captured, fixture entries separately verified |
+| Admin | ai → ai | NovaIntelligence | `admina-ai.png` | Disabled input and send asserted | N | Unavailable, no prompts or fake conversation |
+| Admin | notifications → notifications | SharedInbox | `admina-notifications.png` | Open and restore inbox | V | Customer record detail, operator inbox may be empty |
+| Admin | account → account | SharedAccount | `admina-account.png` | Account, help and restoration | H | Read-only identity fields grouped on a card |
+| Admin | more → more | AdminDashboardController | `admina-admin_more.png` | Manage, nested Back | V | Configuration links grouped under Manage |
+| Admin | help → help | NovaWorkspaceUi.help | `admina-help.png` | Open role help | D | Dialog with direct local recovery guidance |
+| Admin | appearance → appearance | NovaWorkspaceUi.appearance | `admina-appearance.png` | Open and dismiss, Customer switch | D | System option and native radio controls |
+| Admin | states → states | NovaWorkspaceUi.help | `admina-states.png` | Check connection twice | D | Live status replaces simulated example gallery |
+
+Additional native surfaces include `entry-roles.png`, `entry-new-home.png`, `c1-theme-switch.png` and `admina-history.png`. Service and booking details are context-dependent. The screenshot for Customer history shows the mapped destination with Active selected. Staff schedule opens the mapped visit surface, with slot management available via Bays. Private pass windows use secure display protection. No credentials or scannable codes belong in evidence.
+
+## Planning baseline
+
 **Coverage contract.** The first three columns of `_references/Atelier/design_system/Screen_Coverage.csv` yield 50 requested role/route pairs, 46 distinct after redirects. The following tables cover each plus linked details, dialogs and failures. There are no native baseline screenshots from this audit. Current visual observations derive from actual XML and Java bindings. Targets use the validated HTML, rendered reference captures and current handoff. Preserve other working native paths even where absent from the sample.
 
 ### How to read each row

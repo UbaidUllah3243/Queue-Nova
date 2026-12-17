@@ -60,6 +60,23 @@ public class LocalWorkflowTest {
         assertFalse(ok(garage.listMyVehicles()).isEmpty());
     }
 
+    @Test public void catalogCursorIsSessionScoped() throws Exception {
+        login("c1");
+        class SmallPage extends BaseRepository {
+            Task<RepositoryResult<List<OrganizationModel>>> first() {
+                return page(collection("organizations").whereEqualTo("isActive",true)
+                        .whereEqualTo("industry","AUTOMOTIVE"), OrganizationModel.class, uid(), 1);
+            }
+        }
+        List<OrganizationModel> first = ok(new SmallPage().first());
+        assertTrue(ServerPage.canContinue(first));
+        List<OrganizationModel> second = ok(ServerPage.next(first));
+        assertEquals(1,second.size());
+        assertNotEquals(first.get(0).getOrganizationId(),second.get(0).getOrganizationId());
+        login("c2");
+        assertFalse(waitFor(ServerPage.next(first)).isSuccess());
+    }
+
     @Test public void liveInboxAndSessionFence()throws Exception{
         login("c1");
         RecordFeed<NotificationModel> feed=RecordFeed.inbox();
@@ -150,11 +167,34 @@ public class LocalWorkflowTest {
         NotificationRepository inbox=new NotificationRepository();
         NotificationModel note=ok(inbox.listMyNotifications()).get(0);
         assertEquals(id,note.getRecordId());ok(inbox.markRead(note.getNotificationId()));
+        assertTrue(ok(inbox.listMyNotifications()).stream().anyMatch(row ->
+                note.getNotificationId().equals(row.getNotificationId()) && Boolean.TRUE.equals(row.getIsRead())));
         ok(garage.setActive(vehicle,v.getUpdatedAt(),false));
+        VehicleModel archived = ok(garage.getVehicle(vehicle));
+        assertEquals(Boolean.FALSE, archived.getIsActive());
+        ok(garage.setActive(vehicle,archived.getUpdatedAt(),true));
+        assertEquals(Boolean.TRUE, ok(garage.getVehicle(vehicle)).getIsActive());
+        assertEquals(id,ok(new ServiceRecordRepository().listMyVehicleHistory(vehicle)).get(0).getTokenId());
+        CustomerQueueRepository admission = new CustomerQueueRepository();
+        String waiting = ok(admission.join(q,vehicle));
+        TokenModel before = ok(tokens.getToken(waiting));
+        ok(admission.cancel(before));
+        assertFalse(waitFor(admission.cancel(before)).isSuccess());
+        assertEquals("CANCELLED",ok(tokens.getToken(waiting)).getStatus());
         login("admina");
         AnalyticsReport report=ok(new BusinessAnalyticsRepository().load("A",new AnalyticsReport.Window(System.currentTimeMillis(),1)));
         AnalyticsReport filtered=ok(new BusinessAnalyticsRepository().load("A","wash",report.window));
         assertEquals(report.tokensFinished,filtered.tokensFinished);
+        assertTrue(filtered.cancelled >= 1);
+        for (int days : new int[]{7,30}) {
+            AnalyticsReport period = ok(new BusinessAnalyticsRepository().load("A","wash",
+                    new AnalyticsReport.Window(System.currentTimeMillis(), days)));
+            assertFalse(period.partial);
+            assertEquals(days, period.daily.size());
+            assertEquals(period.issued, period.daily.values().stream().mapToInt(Integer::intValue).sum());
+            assertTrue(period.csv().contains("Tokens issued," + period.issued + "\r\n"));
+            assertFalse(period.csv().contains(vehicle));
+        }
         assertTrue(report.tokensFinished>=1);assertEquals(0,report.currentServing);assertEquals(0,report.invalid);
     }
 
@@ -172,6 +212,11 @@ public class LocalWorkflowTest {
         assertEquals(id,ok(bookings.reschedule("A","wash","vehicle-c1",two,"Test",ok(visits.getAppointment(id)))));
         ok(bookings.cancel(ok(visits.getAppointment(id))));
         assertEquals("CANCELLED",ok(visits.getAppointment(id)).getStatus());
+        final String cancelled = id;
+        login("s2");
+        assertTrue(ok(visits.listServiceAppointmentsForStaff("A","wash")).stream().anyMatch(row ->
+                cancelled.equals(row.getAppointmentId()) && "CANCELLED".equals(row.getStatus())));
+        login("c1");
         one=ok(offers.getSlot("b2~"+start));
         id=ok(bookings.book("A","wash","vehicle-c1",one,"Check in"));
         String code=ok(commands.submit("pass","kind","A","record",id));

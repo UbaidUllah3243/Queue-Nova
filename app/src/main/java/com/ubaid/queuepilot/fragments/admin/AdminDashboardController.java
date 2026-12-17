@@ -199,7 +199,8 @@ public final class AdminDashboardController {
         ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI || next == Page.OPERATIONS || next == Page.ANALYTICS ? View.GONE : View.VISIBLE);
         ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
         heading("Admin workspace", "Checking your service center access…");
-        card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
+        // The heading already reports the access check. Avoid inflating a temporary
+        // action card for every navigation while the three server reads are in flight.
         if (!StaffDashboardPolicy.validId(org)) { unavailable("Invalid service center ID."); return; }
         request(users.getMyProfile(), profile -> {
             if (!uid.equals(profile.getUid()) || !"ADMIN".equals(profile.getRole()) || !"ACTIVE".equals(profile.getAccountStatus())) {
@@ -376,7 +377,9 @@ public final class AdminDashboardController {
     private void outcomeBars(LinearLayout parent,String[] labels,int[] values,int total){
         for(int i=0;i<labels.length;i++){
             View bar=owner.getLayoutInflater().inflate(R.layout.item_analytics_bar,parent,false);
-            android.widget.TextView text=bar.findViewById(R.id.analytics_bar_label);text.setText(labels[i]+"  •  "+values[i]+(total>0?" / "+total:""));
+            android.widget.TextView text=bar.findViewById(R.id.analytics_bar_label);text.setText(total > 0
+                    ? text.getResources().getString(R.string.workspace_chart_fraction, labels[i], values[i], total)
+                    : text.getResources().getString(R.string.workspace_chart_value, labels[i], values[i]));
             android.widget.ProgressBar progress=bar.findViewById(R.id.analytics_bar_value);progress.setMax(Math.max(1,total));progress.setProgress(values[i]);
             progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);parent.addView(bar);
         }
@@ -389,14 +392,35 @@ public final class AdminDashboardController {
         ItemDashboardCardBinding row = card(label,title,body,null,null); searchable(row,label,title,body);
     }
     private <T> void renderList(Task<RepositoryResult<List<T>>> task, String label, Consumer<T> render) {
+        int start = ui.dashContent.getChildCount();
+        renderPage(task, label, render, start);
+    }
+    private <T> void renderPage(Task<RepositoryResult<List<T>>> task, String label, Consumer<T> render, int start) {
         ItemDashboardCardBinding loading = card(label, "Loading records…", "Reading server-confirmed data.", null, null);
         request(task, list -> {
+            if (ui.dashContent.indexOfChild(loading.getRoot()) != start) ui.dashScroll.scrollTo(0, 0);
+            while (ui.dashContent.getChildCount() > start + 1) {
+                View row = ui.dashContent.getChildAt(start);
+                searchRows.remove(row);
+                ui.dashContent.removeViewAt(start);
+            }
             ui.dashContent.removeView(loading.getRoot());
             int before = searchRows.size();
             for (T item : list) if (item != null) render.accept(item);
             int shown = searchRows.size() - before;
             if (shown == 0) card(label, "No records to display", "No matching valid records were returned.", null, null);
             else card("RESULTS",AdminDashboardPolicy.loadedCount(list.size()),"Displayed: " + shown + " • Search applies to loaded records only.",null,null);
+            if (ServerPage.canContinue(list)) {
+                ItemDashboardCardBinding more = ItemDashboardCardBinding.inflate(
+                        owner.getLayoutInflater(), ui.dashContent, false);
+                set(more, "RESULTS", "Check the next page",
+                        "Filters apply to this page. Refresh to start over.", "Next page", () -> {
+                            more.cardAction.setEnabled(false);
+                            renderPage(ServerPage.next(list), label, render, start);
+                        });
+                ui.dashContent.addView(more.getRoot());
+            }
+
         }, this::dataFailure);
     }
     private void serviceList() {
