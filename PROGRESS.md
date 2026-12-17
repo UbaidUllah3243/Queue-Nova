@@ -1,0 +1,138 @@
+# QueueNova · Midnight Nova Atelier
+
+## 17 December 2026 · Development branch synchronization
+
+The owner accepted the isolated Phase 1 implementation and authorized milestone commits and GitHub pushes on `feature/atelier-native`. The [permanent workflow](AGENTS.md#development-branch-synchronization) supersedes the old no-push restriction. No permission for Phase 2, AI, release or production operations was added.
+
+The initial remote inspection found `883dd6147506c0ca1375a7fdbf9d58816f7c0055` on the development branch, already including the account role-access tests. Remote `main` was `2b6d5addd17fa41a6dfdf1c34476bfd7950b8c19`. Local `main` and the protected backup both pointed to `883dd61`. Preserve these independently. See the [accepted local engineering report](PHASE1_REPORT.md) for the earlier implementation inventory and [test matrix](TEST_MATRIX.md) for evidence. Root documentation and local verification instructions now describe the isolated workflow. Shared ignore rules protect the private handoff, local account notes, exports and model artifacts in new clones.
+
+## 17 December 2026 · Phase 1 local execution concluded
+
+[Engineering report and file inventory](PHASE1_REPORT.md) · [tests and commands](TEST_MATRIX.md) · [pilot data contract](FIREBASE_MIGRATION.md) · [acceptance evidence](ACCEPTANCE_CRITERIA.md)
+
+A–E delivered on feature/atelier-native. Final local verification passed 199 JVM tests in 20 suites, 12 static checks, 123 Firestore rules checks, 75 trusted transaction assertions, 20 duplicate pairs, 20 call versus booking races and three concurrent role listeners. 12 installed instrumentation tests and four targeted transport invocations passed. Synthetic replay added zero duplicates. The historical v1 run passed 353 assertions separately. The debug, test and unsigned release builds succeeded. Lint reported zero errors and 115 warnings. The service-day projection, admin-only slot blocking, eligible staff dispatch, mandatory offer revision, command field whitelist and independent ledger oracle were included in the final verification.
+
+The installed debug APK matched workspace SHA256 6f35d4d216d8dae63a56d216fb5f12e89ff6d36be084dd0989154793bf3f3143. ZIP and ELF passed, including ARM64 static inspection. API 37 emulator-5554 ran the isolated package with 16384-byte pages. No scoped fatal, ANR or mapper warnings. Logs include build/phase1-verify.log, build/phase1-gradle.log, build/phase1-outages.log, build/phase1-device.log, build/phase1-logcat.log and build/phase1-identity.log. Test services started for this task were stopped. Temporary ADB mappings were removed. The original suite was preserved.
+
+No local test failure outstanding. The 52-row register separates local evidence from future gates. Production trusted hosting, signed authentication, policy and scale decisions, index validation, legacy reconciliation, migration approval, ARM64 runtime and physical-device testing remain outstanding. No staging, commit, branch operation, production operation, billing or AI implementation. Next owner decision is whether to start Phase 2. Keep the AI freeze.
+
+## Phase 1E · Integration checkpoint · 17 Dec 2026
+
+Resumed after the interruption from build/d3.log (120 rule checks and 70 transaction checks), build/e2.log (debug APKs and JVM success) and the original Auth outage failure. Confirmed the protected refs and local files before continuing. The wrapped connection-refusal mapping now reports NETWORK. build/phase1-recovery.log shows Auth, Firestore and command disconnections followed by reconnection, all four probes passed. The first direct-alias rerun had five unavailable-network failures. Added debug-only Android 17 local network permission, rebuilt, granted on the local package, then build/direct2-android.log recorded 12/12 passes on 10.0.2.2. APK inspection and startup checks passed. The default build now uses the host alias. Reverse tunnels are opt-in outage probes only.
+
+Added guarded inventory retirement, anonymous FIFO projection, account-bound cursor and lifecycle tests, stale slot protection, synthetic migration rehearsal, and scripts/Atelier.ps1. Next verify the tightened offer revision against a fresh disposable suite, final build, lint, script-driven outage and device runs. Update the acceptance register and migration/test handoff with final results. No production or AI activity.
+
+## Phase 1D · 17 Dec 2026 · authorization checkpoint
+
+The first emulator compile rejected a reserved rules identifier. Renamed the helper, then build/d2.log recorded 120 rules checks and 49 transaction assertions on an isolated fresh suite with the actual v2 rules. Repeated seed preserved the first run. Static checks passed 12/12 separately. Direct client writes are restricted to verified customer profile initialization, permitted profile edits and own notification acknowledgements. Waiting dispatch is a minimal projection. Privileged data is denied. Frozen v1 tests require a separate disposable suite. No deployed rules, index, IAM or transport changes. Proceeding to installed integration and failure tests.
+
+## Phase 1C · 17 Dec 2026 · local command implementation
+
+Integrated the Java adapters, v2 read models, effective states, scoped dispatch, reservations, shared holder guards, revisioned edits, event/outbox writes, pass rotation, server acknowledgements and metric cohorts. The privileged test harness passed 49 transaction checks in build/tx2.log. The updated Android code passed assembleDebug and 198 JVM tests in 20 suites (build/c3.log). A resource scan caught stale generated Google values when disabling the debug task. The corrected Gradle task takes only demo-services.json. Rebuilt DEX/resources contain neither production project ID nor production API key. ARM64 and x86_64 ELF LOAD alignment was 16384. The first Gradle property override ran too early, corrected after task configuration. The new dispatch projection and command-seeded reservation will be rechecked under D. Release command transport stays disabled pending trusted infrastructure. No production changes.
+
+## Phase 1B · Central decisions
+
+Added BusinessClock, Decisions and 17 boundary/transition tests. Two legacy assertions now require explicit arrival proof rather than unconditional CALLED to SERVING. All 178 legacy cases retained. First run caught a file encoding regression in the plate separator, corrected UTF-8. Rerun succeeded, 195/195 JVM tests. Next integrate the local authority and Android adapters.
+
+## Phase 1A · 2026-12-17 · Isolated baseline
+
+Owner authorized A–E. Existing 9099/4000 suite preserved. Repository suite uses 9299/8085/4200, hub 4405. The original rules passed 353/353 emulator assertions before changes (build/phase1-legacy.log). Seven verified synthetic identities seeded. Cold launch initially failed during attachBaseContext. Moved to onCreate with default Firebase provider removed in debug. Direct 10.0.2.2 timed out, switched to ADB reverse and 127.0.0.1 without cloud fallback. Local APK installed and cold launched in 2516 ms on emulator-5554, 8/8 instrumentation checks passed including sign-in, server profile and anonymous denial. Next checkpoint is centralized Java policies.
+
+## 2026-12-17 · Phase 0 complete · Awaiting owner review
+
+Audit performed across 16–17 December, Asia/Karachi. Branch, HEAD and backup still match the initialization baseline below. No application, reference, Firebase, Gradle configuration or permanent instruction change. No deployment, migration, staging, branch operation or commit. AI implementation remains frozen.
+
+### Deliverables
+
+- [Architecture audit](ARCHITECTURE_AUDIT.md) records code paths, component dispositions, measured baseline and risk priorities.
+- [Master implementation](MASTER_IMPLEMENTATION.md) defines state, roles, UI and pre-AI requirements. [Screen mapping](SCREEN_MAPPING.md) covers the 50 reference role/route pairs, secondary paths and recovery.
+- [Firebase migration](FIREBASE_MIGRATION.md) specifies local isolation, trust, transactions, schema, indexes and rollback. [Implementation plan](IMPLEMENTATION_PLAN.md) sequences phases and decisions.
+- [Acceptance criteria](ACCEPTANCE_CRITERIA.md) and [test matrix](TEST_MATRIX.md) share 52 IDs. B01 and B02 are baseline evidence only. No future product acceptance is inferred.
+
+### Checks actually run
+
+| Check | Result |
+|---|---|
+| `.\gradlew.bat assembleDebug` | Exit 0, incremental, 38 tasks up-to-date |
+| `.\gradlew.bat testDebugUnitTest --rerun-tasks` | Exit 0, 18 suites, 178 passed, zero failures, errors or skips |
+| `.\gradlew.bat lintDebug` | Exit 0, 0 errors and 115 warnings |
+| APK static inspection | `app/build/outputs/apk/debug/app-debug.apk` passed zipalign 16 KB. All 9 LOAD segments across four ABI copies of libdatastore_shared_counter.so aligned at 16384. Digest and offsets in audit. |
+
+Gradle reported deprecations affecting Gradle 10. Java compiler flagged OfflineCatalogRepository. No Android installation, launch, connected tests, Firestore assertion run, prototype rerun, cloud check or physical-device testing. The earlier environment and restrictions below are historical initialization notes. A later isolated APK must repeat packaging checks and run on the 16 KB emulator. ARM64 execution and physical verification remain pending.
+
+### Stop and next authorized work
+
+Do not start implementation without owner approval. First recommended work is Phase 1a. Make repository `firebase.test.json` authoritative on Firestore 8085 with Auth 9099 and UI 4000, rules and index manifest, disposable test fixtures and a demo-only debug bootstrap. Current 8080 configuration lacks rules. Current Android defaults are non-demo. Existing rules suite clears its emulator, and the connectivity instrumentation test can issue a server read.
+
+Resolve shared token arrival, midnight, assigned bay, scheduling and history invariants before activating new writes. Confirm production default policies and trusted command hosting separately. Any billing, deployment, migration or production action requires independent authorization. Phase 11 remains on hold.
+
+## 2026-12-16 · Initialization complete
+
+Created root `AGENTS.md` and `PROGRESS.md`. At initialization the audit and implementation were still pending. No Firebase configuration or data changes, staging, commit, push or branch switch.
+
+**AI integration remains frozen.** Only a later requested UI phase may add an unavailable Nova Intelligence interface and model-independent boundary. AI integration requires separate, explicit owner authorization.
+
+## Repository baseline
+
+| Check | Observed |
+| --- | --- |
+| Root | `%USERPROFILE%\AndroidStudioProjects\QueuePilotAI` |
+| Origin | `https://github.com/UbaidUllah3243/Queue-Nova.git` |
+| Development branch | `feature/atelier-native` |
+| HEAD and protected local branch `backup/pre-atelier` | `883dd6147506c0ca1375a7fdbf9d58816f7c0055` |
+| Initial index and working tree | 312 tracked files, no staged or unstaged tracked changes, six untracked files |
+| App | QueueNova · `com.ubaid.queuepilot` · existing `:app` module · Gradle root name `QueuePilot AI` |
+| Build settings | Java 11 source and target, min SDK 24, compile and target SDK 37 |
+
+The following files were already untracked and are preserved.
+
+- `README.md`
+- `docs/device-verification.md`
+- `docs/redesign-audit.md`
+- `firebase.indexes.deploy.json`
+- `firestore.indexes.json`
+- `scripts/Verify-QueueNova.ps1`
+
+Git excludes `_references/` and `docs/presentation-accounts.md` through checkout-local `.git/info/exclude`. Neither is tracked. Recheck exclusions in other checkouts. The sensitive document was left unopened.
+
+## Environment verified locally
+
+| Tool | Version or evidence |
+| --- | --- |
+| Android Studio | 2026.1 installed, build `AI-261.26222.65.2614.16379836` from installation metadata |
+| Eclipse Temurin JDK and javac | 25.0.5.1 LTS |
+| Project Gradle wrapper | 9.6.0 using Temurin 25.0.5.1 |
+| Git | 2.56.0.windows.4 |
+| Python | 3.12.4 |
+| Node.js and npm | 24.24.0 and 11.21.3 |
+| Firebase CLI | 15.40.0 |
+| Android Debug Bridge | 1.0.41, platform-tools 37.0.1-15733141 |
+
+Version checks for Gradle and Firebase CLI and local connectivity checks succeeded with host access after sandbox cache and network restrictions. Android Studio was identified from installed files without launching the IDE.
+
+### Android and Firebase emulators
+
+- ADB reported `emulator-5554` online and booted. Device properties returned `sdk_gphone16k_x86_64`, API 37 and `x86_64`. On-device `getconf PAGE_SIZE` returned 16,384 bytes.
+- The isolated suite at `%USERPROFILE%\QueueNova-Firebase-Test` identified `demo-queuenova` in the launch log and hub locator. The local hub at `127.0.0.1:4400/emulators` listed the three services below. All three service roots returned HTTP 200.
+
+| Service | Host endpoint | Android emulator host alias |
+| --- | --- | --- |
+| Authentication | `127.0.0.1:9099` | `10.0.2.2:9099` |
+| Firestore | `127.0.0.1:8080` | `10.0.2.2:8080` |
+| Emulator UI | `127.0.0.1:4000` | `10.0.2.2:4000` |
+
+**Authorization testing is blocked on port 8080.** The isolated suite's `firebase.json` has no Firestore rules entry. Its startup log warns that all reads and writes are allowed. The repository's separate `firebase.test.json` references `firestore.rules` on port 8085. That configuration does not establish protection on 8080. Before authorization testing, load the actual application rules into the isolated suite and verify both allowed and denied operations. No configuration was changed. Only host availability was checked, with no Android app connection or Firebase operations tested.
+
+## Validated reference package
+
+Recursively inventoried `_references/Atelier/`. All 141 relative paths and file contents matched `_references/QueueNova_Atelier_Validated_Design_Package.zip`. Archive SHA-256 was `28aa209f2cb33d3af2091781a0c05b5166553237acd4814efdc315421da03723`. The validated HTML hash matched the supplied regression summary.
+
+- Inspected the interactive HTML source, embedded role navigation and `source/stability.js` rules and mutation handlers. Reviewed the design tokens, components, role matrix, state transitions, metric definitions, user flows, artwork, motion and Android handoff. Decoded 72 screenshot PNGs, 10 comparison PNGs and five WebP assets. Reviewed the validated Midnight and Platinum role preview.
+- Use `prototype/QueueNova_Midnight_Nova_Atelier_Validated.html` and the current stabilization documents. The component table still says More for the last Customer and Staff tabs. The validated prototype, screenshots, navigation architecture and handoff agree on Garage and Bays respectively. Browser demo behavior and sample policy values need separate production validation.
+- The supplied final audit gives a **conditional design handoff**. Regression evidence records 500 normal renders, 420 scaling checks, 26 interface/QR/offline checks, 84 successful edge checks with one blocked, 16 cross-role assertions and 10 additional UI checks. The accessibility probe recorded 28 controls below 48 CSS pixels across 1,078 observations. Durable storage, permissions, concurrency, form recovery and accessibility have outstanding coverage gaps. These are package results. No prototype suites were rerun.
+
+## Instruction conflicts and remaining verification
+
+- No existing repository agent instructions or root progress file were found. The local README and redesign notes describe an older baseline and design. Their installation, production provisioning, deployment and Git examples do not authorize those operations. Preserve useful verification guidance independently.
+- Legacy device, schema and repository architecture documents discuss TFLite. The Atelier handoff and AI reference discuss V19 actions after UI work, and the prototype scripts responses. The owner's strict freeze overrides all of these. No AI dependencies, model changes, preprocessing, inference, intent classification, action dispatch, external AI services or simulated assistance.
+- No Android build, lint, app tests, security tests or APK installation were run. Actual 16 KB APK compatibility, ZIP and ELF alignment, ABI support, native visual parity and TalkBack remain pending. No physical device was available. Camera performance, haptics, battery and physical-device acceptance remain unverified.

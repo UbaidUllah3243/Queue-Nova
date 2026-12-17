@@ -58,3 +58,38 @@ venv/
 /notifications/
 
 /business-analytics/
+
+# Private design handoff and local account notes
+/_references/
+/docs/presentation-accounts.md
+
+# Local dependencies, Firebase state and emulator exports
+node_modules/
+.firebase/
+firebase-export-*/
+**/firestore_export/
+**/auth_export/
+**/firebase-export-metadata.json
+*.overall_export_metadata
+*.pem
+*.p12
+*service_account*.json
+*serviceAccount*.json
+application_default_credentials.json
+
+# Keep model artifacts and training data out of the application repository
+*.tflite
+*.onnx
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.h5
+*.npz
+*.npy
+*.jsonl
+*.zip
+*.7z
+*.tar.gz
+/datasets/
+/training-data/
