@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 6 · Administrator controls
+
+Verified e71168e8decadbb87492338dbe547e77675d32ed for Staff locally, upstream and on GitHub. Connected AdminDashboardController to OperationsEditor, BayManagementRepository and the local authority. Existing global Staff identities can be linked by ID, assigned services and suspended or reactivated. No Auth accounts are provisioned or promoted. Orphan review requires an audited reason, matching revision, absent referenced token and idle guard. Added overview exceptions, service filtering, cancellation and overdue chart categories, report scope and background CSV writes. A self-membership document remains readable after role changes, so the export also requires a current server query restricted to active administrators after document selection.
+
+Gradle debug, test APK and JVM tasks succeeded (build/admin6.log). On a fresh rules-backed suite, build/security6.log recorded 12 static, 123 authorization and 85 transaction checks, 20 duplicate pairs and 20 competing allocations. Call won eight times and booking won twelve. New coverage includes Staff linking restrictions, stale link rejection, suspension and reactivation. WorkspaceTest.administrator passed including Team validation, Bays, Services and nested Back (build/adminUI6.log). Inspected build/adminUI6/admina-*.png. Insights capture shows loading, so capture settled charts in the final pass. Revised export authorization compiled in build/export6.log. Production identity provisioning remains separate. Next task is integrated revocation, live refresh and notification navigation.
+
 ## 17 December 2026 · Phase 5 · Resume after shutdown
 
 Read AGENTS and progress, inspected all three unstaged Staff files and found no surviving staff5 test result. Verified local HEAD, upstream and GitHub c5b85185602f816eacbfecbad893c38a5e1bdbe9 for the Customer milestone. No staged files, no protected branch changes. Restarted Pixel_8_Pro on emulator-5554, demo Auth and Firestore and command server. Seeded seven fictional accounts, rules SHA256 2918f9850ea98b0ed63cf708c704aadc1f74c13ed31c6b50d9ba55788a3867e3. Temporary 780×1688, 320 dpi test override. Restore original 1344×2992, 480 dpi after tests.

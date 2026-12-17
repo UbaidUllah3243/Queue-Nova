@@ -113,6 +113,26 @@ public class WorkspaceTest {
                     assertEquals(tab, nav.getSelectedItemId());
                 });
                 capture(user + "-" + app.getResources().getResourceEntryName(tab));
+                if (tab == R.id.admin_more) {
+                    onView(withText("Team management")).perform(click());
+                    await("Team");
+                    capture("admina-team");
+                    onView(withText("Link staff")).perform(click());
+                    onView(withText("Review")).perform(click());
+                    onView(withText("Cancel")).perform(click());
+                    tap(R.id.dashBack);
+                    await("Manage");
+                    onView(withText("Service bays")).perform(click());
+                    await("Service bays");
+                    capture("admina-bays");
+                    tap(R.id.dashBack);
+                    await("Manage");
+                    onView(withText("Service catalog")).perform(click());
+                    await("Service catalog");
+                    capture("admina-services");
+                    tap(R.id.dashBack);
+                    await("Manage");
+                }
                 if (tab == R.id.staff_scan) {
                     onView(withText("Scan or enter code")).perform(click());
                     onView(withText("Appointment")).perform(click());
@@ -153,7 +173,7 @@ public class WorkspaceTest {
     }
 
     @Test public void administrator() throws Exception {
-        workspace("admina", "Business overview", new int[]{R.id.admin_operations,R.id.admin_analytics,R.id.admin_more},
-                new String[]{"Operations","Analytics","Manage"});
+        workspace("admina", "Center overview", new int[]{R.id.admin_operations,R.id.admin_analytics,R.id.admin_more},
+                new String[]{"Operations","Insights","Manage"});
     }
 }

@@ -84,13 +84,23 @@ export async function configuration(u,a,newId) {
     case 'membership': {
       // Global account status/privilege changes require a different authority.
       path='organizations/'+org+'/memberships/'+id(a.record);
-      const old=await u.read(path);
-      allow(old.userId===a.record&&old.organizationId===org&&old.role==='STAFF'&&a.record!==u.uid);
-      version(old,a);
+      const old=await u.read(path,false);
+      const profile=await u.read('users/'+a.record,false);
+      allow(profile?.uid===a.record&&profile.role==='STAFF'&&a.record!==u.uid);
+      if(a.active)allow(profile.accountStatus==='ACTIVE');
+      if(old) {
+        allow(old.userId===a.record&&old.organizationId===org&&old.role==='STAFF');
+        version(old,a);
+      } else requireThat(a.revision===0,'STALE');
       await u.idle('staff',a.record);
       valid(Array.isArray(a.services)&&a.services.length<=50&&new Set(a.services).size===a.services.length);
-      for(const sid of a.services)allow((await u.read('services/'+id(sid))).organizationId===org);
-      u.put(path,{...old,isActive:flag(a.active),assignedServiceIds:a.services});
+      for(const sid of a.services) {
+        const service=await u.read('services/'+id(sid));
+        allow(service.organizationId===org&&service.serviceId===sid);
+        requireThat(service.isActive||old?.assignedServiceIds?.includes(sid),'INACTIVE');
+      }
+      u.put(path,{...old,userId:a.record,organizationId:org,role:'STAFF',
+        isActive:flag(a.active),assignedServiceIds:a.services});
       break;
     }
     case 'repair': {

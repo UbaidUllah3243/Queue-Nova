@@ -17,6 +17,10 @@ public final class BayManagementRepository extends CommandRepository {
         return change("repair","org",bay.getOrganizationId(),"record",bay.getCounterId(),
                 "revision",bay.getRevision(),"reason",reason);
     }
+    public Task<RepositoryResult<Void>> link(String org, String account, List<String> services, boolean active) {
+        return change("membership", "org", org, "record", account, "revision", 0L,
+                "services", services, "active", active);
+    }
     public Task<RepositoryResult<Void>> assign(MembershipModel member,List<String> services,boolean active) {
         return change("membership","org",member.getOrganizationId(),"record",member.getUserId(),
                 "revision",member.getRevision(),"services",services,"active",active);
