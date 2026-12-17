@@ -1,0 +1,187 @@
+# QueueNova | Verification procedures and regression matrix
+
+Read each scenario alongside its [acceptance row](ACCEPTANCE_CRITERIA.md) for phase, method and exact pass condition. **Only B01 and B02 executed in Phase 0.** Other rows specify future work. Retain negative cases independent of successful paths. These are procedures, not invented automated test results.
+
+## Phase 1 execution record · 17 December 2026
+
+Local engineering verification by Codex on the working tree based on `883dd61`. The owner accepted Phase 1 for the isolated environment. [Phase 1 report](PHASE1_REPORT.md) lists file changes and limitations. The scenario procedures below include later-phase goals.
+
+| Check | Actual outcome | Local evidence |
+|---|---|---|
+| Historical v1 | 353 passed, zero failed on original rules before replacement. Separate emulator-backed baseline. | `build/phase1-legacy.log` |
+| Static configuration | 12 passed. Pinning, default denial, remaining direct writes, endpoint and variant checks. | `build/phase1-verify.log` |
+| Rules v2 | 123 passed. Signed-out, unverified, inactive, forged profiles, assignment and tenant, owner, scoped lists, query caps, private and legacy paths, batch denial. | `security-tests/security.test.mjs` and verification log |
+| Trusted transactions | 75 passed. Stale and omitted revisions, FIFO, parallel bays, owner claims, compatibility, conflicting intervals, proof expiry and replay, history, cross-midnight, suspension, retirement and repair. | `security-tests/transactions.test.mjs` and verification log |
+| Repeated contention | 20 duplicate request pairs each created one token. 20 cross-workflow races each admitted exactly one holder or reservation. 11 calls won, 9 reservations won. Three independently authenticated rules clients observed revisions 2 then 3. | `security-tests/contention.test.mjs` and verification log |
+| Schema rehearsal | 7 synthetic source rows, 4 draft mappings, 3 held for review, replay added 0. Restored 4 in memory. Separate conflicting copy quarantined. | `security-tests/migration.test.mjs` and hashes in verification log |
+| Android/JVM | 199 passed across 20 suites, zero skipped, failed or errored. 178 baseline plus 17 decision and 4 metric cases. Updated legacy assertions require proof before starting service. | `app/build/test-results/testDebugUnitTest` |
+| Build | assembleDebug, assembleDebugAndroidTest, testDebugUnitTest, lintDebug and assembleRelease succeeded. No release execution. | `build/phase1-gradle.log` and `build/phase1-verify.log` |
+| Lint | Zero errors and 115 warnings. 72 unused resources, 17 unused attributes, 14 localization, 3 dependency, 3 overdraw, 2 compound drawable, 2 version catalog, 1 vector raster, 1 plugin version. Baseline count unchanged. Durable receipt writes now check commit results. | `app/build/reports/lint-results-debug.xml` |
+| Runtime | 12 passed, zero failed. Catalog cache 4, package 1, provider and anonymous denial 2, real demo login 1, workflows 4 including live listener and session change. Customer vehicle edit, denial, call, pass, history, visit conflict/move/cancel/check-in, notifications and metrics all used Android repositories. | `build/phase1-device.log` and `build/phase1-logcat.log` |
+| Recovery | 4 targeted invocations passed, counted separately from unique tests. Auth, DB and command tunnels independently removed, restored in finally, then authenticated server access rechecked. Fresh suites and idempotent seed were exercised. | `build/phase1-outages.log` |
+| Package | Installed SHA256 `6f35d4d216d8dae63a56d216fb5f12e89ff6d36be084dd0989154793bf3f3143` equals workspace APK. API 37, emulator-5554, sdk_gphone16k_x86_64, 16384-byte pages. Cold launch after direct restore 3647 ms. ZIP page alignment and all four ABI ELF LOAD checks passed. No scoped fatal exception, ANR or mapper warning. | `build/phase1-identity.log`, `build/phase1-outages.log`, `build/phase1-verify.log` |
+| Pending | Production IAM, signed service, index enforcement and real legacy inventory, ARM64 execution, physical camera, haptic, thermal, battery and performance verification. Full visual and navigation journeys belong to later phases. | No acceptance claimed |
+
+### Reproduce from PowerShell at the repository root
+
+Use PowerShell 7, JDK 25 for the pinned Gradle daemon, Java 11 source compatibility, Node 24 and npm, Python 3, the installed Android SDK 37, Build Tools 36.0.0 under `%LOCALAPPDATA%`, ADB on PATH and the isolated API 37 AVD. Reuse installed packages. On a fresh checkout install the pinned CLI and test libraries with `npm.cmd --prefix security-tests ci`. The first CLI use may require the official emulator binaries. Use a clean set of dedicated ports. Run these before starting an interactive suite.
+
+```powershell
+.\scripts\Atelier.ps1 Verify
+# Optional release artifact inspection using the existing private local configuration
+.\gradlew.bat --max-workers=3 assembleRelease
+python scripts/Check-Atelier.py
+```
+
+`Verify` runs static checks, synthetic migration, disposable Auth and Firestore, two seeds, rules, contention, transactions, JVM, lint, APKs and offline inspection. `Security` runs only the local backend checks. `Build` runs only the static and Android checks. The compatibility launcher delegates to this workflow. Avoid running archived v1 tests against any shared suite.
+
+```powershell
+# Terminal 1, keep running
+.\scripts\Atelier.ps1 Start
+
+# Terminal 2, after the hub is ready
+.\scripts\Atelier.ps1 Seed
+.\scripts\Atelier.ps1 Serve
+
+# Terminal 3, after the local authority is ready
+.\scripts\Atelier.ps1 Outages
+.\scripts\Atelier.ps1 Device
+```
+
+`Install` builds, installs and launches the isolated APK without running the workflow tests. `Device` also runs instrumentation and changes synthetic data. Begin a new disposable session for independent repeats because published slots, claims, notifications and history persist for that session. Stop only the service and suite you started with Ctrl+C, in that order. `Outages` requires free ADB reverse ports and restores the direct build. Auth account keys c1, c2, s1, s2, admina, adminb and blocked are fictional. The local sign-in format is in `security-tests/local.mjs`. No real accounts are required.
+
+The host rules harness uses synthetic claims. Android uses the Auth emulator and the actual loopback command service. The three listeners in the race test are independent host Firestore contexts. Android role changes are sequential. Logs under build directories are local and regenerated. The next section is historical.
+
+## Baseline and reusable tests
+
+Gradle XML showed 178/178 passing across the following classes under `app/src/test/java/com/ubaid/queuepilot` and subpackages. Each count is a JUnit case, not a workflow.
+
+| Existing test names without Test suffix and count | Reuse and gaps |
+|---|---|
+| AccountAccessPolicy 17, AuthFormPolicy 7, InputValidator 18, ModelValidator 14 | AU01–04, F02–03, G01. Add verification refresh, malformed profiles, version conversion and role loss. |
+| AdminDashboardPolicy 8, CustomerDashboardPolicy 8, StaffDashboardPolicy 10 | S01, V05, M01. Replace raw date/status assumptions with centralized decisions and carried work. |
+| GaragePolicy 13, CatalogManagementPolicy 12 | C01, G01–02, A01–03. Add dependency guards, category normalization and offer versioning. |
+| QueueCustomerPolicy 10, QueueOperatorPolicy 12, StatusConstants 12 | DM01, Q01–06, V01–05. Preserve legacy characterization. Replace unconditional calledCanStart expectations with arrived/unarrived cases when migrating. |
+| PassPolicy 8, AlertPolicy 8 | P01–02 and NT01–02. Keep parsing tests for historical formats without accepting them for v2 redemption. Add scoped validity, revocation and event destinations. |
+| AnalyticsReport 9, CatalogSnapshot 6, RepositoryResult 5 | M01–02 and RE01–03. Add production-sized paging, partial input, stale callbacks and retry receipt tests. |
+| ExampleUnit 1 | Arithmetic smoke only, no product coverage. |
+
+Phase 0 counted the tests by source inspection. The original 353 checks were executed against disposable v1 during Phase 1. The new static, rules, transaction, Android and domain suites are reported separately above. The following fixture expansion is a plan for the broader journey matrix.
+
+## Deterministic fixture and execution model
+
+Use [the isolated setup](FIREBASE_MIGRATION.md) only. Seed fictional actor keys C1, C2, verified customers. S1 and S2 are active staff at center A. S1 has Wash and bay B1, S2 has Wash and B2. Add unassigned B3, inactive B4, inactive staff, unverified and suspended customers, Admin A and Admin B. Center B has separate members, service and bay. Add an explicitly assigned alternate service/bay for negative cases. Use generated local test credentials only. Never log passwords, bearer values, full QR codes or real personal data.
+
+- X is C1's CAR, Y C2's SUV and Z an archived vehicle. Wash accepts CAR and SUV at B1, B2 supports CAR only. Add motorcycle-only and retired services. Use integer minor-unit prices 150000 and 240000, durations 45 and 90 minutes, test cap 3 except larger rank/page fixtures. Duplicate labels across centers on purpose.
+- Freeze domain clock to 2026-12-16 10:00 Asia/Karachi, K = 2026-12-17 00:00 local. Use a noon slot at B1, ending 12:45. Regenerate relative dates from emulator server time for request.time tests. Do not mock server enforcement with a client clock. Run exact ±1 ms cases in pure policy and controlled trusted-handler tests, then real-time just-inside/outside integration checks with recorded actual timestamps.
+- Reset only disposable fixtures between independent cases. Verify privileged host seeding is complete, then execute actions as scoped clients. Keep expected states in an independent fixture ledger. Log correlation ID, revisions, authenticated scope, command decision, related document diff and sanitized UI evidence.
+- For races use two independent sessions and a barrier after both read the initial version. Release together, repeat in both orders and with dropped responses. Suggested minimum 20 iterations per contested pair. Assert accepted count, typed rejection, no duplicate receipt, negative count, orphan or partial history. Distinct eligible resources must progress independently. Never infer production contention limits from an emulator.
+- For cross-role tests use one Android emulator plus separate authenticated host clients or additional isolated AVDs. Run each role on Android in turn. Observe until matching revision or bounded timeout (proposed local harness timeout 10 s, not a delivery SLA). Record latency and failure. Do not count three sequential sign-ins as a concurrent listener test.
+
+## Scenario procedures
+
+| ID | Setup and action | Assertion / oracle |
+|---|---|---|
+| B01 | Run the three commands in the audit in order from root. Parse every JUnit testsuite and lint issue. Compare APK and report paths with the audit. | All three requested commands finish with exit 0. Count failures, skips, warnings and actual APK. |
+| B02 | Enumerate all APK lib entries. Run the package inspection procedure below. Verify all four datastore_shared_counter copies. | Each .so has ≥16384-byte aligned LOAD segments and compatible offset, APK passes zipalign. |
+| F01 | Cold start isolated build, inspect all default SDK clients and worker. Run canaries. Repeat with wrong project, stopped Auth, stopped DB, missing rules and wrong port. Each mismatch blocks test access. Inspect release artifact for test hosts. | Only demo-queuenova reaches local Auth 9099 and rules-backed Firestore 8085. No fallback. |
+| F02 | Read and list profiles, vehicles, visits, history and inbox as anonymous, unverified, suspended, C1 and C2. Try self role/status edits, foreign IDs, changed owner, extra fields, invalid timestamps and unbounded lists. | Own permitted reads and edits succeed. No private access for signed-out, unverified, inactive or other users. Zero self-promotions. |
+| F03 | Compare S1, S2, unassigned staff, mismatched profile/role, Admin A and Admin B on token, counter, visit, member and audit reads/writes. Revoke membership during a request. Deny service-only access to another holder. | Only current matching center, role, active service assignment and explicitly assigned work are accessible. Admin scoped to own center. |
+| F04 | Attempt partial queue, bay, history, slot, credential, notification and audit mutations as each role using disposable fixtures. Test trusted handler independently with invalid claims and stale revisions. Verify access limits and no partial commits. | Only valid authorized commands change operational records. Invalid fields, forged related writes, direct status jumps and client grants fail. |
+| F05 | Load v1 and v2, legacy slot generations, no-bay holders, archived vehicles, missing time/price, unknown states and orphan references. Interrupt backfill, resume twice, compare, fence a legacy writer, rehearse rollback before and after v2 writes. | Every legacy source record maps once or has an explicit exception. Second dry run adds zero duplicate entities or effects. |
+| F06 | Load 51 and 251 rows with equal timestamps. Navigate forward/back, insert between pages and refresh. Simulate missing index. Check actual composite readiness only on separately approved isolated cloud data. | Scoped navigation reaches all pages without duplicates. Missing indexes and incomplete coverage are explicit. |
+| DM01 | Use K−1 ms, K and K+1 ms in Karachi with different device zones. Compare yesterday WAITING, CALLED with/without arrival, SERVING and terminal states. Repeat viewing and changing clock. Verify unchanged document revisions. | All roles return identical status at each boundary. Display produces zero writes. |
+| DM02 | Retry after commit with lost response, submit concurrent duplicates, replay with altered payload, change UID during read, force stale revision, abort mid-transaction. Inspect counters, locks, receipts, history and event counts. | One operation key yields one effect and one authorized receipt. Conflicts preserve all prior state. |
+| UI01 | Fresh install in isolated profile. Compare Midnight, Platinum and system switch across all primary views at 390dp. Restart and recreate. Check logos, body/metric scales, selected tabs, pulse hero, artwork and dialog contrast. | Both token sets, Plus Jakarta Sans, Nova Spark, tagline and hierarchy match approved states. System selection persists. |
+| UI02 | Repeat cold, warm and restored launches three times each, interrupt Formation, rotate, use animation scale zero, run press, navigation, sheet, milestone and rejection. Check haptic requests follow settings without asserting physical quality. | Cold/warm starts reach the correct route exactly once. No artificial hold. Reduced motion removes unnecessary movement. |
+| UI03 | Traverse each mapping row, aliases and role Help. Rotate on details, kill and restore background process mid-form, Back through sheet/detail/tab, open denied destination. Verify preserved safe fields, no stale route or duplicated challenge. | Only the role graph is reachable, correct tab highlighted, all mapped secondary routes return to caller with state. |
+| AU01 | From Welcome submit malformed and mismatched credentials, then unique valid signup, duplicate attempt, resend cooldown, verify via emulator, restart before profile save and submit twice. Confirm one CUSTOMER and no privileged membership. | Only verified customer identity obtains one owned profile. Unverified users cannot enter a workspace. |
+| AU02 | Sign in each actor. Pick Admin with C1 and Staff with Admin. Enter invalid center then valid center. Try missing membership, suspended profile and expired claim. Verify rejection and return path. | Customer, Staff and Admin reach their correct homes. Bad credentials, false role and foreign/inactive center fail safely. |
+| AU03 | Request reset for known and unknown addresses. Use emulator link, retry expired link, sign in again. Test name and phone boundaries and cancelled edit. Re-read after restart and compare immutable fields. | Password reset uses a generic response. Only editable own details persist with validation. |
+| AU04 | Switch C1 → S1 → A → C2 with pending callbacks. Suspend membership during camera/picker, then return. Open account, view assignment, change center, sign out and Back. Inspect UI, jobs and caches. | No old private data, actions or alerts survive switch, foreground revocation or logout. |
+| C01 | Change centers, filter and clear category/search, open service detail and choose disabled mode. Try no vehicles, unsupported type, retired offer between detail and review, empty center and stale offline catalog. | Only eligible active catalog items and real prices, duration, compatibility and availability appear in scope. |
+| G01 | Add vehicle with mixed-case plate and optional year per approved policy, then edit and reopen. Reject empty, malformed, year beyond next year and stale concurrent edits. Distinguish CAR from substring lookalikes. Check representative art. | Validated owner edits persist once. Exact categories and normalized registration, with no historical drift. |
+| G02 | Attach a token and visit to X. Cancel just the token, try archive, then type change. Resolve visit, archive, verify absence from pickers, reopen history and reactivate. Race archive against booking. | Archive and incompatible edits fail with live token or reservation. Idle archive/reactivation preserves linked records. |
+| Q01 | Open same daily queue twice, join C1 online, replay and join again from another device. Try wrong vehicle, paused/closed queue and capacity boundary. Race two users for last space. Resume, test close with and without holds. | Only open, compatible, authorized admissions below cap produce one sequence and live claim per owner/service. |
+| Q02 | Cancel own waiting token twice and try foreign or called token. Issue walk-in with invalid then valid registration, retry same key. Resolve guest pass and complete. Confirm unique sequence, released holds and no invented account. | Only waiting tokens cancel. Guest issue uses explicit compatible details, no false user history or duplicate on retry. |
+| Q03 | Seed sequences 1–5, cancel 2 and 5, inspect 4 with two ahead. Call 1, expect one ahead. Disconnect rank feed, reconnect, advance 4 to completion. Check each stage, recent summary and no invented ETA. | Exact ahead count and five milestones reflect effective queue state. Unknown rank yields unavailable. Terminal records move to history. |
+| Q04 | Call head concurrently from two authorized sessions. Try later sequence, paused queue, inactive, incompatible, unassigned and near-term reserved bays. Call next on a separate eligible bay after first commit. Check links and counts. | Only earliest effective head and eligible bay can be claimed. One holder per bay, no skipped turn. |
+| Q05 | Try start before call and before arrival. Verify twice, try no-show, start then complete twice. Separately mark an unarrived call no-show. Reject called cancellation and reopening terminal records. | Only verified called work starts. No-show only before arrival. Exactly one release, completion record and event. |
+| Q06 | Run DM01 across all sessions. Process carried arrival to completion next day, attempt duplicate join and stale call. Check effective expiry immediately and explicit guarded cleanup without releasing a new holder. | Unarrived old tokens expire. Arrived and serving tokens remain operational across day change without duplicate claim. |
+| V01 | Publish as assigned staff and Admin. Try wrong bay, inactive service, now, past same day, duplicate and horizon edges. Test 45- and 90-minute durations. Block/unblock empty slot, try blocking a reservation. | Only qualified publishers create valid future service-duration windows. Blocked and reserved slots cannot be reused. |
+| V02 | Book with vehicle/date/time/review. Race same slot, distinct overlapping starts on same bay, same vehicle across bays/centers and spanning midnight. Test containment, touch, 1 ms overlap, changed service and duplicate submits. | Exactly one conflicting reservation commits. Different resources and adjacent endpoints can succeed. |
+| V03 | Try same slot, race move against new booking, successfully move then inspect old reference. Cancel twice and inspect Past. Reject after check-in, wrong owner and out-of-policy edits. | Stable visit ID, immutable prior snapshots and revoked old pass. Failed move keeps the old allocation. Cancellation retains history. |
+| V04 | Check at −30 min ±1 ms, exactly −30, +15 and +15 ±1 ms on separate fixtures. Race queue call with visit arrival. Overrun end, complete once, inspect history. Test overdue, premature missed and authorized missed at end. | Window endpoints inclusive. Check-in holds bay and vehicle until completion. No missed transition for checked-in work. |
+| V05 | Mix future, grace-window, overdue, checked-in, completed, missed and cancelled visits. Open vehicle history, appointments and Staff Slots alias. Tick clock over boundaries and verify movement without stale actions. | Active, Upcoming and Past are disjoint for each record. Past and overdue visits cannot become staff priority. |
+| S01 | Change selected service and assignment, inspect assigned/unassigned bays, queued and scheduled work, overnight holder, no-work and no-membership states. Check Today links to exact token, visit and bay. | Assigned counts, eligible priority, selected work and capacity agree. Unassigned work cannot be operated. |
+| S02 | Seed orphan, live pointer and conflicting legacy records. Try staff repair, concurrent replacement between inspection and confirmation, and Admin release of isolated orphan. Assert one audit, correct counts and unresolved conflicts preserved. | Admin can clear only an inspected proven orphan. Staff and stale approval cannot release a live owner. |
+| A01 | Create, edit price/duration, toggle walk-in/booking, test invalid capacity and stale version. Retire with live token, future visit and then idle. Verify old snapshot, retire/reactivate and customer discovery. | Validated versioned create/edit, mode controls and retirement respect commitments. Old prices and durations remain unchanged. |
+| A02 | Reorder directory during selection, open exact UID, assign S1 to service/bay, try another center and self-promotion. Reject reassignment while occupied. Drain, reassign, suspend and reactivate. Verify effective permission immediately. | Only authorized Admin can link/provision staff, change service assignments or suspend/reactivate without stranding work. |
+| A03 | Edit own center contacts, reject foreign/forbidden fields. Create assigned compatible bay. Reject inactive staff, changing type or disabling with future visit, then resolve and deactivate idle bay. | Only compatible, scoped updates persist. Busy/future holds prevent invalid edits. Public catalog reflects authorized changes. |
+| A04 | Read in-scope history, audit and feedback across pages. Repeat without producer, with empty set, as Staff and as foreign Admin. Check no false records, loss or unauthorized detail. | Authorized history, feedback and audit reads preserve records. Missing, empty and denied states remain distinct. |
+| M01 | Use metric oracle below. Include prior-day completion today, another service, guest, checked-in visit and same bay pointer. Compare current, today, previous and scoped cohorts. Reject incomplete totals. | Every Overview, Today and Insights value matches an independent scoped ledger. Daily events differ correctly from issue cohorts. |
+| M02 | Inspect daily and six five-day groups, prior period, empty and partial data. Change service. Export via picker, cancel, revoke membership, simulate I/O error. Compare cells and ensure no identifiers or formula evaluation. | 1/7/30-day and service filters agree with chart, data table and aggregate CSV. Export rejects incomplete/revoked scope. |
+| NT01 | Run multi-session journey below. Observe call, arrival, start, completion, reschedule, cancellation and exceptions. Stop/resume screens and replay event. Wait for bounded reconciliation and verify no stale regressions. | Three authorized views converge on each committed revision without manual refresh or duplicate events. |
+| NT02 | Tap alerts for two similar records cold and warm, mark read, hide, deny Android permission, revoke access, switch user, delete fixture link and retry. Verify no sensitive lock-screen content, no duplicate work and no remote sender secrets. | Each event opens the correct authorized record or fails safely. Opt-out never disables in-app inbox. |
+| P01 | Issue token and visit passes, show early/inactive state. Check mismatched role, wrong type, expired, rotated, malformed, already arrived and completed-with-arrival. Race two confirmations. Verify no secret in logs. | Random scoped proof only. At most one redemption. Invalid, revoked, terminal or stale proof makes no mutation. |
+| P02 | Decode real generated payloads at 320/390/480dp. Exercise emulator camera or injected scanner result, no camera, denial, permanent denial, cancel, rotate and manual retry. Record which input path actually ran. | Same validation for camera and manual reference. Permission denial or cancellation always leaves a usable route. |
+| RE01 | Try cached public data at 24 h minus 1 ms, 24 h and future. Disconnect before submit and after server commit. Restart and reconnect. Deny permission on refresh. Ensure one receipt and no cached private fallback. | Only eligible scoped recent catalog is visible offline. No unconfirmed action looks successful. |
+| RE02 | Delay each port, return empty, validation error, denied, missing index, retired ID and malformed document. Inject transaction abort and lost reply. Restore connection and verify retained form, focus and single retry. | Every mapped route has meaningful loading, empty, invalid, error, denied, conflict, stale and missing recovery where applicable. |
+| RE03 | Cycle role tabs and sheets 20 times, rotate, background and restore while callbacks arrive. Scroll 251 rows, change filters, export. Assert zero old-scope listeners and one subscription per visible key. Investigate repeated stalls. | No duplicate listeners, orphan requests, crash, ANR or unbounded list/render work during repeated navigation. |
+| UX01 | Replay screenshot data, compare master widths and both themes, font 100/130/200%, display scaling, landscape and keyboard. Record accessible reflow exceptions and retest corrections. | All mapped destinations and states have disposition. Zero unreviewed visual differences, clipped essential content or obstructed actions. |
+| UX02 | Run keyboard-only and TalkBack through login, booking, pass, queue, editor, error, inbox and export. Measure both themes, every chart control and dialog close. Confirm announced status once and no color-only information. | All actionable hit regions ≥48dp per axis. Required contrast, names, focus and text alternatives pass. |
+| AI01 | Open all three role entries online/offline. Inspect disabled composer, suggestions and send. Verify navigation out, no queued text or actions and no model/service dependencies. Complete all other journeys with availability permanently false. | Role-appropriate native interface identifies unavailability. Zero inference, simulated answers, model assets, actions or external AI calls. |
+| PK01 | Follow package procedure. Repeat after dependency or packaging changes. Track ARM64 static inspection and runtime separately, with no inferred physical result. | Exact isolated candidate passes ZIP and ELF checks, installs, starts and completes core flows on API 37 x86_64 at 16384 bytes. |
+| E01 | Execute all journey groups below from fresh synthetic sessions, then after restart and upgrade rehearsal. Repeat every corrected defect. Separate blocked cases from successes. | All linked workflows complete with approved policies and consistent records. No unresolved critical/high core defect. |
+| E02 | Rebuild and rerun mandatory suites, inspect packaged config and notices, compare source revision and APK identity to evidence. List unavailable hardware and blocked cloud checks. Review freeze and production gates. | Reproducible pre-AI APK, configuration separation, evidence and remaining limitations documented. No production change or secrets. |
+
+## Oracles and journeys
+
+**Metric fixture.** At time T, Wash has one yesterday-issued token completed today, one yesterday-issued still serving, and today one waiting, one cancelled and one completed walk-in. Two active bays, one serving that carried token and one holding a checked-in visit. A separate confirmed visit later today and one prior overdue. Expected issued today 3, completed today 2, completed from today's issue cohort 1, waiting 1, serving 1, busy 2/2, available 0, checked-in 1 and effective confirmed today 1. Add another service with one waiting, expect center issued 4 and waiting 2, Wash still 3 and 1. Put extra records outside the window, duplicate holder evidence and missing timestamps. Confirm no double-count, no fabricated zero and an explicit coverage warning. Compute period boundaries independently.
+
+**Permanent defect fixtures.** Import the applicable business scenarios from `design_system/Issue_Resolution.csv` and `verification/edge_results.json` into native tests. Lock expected decisions before correcting a defect. For each new defect, retain a failing reproduction and a passing rerun against the fix.
+
+| Validated finding IDs | Permanent regression |
+|---|---|
+| Atelier D01, D05, D06 | V04–05 and S01 exclude overdue scans, list placement and priority. |
+| Atelier D02, D03, D20 | DM01 and Q06 cover expired and carried states at local midnight. |
+| Atelier D04, D07 | P01 terminal precedence and Q03 recent completion. |
+| Atelier D08, D09, D12 | V01, V02, V04 reject past slots and occupancy overlap. |
+| Atelier D10, D11, D13, D14 | G01, G02, A01, A03 exact type and dependency protection. |
+| Atelier D15, D16 | F02–04 and RE01–02 deny invalid actors and reconcile write failure. |
+| Atelier D17 | AI01 must verify the absence of AI actions. DM02 and V03 test stale booking edits through ordinary controls. No simulated Nova action. |
+| Atelier D18, D19 | V03 stable visit identity, S02 orphan repair race. |
+
+Package evidence is external. Its recorded 500 render and 420 scaling configurations are not workflows. It reports 26 interface/QR/offline checks, 84 edge passes and one blocked origin check, 16 cross-role assertions and 10 extra interface checks. 28 sub-48px control observations remain. Durable storage, interaction coverage and physical testing were incomplete. None count as native passes.
+
+### Mandatory non-AI journey ledger
+
+Run end to end without enabling an assistant. Capture initial and final state plus intermediate actor views and receipt IDs. A failed step fails that journey. Count complete journeys separately from cases, renders and assertions.
+
+1. **Identity** — AU01–04. Register, verify, recover and authenticate a customer. Try unauthorized role and center. Authenticate staff and administrator, edit profile and settings, switch appearance and account, revoke and restore access.
+2. **Vehicle and discovery** — G01–02, C01. Register, edit, browse and filter, pick center, join and cancel, inspect linked activity, archive/reactivate after commitments end.
+3. **Live queue** — Q01–06, S01, P01–02, NT01–02. Admin opens queue. C1 joins. S1 calls into assigned bay. C1 opens notification to exact token, shows pass, S1 verifies, starts, completes across midnight. Watch Admin totals and C1 history without refresh. Repeat with guest, no-show, cancellation and concurrent calls.
+4. **Appointments** — V01–05. Admin and assigned staff manage slots. Customer books, another client attempts overlap, owner reschedules then cancels. Rebook, verify arrival, process, complete and inspect history. Repeat with missed window and overrun.
+5. **Configuration and recovery** — A01–04, S01–02. Create and retire service, manage staff, change assignment and bay, edit center, check real permission change, resolve orphan and verify audit. Review supported feedback/history.
+6. **Insights** — M01–02. Filter activity by period and service, inspect bars/table, compare CSV against independent fixture and handle lost authorization.
+7. **Resilience and inclusion** — UI01–03, RE01–03, UX01–02. Repeat both workflows with disconnect, reconnect, unknown acknowledgement, process recreation, keyboard, TalkBack, reduced motion and theme change.
+8. **Pre-AI candidate** — AI01, PK01, E01–02. Visit unavailable Nova from all roles. Re-run all essential operations with the unavailable boundary fixed. Check final APK, manifests, reports and limitations.
+
+## Commands and package evidence
+
+Phase 0 used the first three wrapper commands below. In later phases run them per integration milestone. Only after F01 passes, use `.\gradlew.bat connectedDebugAndroidTest` against the isolated variant or its exact variant-specific equivalent. Confirm the tested artifact identity. Never install over an existing real-user app.
+
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest --rerun-tasks
+.\gradlew.bat lintDebug
+$apk = 'app/build/outputs/apk/debug/app-debug.apk'
+Get-FileHash -Algorithm SHA256 -LiteralPath $apk
+& "$HOME\AppData\Local\Android\Sdk\build-tools\36.0.0\zipalign.exe" -c -P 16 -v 4 $apk
+adb -s emulator-5554 shell getconf PAGE_SIZE
+adb -s emulator-5554 shell getprop ro.product.cpu.abi
+```
+
+Inspect all `lib/<abi>/*.so` with an ELF parser or `llvm-objdump -p` on each extracted library in a fresh output directory. For every LOAD check minimum 2**14 alignment and offset/address congruence. Record native package provenance and all ABIs. Check [Android packaging guidance](https://developer.android.com/guide/practices/page-sizes). Validate current SDK and actual hardware ABI separately.
+
+**For subsequent candidates.** Verify project, canaries, debug variant, AVD data isolation, API, 16384 bytes and x86_64. Install the vetted file on a dedicated clean profile via `adb -s emulator-5554 install $apk`. If an existing app conflicts, stop and select a separate disposable profile. Launch `adb -s emulator-5554 shell am start -W -n com.ubaid.queuepilot.local/com.ubaid.queuepilot.MainActivity`. Capture startup, logcat diagnostics, crashes, compatibility warnings, permission and core journey results. Repeat on the final candidate, separately record ARM64 execution when available. Never claim physical camera quality, haptics, battery, thermal behavior or device responsiveness on these results.
