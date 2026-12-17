@@ -2,13 +2,13 @@
 <resources>
 
     <!-- Primary -->
-    <color name="nova_primary">#A5B4FC</color>
-    <color name="nova_on_primary">#080B16</color>
+    <color name="nova_primary">#818CF8</color>
+    <color name="nova_on_primary">#090C14</color>
     <color name="nova_primary_container">#282B65</color>
     <color name="nova_on_primary_container">#F8FAFC</color>
 
     <!-- Secondary -->
-    <color name="nova_secondary">#22D3EE</color>
+    <color name="nova_secondary">#67E8F9</color>
     <color name="nova_on_secondary">#083344</color>
     <color name="nova_secondary_container">#164E63</color>
     <color name="nova_on_secondary_container">#CFFAFE</color>
@@ -20,26 +20,26 @@
     <color name="nova_on_tertiary_container">#EDE9FE</color>
 
     <!-- Background and surfaces -->
-    <color name="nova_background">#080B16</color>
-    <color name="nova_surface">#10182A</color>
-    <color name="nova_on_surface">#F8FAFC</color>
+    <color name="nova_background">#090C14</color>
+    <color name="nova_surface">#121722</color>
+    <color name="nova_on_surface">#F1F5F9</color>
 
-    <color name="nova_surface_variant">#172238</color>
-    <color name="nova_on_surface_variant">#A3B1C8</color>
+    <color name="nova_surface_variant">#202936</color>
+    <color name="nova_on_surface_variant">#A6B0C3</color>
 
     <!-- Surface elevation levels -->
-    <color name="nova_surface_lowest">#080B16</color>
-    <color name="nova_surface_low">#10182A</color>
-    <color name="nova_surface_container">#172238</color>
-    <color name="nova_surface_high">#1B2940</color>
-    <color name="nova_surface_highest">#28364C</color>
+    <color name="nova_surface_lowest">#090C14</color>
+    <color name="nova_surface_low">#121722</color>
+    <color name="nova_surface_container">#202936</color>
+    <color name="nova_surface_high">#202936</color>
+    <color name="nova_surface_highest">#30394D</color>
 
     <!-- Borders -->
-    <color name="nova_outline">#94A3B8</color>
-    <color name="nova_outline_variant">#28364C</color>
+    <color name="nova_outline">#A6B0C3</color>
+    <color name="nova_outline_variant">#30394D</color>
 
     <!-- Errors -->
-    <color name="nova_error">#FF8291</color>
+    <color name="nova_error">#FDA4AF</color>
     <color name="nova_on_error">#450A0A</color>
     <color name="nova_error_container">#7F1D1D</color>
     <color name="nova_on_error_container">#FEE2E2</color>

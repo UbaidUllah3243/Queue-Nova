@@ -6,7 +6,7 @@
     <style name="Widget.QueueNova.BottomNavigation"
         parent="Widget.Material3.BottomNavigationView">
 
-        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="backgroundTint">@color/nova_background</item>
 
         <item name="itemIconTint">@color/dash_navigation_tint</item>
 
@@ -19,11 +19,11 @@
         <item name="itemHorizontalTranslationEnabled">false</item>
 
         <item name="itemTextAppearanceActive">
-            @style/TextAppearance.QueueNova.Caption
+            @style/AtelierTab
         </item>
 
         <item name="itemTextAppearanceInactive">
-            @style/TextAppearance.QueueNova.Caption
+            @style/AtelierTab
         </item>
 
     </style>
@@ -48,7 +48,7 @@
     </style>
 
     <style name="Widget.QueueNova.NavIndicator" parent="">
-        <item name="android:width">54dp</item><item name="android:height">30dp</item>
+        <item name="android:width">40dp</item><item name="android:height">30dp</item>
         <item name="color">@color/nova_tile_fill</item>
         <item name="shapeAppearance">@style/ShapeAppearance.QueueNova.NavIndicator</item>
     </style>

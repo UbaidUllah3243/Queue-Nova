@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.views.WorkspaceNavigation;
 import com.ubaid.queuepilot.views.NovaWorkspaceUi;
 import com.ubaid.queuepilot.databinding.LayoutCustomerWorkspaceBinding;
 import com.ubaid.queuepilot.databinding.ItemDashboardCardBinding;
@@ -46,10 +47,7 @@ public final class CustomerDashboardController {
     private final ServiceRecordRepository records = new ServiceRecordRepository();
     private final QueueRepository queues = new QueueRepository();
     private Page page = Page.HOME;
-    private Page lastPrimary=Page.HOME;
-    private boolean syncingNav;
-    private Page aiPrevious=Page.HOME;
-    private boolean restoringPage;
+    private final WorkspaceNavigation<Page> navigation;
     private String orgId, orgName, historyVehicleId;
     private boolean closed, suppressSearch;
     private final Handler alertHandler=new Handler(Looper.getMainLooper());
@@ -83,31 +81,14 @@ public final class CustomerDashboardController {
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
-        ui.dashNav.setOnItemSelectedListener(item -> {
-            if(syncingNav)return true;
-            int id = item.getItemId();
-            if (id == R.id.dash_home) open(Page.HOME);
-            else if (id == R.id.dash_services) { catalogMode="All"; open(Page.SERVICES); }
-            else if (id == R.id.dash_ai) open(Page.AI);
-            else if (id == R.id.dash_bookings) open(Page.BOOKINGS);
-            else if (id == R.id.dash_more) open(Page.MORE);
-            else return false;
-            return true;
-        });
-        ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
-        ui.dashNav.setItemIconTintList(null);
-        boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
+        navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
+        navigation.tab(Page.HOME, R.id.dash_home);
+        navigation.tab(Page.SERVICES, R.id.dash_services);
+        navigation.tab(Page.AI, R.id.dash_ai);
+        navigation.tab(Page.BOOKINGS, R.id.dash_bookings);
+        navigation.tab(Page.VEHICLES, R.id.dash_garage);
+
         ui.dashBack.setOnClickListener(v -> handleBack());
-        ui.dashNav.setOnItemReselectedListener(item -> {
-            if(syncingNav)return;
-            int id = item.getItemId();
-            if (id == R.id.dash_home) open(Page.HOME);
-            else if (id == R.id.dash_services) { catalogMode="All"; open(Page.SERVICES); }
-            else if (id == R.id.dash_ai) open(Page.AI);
-            else if (id == R.id.dash_bookings) open(Page.BOOKINGS);
-            else if (id == R.id.dash_more) open(Page.MORE);
-        });
         ui.dashProfile.setOnClickListener(v -> open(Page.PROFILE));
         ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
         ui.dashRefresh.setOnClickListener(v -> {
@@ -126,11 +107,11 @@ public final class CustomerDashboardController {
         alertHandler.post(alertPoll);
     }
     public android.os.Bundle snapshot() {
-        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","customer");b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("orgId",orgId);b.putString("orgName",orgName);b.putString("historyVehicleId",historyVehicleId);b.putBoolean("visitTab",visitTab);b.putString("catalogMode",catalogMode);b.putBoolean("historyPicker",historyPicker);return b;
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","customer");b.putString("page",page.name());b.putString("orgId",orgId);b.putString("orgName",orgName);b.putString("historyVehicleId",historyVehicleId);b.putBoolean("visitTab",visitTab);b.putString("catalogMode",catalogMode);b.putBoolean("historyPicker",historyPicker);navigation.save(b); return b;
     }
     public void restore(android.os.Bundle b) {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"customer".equals(b.getString("role")))return;
-        try { orgId=b.getString("orgId");orgName=b.getString("orgName");historyVehicleId=b.getString("historyVehicleId");visitTab=b.getBoolean("visitTab",false);catalogMode=b.getString("catalogMode","All");historyPicker=b.getBoolean("historyPicker",false); lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+        try { orgId=b.getString("orgId");orgName=b.getString("orgName");historyVehicleId=b.getString("historyVehicleId");visitTab=b.getBoolean("visitTab",false);catalogMode=b.getString("catalogMode","All");historyPicker=b.getBoolean("historyPicker",false); navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() {
         if(passes!=null)passes.close();
@@ -147,33 +128,30 @@ public final class CustomerDashboardController {
         open(target);
     }
     public boolean handleBack() {
-        if (page == Page.HOME) return false;
-        if (page == Page.AI) { open(aiPrevious == Page.AI ? Page.HOME : aiPrevious); return true; }
-        if (page == Page.MORE) { open(Page.HOME); return true; }
-        if (page == Page.PROFILE || page == Page.NOTIFICATIONS || page == Page.VEHICLES) { open(lastPrimary); return true; }
-
-        if (page == Page.HISTORY) { open(Page.VEHICLES); return true; }
-        if (page == Page.SERVICES && orgId != null) { orgId = null; orgName = null; categoryFilter="All"; open(Page.SERVICES); return true; }
-        go(R.id.dash_home, Page.HOME); return true;
+        if (page == Page.SERVICES && orgId != null) {
+            orgId = null;
+            orgName = null;
+            categoryFilter = "All";
+            open(Page.SERVICES);
+            return true;
+        }
+        return navigation.back();
     }
     private void open(Page next) {
         if(passes!=null)passes.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
-        if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
-        boolean primary = next == Page.HOME || next == Page.SERVICES || next == Page.AI || next == Page.BOOKINGS || next == Page.MORE;
-        if(primary) { if(next!=Page.AI) lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
-        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
-        ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
-        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        suppressSearch = true;
+        try { navigation.show(next); } finally { suppressSearch = false; }
+        ui.dashBack.setVisibility(next == Page.HOME ? View.GONE : View.VISIBLE);
+        ui.dashMark.setVisibility(next == Page.HOME ? View.VISIBLE : View.GONE);
         if(next!=Page.SERVICES || page!=Page.SERVICES) categoryFilter="All";
         if(next!=Page.VEHICLES && next!=Page.HISTORY) historyPicker=false;
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
         ui.dashSearchLayout.setHint(next == Page.VEHICLES ? "Search vehicles" : owner.getString(R.string.dash_search));
-        suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus();
         ui.dashScroll.scrollTo(0, 0);
         ui.dashRefresh.setVisibility(next == Page.AI || next == Page.MORE ? View.GONE : View.VISIBLE);
@@ -182,7 +160,7 @@ public final class CustomerDashboardController {
             case SERVICES: catalog(); break;
             case BOOKINGS: bookings(); break;
             case AI: ai(); break;
-            case MORE: more(); break;
+            case MORE: profile(); break;
             case VEHICLES: vehicleList(); break;
             case NOTIFICATIONS: notificationList(); break;
             case PROFILE: profile(); break;
@@ -262,7 +240,7 @@ public final class CustomerDashboardController {
         });
         NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
         NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Join queue","Book visit","Garage","History"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings,R.drawable.ic_nova_car,R.drawable.ic_nova_clock},new Runnable[]{()->openCatalog("Join queue"),()->openCatalog("Book visit"),()->{historyPicker=false;open(Page.VEHICLES);},this::openHistoryPicker});
-        NovaWorkspaceUi.setting(ui.dashContent,"How can Nova help?","Your personal service assistant",R.drawable.ic_nova_ai,()->open(Page.AI));
+        NovaWorkspaceUi.setting(ui.dashContent,"How can Nova help?","Intelligence unavailable",R.drawable.ic_nova_ai,()->open(Page.AI));
         NovaWorkspaceUi.section(ui.dashContent,"Upcoming appointment");
         ItemDashboardCardBinding appointment = card("APPOINTMENT", "Checking upcoming visits…", "Loading your appointments.", null, null);
         read(appointments.listMyAppointments(), appointment, list -> {
@@ -461,8 +439,10 @@ public final class CustomerDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
         NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
-        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Midnight, Platinum or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
+        NovaWorkspaceUi.setting(ui.dashContent, "Help and support", "Using this workspace", R.drawable.ic_nova_info,
+                () -> NovaWorkspaceUi.help(owner.requireContext(), "Customer"));
         NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
         NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
         NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
@@ -474,15 +454,4 @@ public final class CustomerDashboardController {
 
     }
 
-    private void more() {
-        heading("More", "Manage your workspace and account.");
-        final int request = generation;
-        NovaWorkspaceUi.section(ui.dashContent,"Workspace");
-        NovaWorkspaceUi.setting(ui.dashContent,"My garage","Manage your vehicles",R.drawable.ic_nova_car,()->{if(valid(request))open(Page.VEHICLES);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Service history","Choose a vehicle to view its history",R.drawable.ic_nova_bookings,()->{if(valid(request))openHistoryPicker();});
-        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your service assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
-        NovaWorkspaceUi.section(ui.dashContent,"Account");
-        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
-        NovaWorkspaceUi.setting(ui.dashContent,"My account","Profile and settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.PROFILE);});
-    }
 }

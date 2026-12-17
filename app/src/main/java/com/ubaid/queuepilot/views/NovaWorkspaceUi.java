@@ -28,11 +28,22 @@ public final class NovaWorkspaceUi {
         int mode=c.getSharedPreferences("nova_appearance",0).getInt("mode",AppCompatDelegate.MODE_NIGHT_YES);
         AppCompatDelegate.setDefaultNightMode(mode);
     }
+    public static void help(Context context, String role) {
+        String instructions = "Customer".equals(role)
+                ? "Add a vehicle in Garage. Choose a center and service in Services. Open Visits to track work or show your private pass to staff."
+                : "Staff".equals(role)
+                ? "Select an assigned service in Today. Call from Queues and verify arrival in Scan. Check Visits and Bays before starting work."
+                : "Use Operations to review active work, Insights for reporting and Manage to configure the center and assignments.";
+        new MaterialAlertDialogBuilder(context).setTitle(role + " help")
+                .setMessage(instructions + "\n\nIf data looks out of date, refresh and check your connection. Contact the service center for booking or access issues. Never share passwords or pass codes in support requests.")
+                .setPositiveButton("Done", null).show();
+    }
+
     public static void appearance(Context c) {
         int[] modes={AppCompatDelegate.MODE_NIGHT_YES,AppCompatDelegate.MODE_NIGHT_NO,AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM};
         int mode=c.getSharedPreferences("nova_appearance",0).getInt("mode",modes[0]);
         int selected=mode==modes[1]?1:mode==modes[2]?2:0;
-        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Midnight Nova • Dark","Nova Light","System default"},selected,(d,i)->{
+        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Midnight","Platinum","System default"},selected,(d,i)->{
             d.dismiss();c.getSharedPreferences("nova_appearance",0).edit().putInt("mode",modes[i]).apply();AppCompatDelegate.setDefaultNightMode(modes[i]);
         }).setNegativeButton("Cancel",null).show();
     }
@@ -79,12 +90,12 @@ public final class NovaWorkspaceUi {
         b.cardProgress.setVisibility(pending?View.VISIBLE:View.GONE);
         b.cardIcon.setImageResource(icon(label));
         int[] tone=tone(tag);int fill=color(c,tone[0]),ink=color(c,tone[1]);
-        if(hero){fill=Color.rgb(60,64,125);ink=Color.rgb(165,243,252);}
+        if(hero){fill=color(c,R.color.atelier_hero_secondary);ink=color(c,R.color.atelier_hero_live);}
         b.cardIcon.setBackground(rounded(c,fill,13));b.cardIcon.setImageTintList(ColorStateList.valueOf(ink));
         b.cardEyebrow.setBackground(rounded(c,fill,8));
         b.cardPanel.setBackground(hero?ContextCompat.getDrawable(c,R.drawable.bg_nova_hero):null);
-        int padding=dp(c,hero?19:16);b.cardPanel.setPadding(padding,padding,padding,padding);
-        b.getRoot().setRadius(dp(c,hero?21:17));
+        int padding=dp(c,14);b.cardPanel.setPadding(padding,padding,padding,padding);
+        b.getRoot().setRadius(dp(c,hero?18:12));
         b.getRoot().setStrokeColor(hero?color(c,R.color.nova_hero_border):color(c,tag.startsWith("UNREAD")?R.color.nova_primary:R.color.nova_outline_variant));
         b.cardTitle.setTextColor(hero?color(c,R.color.nova_hero_text):color(c,R.color.nova_on_surface));
         b.cardBody.setTextColor(hero?color(c,R.color.nova_hero_muted):color(c,R.color.nova_on_surface_variant));
@@ -106,8 +117,8 @@ public final class NovaWorkspaceUi {
     private static void actionStyle(MaterialButton button,boolean hero,boolean secondary) {
         Context c=button.getContext();String label=button.getText().toString().toLowerCase(Locale.ROOT);
         boolean danger=label.startsWith("cancel")||label.startsWith("archive")||label.startsWith("remove")||label.startsWith("delete")||label.startsWith("sign out")||label.startsWith("no-show")||label.startsWith("close queue");
-        int background=hero?(secondary?Color.rgb(60,64,125):Color.WHITE):color(c,secondary?R.color.nova_surface_container:R.color.nova_button_fill);
-        int foreground=hero?(secondary?Color.WHITE:Color.rgb(48,43,128)):color(c,secondary?R.color.nova_on_surface:R.color.nova_button_ink);
+        int background=hero?(secondary?color(c,R.color.atelier_hero_secondary):color(c,R.color.atelier_hero_action)):color(c,secondary?R.color.nova_surface_container:R.color.nova_button_fill);
+        int foreground=hero?(secondary?Color.WHITE:color(c,R.color.atelier_hero_ink)):color(c,secondary?R.color.nova_on_surface:R.color.nova_button_ink);
         if(danger){background=color(c,R.color.nova_red_tile);foreground=color(c,R.color.nova_red);}
         button.setBackgroundTintList(enabledColors(c,background,color(c,R.color.nova_surface_highest)));
         button.setTextColor(enabledColors(c,foreground,color(c,R.color.nova_on_surface_variant)));

@@ -1,0 +1,25 @@
+<resources>
+    <color name="atelier_hero">#151B2C</color>
+    <color name="atelier_hero_action">#A5B4FC</color>
+    <color name="atelier_hero_ink">#090C14</color>
+    <color name="atelier_hero_secondary">#202936</color>
+    <color name="atelier_hero_live">#67E8F9</color>
+    <color name="atelier_steel">#9BA8BD</color>
+    <dimen name="atelier_hero_radius">18dp</dimen>
+    <dimen name="atelier_vehicle_radius">14dp</dimen>
+    <string name="atelier_companion">Mobility companion</string>
+    <string name="atelier_floor">Service floor</string>
+    <string name="atelier_management">Center management</string>
+    <string name="atelier_today">Today</string>
+    <string name="atelier_scan">Scan</string>
+    <string name="atelier_garage">Garage</string>
+    <string name="atelier_insights">Insights</string>
+    <string name="atelier_manage">Manage</string>
+    <string name="atelier_nova">Nova</string>
+    <string name="atelier_visits">Visits</string>
+    <style name="AtelierTab" parent="TextAppearance.QueueNova.Caption">
+        <item name="android:textSize">11sp</item>
+        <item name="fontFamily">@font/plus_jakarta_semibold</item>
+    </style>
+    <string name="atelier_bays">Bays</string>
+</resources>

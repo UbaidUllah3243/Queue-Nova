@@ -1,0 +1,119 @@
+package com.ubaid.queuepilot;
+
+import android.app.Instrumentation;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.view.View;
+import android.widget.TextView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.google.android.gms.tasks.Tasks;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.ubaid.queuepilot.repositories.AuthRepository;
+import org.junit.Test;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import static org.junit.Assert.*;
+
+/** Exercises the real launcher, session restoration, scoped tabs and nested navigation. */
+public class WorkspaceTest {
+    private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
+    private final Context app = runner.getTargetContext();
+    private ActivityScenario<MainActivity> scenario;
+
+    private void await(String title) throws Exception {
+        AtomicReference<String> actual = new AtomicReference<>("");
+        for (int i = 0; i < 120; i++) {
+            scenario.onActivity(activity -> {
+                TextView view = activity.findViewById(R.id.dashTitle);
+                if (view != null && view.isShown()) actual.set(view.getText().toString());
+            });
+            if (actual.get().startsWith(title)) return;
+            Thread.sleep(120);
+        }
+        fail("Expected " + title + ", found " + actual.get());
+    }
+
+    private void tap(int id) {
+        scenario.onActivity(activity -> {
+            View view = activity.findViewById(id);
+            assertTrue("Missing or hidden control " + id, view != null && view.isShown());
+            view.performClick();
+        });
+    }
+
+    private void capture(String name) throws Exception {
+        if (!"yes".equals(InstrumentationRegistry.getArguments().getString("evidence"))) return;
+        Thread.sleep(800);
+        runner.waitForIdleSync();
+        Bitmap bitmap = runner.getUiAutomation().takeScreenshot();
+        assertNotNull(bitmap);
+        File path = new File(app.getExternalFilesDir(null), name + ".png");
+        try (FileOutputStream output = new FileOutputStream(path)) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
+        } finally { bitmap.recycle(); }
+    }
+
+    private void workspace(String user, String home, int[] ids, String[] pages) throws Exception {
+        new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        android.content.SharedPreferences appearance = app.getSharedPreferences("nova_appearance", 0);
+        int previous = appearance.getInt("mode", 2);
+        if ("yes".equals(InstrumentationRegistry.getArguments().getString("platinum"))) {
+            appearance.edit().putInt("mode", 1).apply();
+        }
+        assertTrue(Tasks.await(auth.signIn(user + "@example.test", "Local-only-42!"), 30, TimeUnit.SECONDS).isSuccess());
+        app.getSharedPreferences("queuenova_session", 0).edit().putString("org_" + user, "A").apply();
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            await(home);
+            Thread.sleep(2200);
+            capture(user + "-home");
+            for (int i = 0; i < ids.length; i++) {
+                int tab = ids[i];
+                tap(tab);
+                await(pages[i]);
+                session.onActivity(activity -> {
+                    BottomNavigationView nav = activity.findViewById(R.id.dashNav);
+                    assertEquals(ids.length + 1, nav.getMenu().size());
+                    assertEquals(tab, nav.getSelectedItemId());
+                });
+                capture(user + "-" + app.getResources().getResourceEntryName(tab));
+            }
+            tap(R.id.dashProfile);
+            await("My account");
+            capture(user + "-account");
+            tap(R.id.dashNotifications);
+            await("Notifications");
+            capture(user + "-notifications");
+            session.recreate();
+            await("Notifications");
+            tap(R.id.dashBack);
+            await("My account");
+            tap(R.id.dashBack);
+            await(pages[pages.length - 1]);
+        } finally {
+            appearance.edit().putInt("mode", previous).apply();
+            auth.signOut();
+            app.getSharedPreferences("queuenova_session", 0).edit().remove("org_" + user).apply();
+        }
+    }
+
+    @Test public void customer() throws Exception {
+        workspace("c1", "Hello", new int[]{R.id.dash_services,R.id.dash_ai,R.id.dash_bookings,R.id.dash_garage},
+                new String[]{"Service centers","Nova","My bookings","My garage"});
+    }
+
+    @Test public void staff() throws Exception {
+        workspace("s1", "Service floor", new int[]{R.id.staff_queues,R.id.staff_scan,R.id.staff_visits,R.id.staff_bays},
+                new String[]{"Service queues","Scan pass","Appointments","Service bays"});
+    }
+
+    @Test public void administrator() throws Exception {
+        workspace("admina", "Business overview", new int[]{R.id.admin_operations,R.id.admin_analytics,R.id.admin_more},
+                new String[]{"Operations","Analytics","Manage"});
+    }
+}

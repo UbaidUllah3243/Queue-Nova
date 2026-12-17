@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.views.WorkspaceNavigation;
 import com.ubaid.queuepilot.views.NovaWorkspaceUi;
 import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
 import com.ubaid.queuepilot.fragments.shared.AppointmentOperationsDialogs;
@@ -57,10 +58,7 @@ public final class AdminDashboardController {
     private final Map<View, String> searchRows = new LinkedHashMap<>();
     private String orgName, zoneId, queueService, queueId, queueDay;
     private Page page = Page.HOME;
-    private Page lastPrimary=Page.HOME;
-    private boolean syncingNav;
-    private Page aiPrevious=Page.HOME;
-    private boolean restoringPage;
+    private final WorkspaceNavigation<Page> navigation;
     private int generation;
     private int analyticsDays=7;
     private String analyticsTab="Overview";
@@ -73,30 +71,13 @@ public final class AdminDashboardController {
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck; this.editProfile=editProfile;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
-        ui.dashNav.setOnItemSelectedListener(item -> {
-            if(syncingNav)return true;
-            int id = item.getItemId();
-            if (id == R.id.admin_home) open(Page.HOME);
-            else if (id == R.id.admin_operations) open(Page.OPERATIONS);
-            else if (id == R.id.admin_services) open(Page.SERVICES);
-            else if (id == R.id.admin_analytics) open(Page.ANALYTICS);
-            else if (id == R.id.admin_more) open(Page.MORE);
-            else return false;
-            return true;
-        });
-        ui.dashNav.setOnItemReselectedListener(item -> {
-            if(syncingNav)return;
-            int id = item.getItemId();
-            if (id == R.id.admin_home) open(Page.HOME);
-            else if (id == R.id.admin_operations) open(Page.OPERATIONS);
-            else if (id == R.id.admin_services) open(Page.SERVICES);
-            else if (id == R.id.admin_analytics) open(Page.ANALYTICS);
-            else if (id == R.id.admin_more) open(Page.MORE);
-        });
-        ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
+        navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
+        navigation.tab(Page.HOME, R.id.admin_home);
+        navigation.tab(Page.OPERATIONS, R.id.admin_operations);
+        navigation.tab(Page.ANALYTICS, R.id.admin_analytics);
+        navigation.tab(Page.MORE, R.id.admin_more);
+
         ui.dashAi.setOnClickListener(v -> open(Page.AI));
-        boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
         ui.dashBack.setOnClickListener(v -> handleBack());
         ui.dashProfile.setOnClickListener(v -> open(Page.ACCOUNT));
         ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
@@ -109,11 +90,11 @@ public final class AdminDashboardController {
         open(Page.HOME);
     }
     public android.os.Bundle snapshot() {
-        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);b.putString("analyticsTab",analyticsTab);return b;
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);b.putString("analyticsTab",analyticsTab);navigation.save(b); return b;
     }
     public void restore(android.os.Bundle b) {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"admin".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
-        try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsDays=b.getInt("analyticsDays",7); if(analyticsDays!=1 && analyticsDays!=7 && analyticsDays!=30)analyticsDays=7; analyticsTab=b.getString("analyticsTab","Overview"); if(!Arrays.asList("Overview","Queues","Visits","Performance").contains(analyticsTab))analyticsTab="Overview"; lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+        try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsDays=b.getInt("analyticsDays",7); if(analyticsDays!=1 && analyticsDays!=7 && analyticsDays!=30)analyticsDays=7; analyticsTab=b.getString("analyticsTab","Overview"); if(!Arrays.asList("Overview","Queues","Visits","Performance").contains(analyticsTab))analyticsTab="Overview"; navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() { bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
@@ -121,18 +102,7 @@ public final class AdminDashboardController {
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
     }
     public boolean handleBack() {
-        if (page == Page.HOME) return false;
-        if (page == Page.AI) { open(aiPrevious == Page.AI ? Page.HOME : aiPrevious); return true; }
-        if (page == Page.MORE) { open(Page.HOME); return true; }
-        if (page == Page.ACCOUNT || page == Page.NOTIFICATIONS) { open(lastPrimary); return true; }
-
-        if (page == Page.TEAM) { open(Page.MORE); return true; }
-        if (page == Page.ANALYTICS) { open(Page.HOME); return true; }
-        if (page == Page.TOKENS) { open(Page.QUEUES); return true; }
-        if (EnumSet.of(Page.QUEUES, Page.VISITS, Page.BAYS, Page.FEEDBACK, Page.RECORDS, Page.AUDIT, Page.ANALYTICS).contains(page)) {
-            open(Page.OPERATIONS); return true;
-        }
-        go(R.id.admin_home, Page.HOME); return true;
+        return navigation.back();
     }
     private void go(int id, Page target) {
         open(target);
@@ -199,15 +169,12 @@ public final class AdminDashboardController {
         queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
-        if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
-        boolean primary = next == Page.HOME || next == Page.OPERATIONS || next == Page.SERVICES || next == Page.ANALYTICS || next == Page.MORE;
-        if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.admin_home;break;case OPERATIONS: id=R.id.admin_operations;break;case SERVICES: id=R.id.admin_services;break;case ANALYTICS: id=R.id.admin_analytics;break;case MORE: id=R.id.admin_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
-        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
-        ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
-        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        suppressSearch = true;
+        try { navigation.show(next); } finally { suppressSearch = false; }
+        ui.dashBack.setVisibility(next == Page.HOME ? View.GONE : View.VISIBLE);
+        ui.dashMark.setVisibility(next == Page.HOME ? View.VISIBLE : View.GONE);
         ui.dashAi.setVisibility(next==Page.AI?View.GONE:View.VISIBLE);
         page = next; generation++; clear();
-        suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus(); ui.dashScroll.scrollTo(0,0);
         ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI || next == Page.OPERATIONS || next == Page.ANALYTICS ? View.GONE : View.VISIBLE);
         ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
@@ -509,8 +476,10 @@ public final class AdminDashboardController {
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
         NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
         NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+org,R.drawable.ic_nova_wrench,changeOrganization);
-        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Midnight, Platinum or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
+        NovaWorkspaceUi.setting(ui.dashContent, "Help and support", "Using this workspace", R.drawable.ic_nova_info,
+                () -> NovaWorkspaceUi.help(owner.requireContext(), "Administrator"));
         NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
         NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
         NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
@@ -518,13 +487,15 @@ public final class AdminDashboardController {
     }
 
     private void more() {
-        heading("More", "Manage your workspace and account.");
+        heading("Manage", orgName);
+        NovaWorkspaceUi.setting(ui.dashContent, "Service catalog", "Availability, duration and pricing", R.drawable.ic_nova_wrench, () -> open(Page.SERVICES));
+        NovaWorkspaceUi.setting(ui.dashContent, "Service bays", "Capacity and assignments", R.drawable.ic_nova_services, () -> open(Page.BAYS));
         final int request = generation;
         NovaWorkspaceUi.section(ui.dashContent,"Workspace");
         NovaWorkspaceUi.setting(ui.dashContent,"Team management","Manage organization memberships",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.TEAM);});
         NovaWorkspaceUi.setting(ui.dashContent,"Operations","Queues, visits and service bays",R.drawable.ic_staff_queue,()->{if(valid(request))open(Page.OPERATIONS);});
         NovaWorkspaceUi.setting(ui.dashContent,"Business analytics","Reports and performance",R.drawable.ic_nova_chart,()->{if(valid(request))open(Page.ANALYTICS);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your workspace assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
+        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Intelligence unavailable",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
         NovaWorkspaceUi.section(ui.dashContent,"Account");
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
         NovaWorkspaceUi.setting(ui.dashContent,"Administrator account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});

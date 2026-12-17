@@ -1,15 +1,15 @@
 <resources>
-    <color name="nova_button_fill">#6366F1</color>
-    <color name="nova_button_ink">#FFFFFF</color>
+    <color name="nova_button_fill">#818CF8</color>
+    <color name="nova_button_ink">#090C14</color>
     <color name="nova_tile_fill">#262B50</color>
     <color name="nova_cyan_tile">#123542</color>
     <color name="nova_green_tile">#12372E</color>
     <color name="nova_amber_tile">#3A3020</color>
     <color name="nova_red_tile">#382333</color>
-    <color name="nova_good">#52D8A6</color>
-    <color name="nova_warn">#FBC56D</color>
-    <color name="nova_red">#FF8291</color>
+    <color name="nova_good">#6EE7B7</color>
+    <color name="nova_warn">#FBBF24</color>
+    <color name="nova_red">#FDA4AF</color>
     <color name="nova_hero_border">#5559A7</color>
-    <color name="nova_hero_text">#F8FAFC</color>
-    <color name="nova_hero_muted">#C9CBEA</color>
+    <color name="nova_hero_text">#F1F5F9</color>
+    <color name="nova_hero_muted">#BDC9E1</color>
 </resources>

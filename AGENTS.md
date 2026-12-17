@@ -12,6 +12,10 @@ Nova AI is out of scope until the owner explicitly authorizes AI integration. UI
 - Only in a later requested UI phase, implement the Nova Intelligence visual interface and a model-independent integration boundary. Clearly state that AI is unavailable. Keep every other feature usable independently of AI.
 - Record conflicting guidance in `PROGRESS.md` and apply this freeze. The model documentation, labels and scripted demo are reference material only.
 
+## Autonomous product improvement
+
+Within each authorized phase, proactively fix meaningful defects and improve usability, design fidelity, accessibility, reliability, security, performance and maintainability. Review real workflows across roles, small screens and unreliable connections. Retain tested behavior and centralized policies. Verify improvements, add regression coverage and record the problem, benefit, changes, evidence, limitations and precise next task in PROGRESS.md. Follow the milestone workflow below. This mandate survives interruptions and grants no additional scope, business policy, infrastructure, production or AI authority.
+
 ## Before making changes
 
 1. Read `PROGRESS.md`. Verify the repository root, branch, HEAD, baseline and staged, unstaged and untracked files. Development started on `feature/atelier-native` at `883dd61`. Never modify `backup/pre-atelier`.

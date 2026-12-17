@@ -15,7 +15,7 @@
     <color name="nova_on_primary_container">#312E81</color>
 
     <!-- Secondary -->
-    <color name="nova_secondary">#08758C</color>
+    <color name="nova_secondary">#08768A</color>
     <color name="nova_on_secondary">#FFFFFF</color>
     <color name="nova_secondary_container">#CFFAFE</color>
     <color name="nova_on_secondary_container">#164E63</color>
@@ -27,26 +27,26 @@
     <color name="nova_on_tertiary_container">#4C1D95</color>
 
     <!-- Background and surfaces -->
-    <color name="nova_background">#F3F5FB</color>
+    <color name="nova_background">#F4F6FA</color>
     <color name="nova_surface">#FFFFFF</color>
-    <color name="nova_on_surface">#182238</color>
+    <color name="nova_on_surface">#172033</color>
 
-    <color name="nova_surface_variant">#E9EEF8</color>
-    <color name="nova_on_surface_variant">#52637B</color>
+    <color name="nova_surface_variant">#E8EDF5</color>
+    <color name="nova_on_surface_variant">#526176</color>
 
     <!-- Surface elevation levels -->
-    <color name="nova_surface_lowest">#FFFFFF</color>
+    <color name="nova_surface_lowest">#F4F6FA</color>
     <color name="nova_surface_low">#FFFFFF</color>
-    <color name="nova_surface_container">#E9EEF8</color>
-    <color name="nova_surface_high">#E9EEF8</color>
-    <color name="nova_surface_highest">#DCE3F0</color>
+    <color name="nova_surface_container">#E8EDF5</color>
+    <color name="nova_surface_high">#E8EDF5</color>
+    <color name="nova_surface_highest">#CBD5E1</color>
 
     <!-- Borders -->
-    <color name="nova_outline">#64748B</color>
-    <color name="nova_outline_variant">#DCE3F0</color>
+    <color name="nova_outline">#526176</color>
+    <color name="nova_outline_variant">#CBD5E1</color>
 
     <!-- Errors -->
-    <color name="nova_error">#B72B46</color>
+    <color name="nova_error">#B42346</color>
     <color name="nova_on_error">#FFFFFF</color>
     <color name="nova_error_container">#FEE2E2</color>
     <color name="nova_on_error_container">#7F1D1D</color>

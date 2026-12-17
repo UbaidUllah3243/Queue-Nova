@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.Timestamp;
 import com.ubaid.queuepilot.R;
+import com.ubaid.queuepilot.views.WorkspaceNavigation;
 import com.ubaid.queuepilot.views.NovaWorkspaceUi;
 import com.ubaid.queuepilot.fragments.shared.QueueOperationsDialogs;
 import com.ubaid.queuepilot.fragments.shared.AppointmentOperationsDialogs;
@@ -28,7 +29,7 @@ import java.util.function.Consumer;
 
 /** Staff workspace with transactional queue operations. */
 public final class StaffDashboardController {
-    private enum Page { HOME, QUEUES, TOKENS, VISITS, BAYS, NOTIFICATIONS, ACCOUNT, MORE, AI }
+    private enum Page { HOME, SCAN, QUEUES, TOKENS, VISITS, BAYS, NOTIFICATIONS, ACCOUNT, MORE, AI }
     private final Fragment owner;
     private final FrameLayout host;
     private final LayoutStaffWorkspaceBinding ui;
@@ -59,10 +60,7 @@ public final class StaffDashboardController {
     private List<String> assigned = Collections.emptyList();
     private String orgName, zoneId, selectedService, serviceName, queueId, queueDay;
     private Page page = Page.HOME;
-    private Page lastPrimary=Page.HOME;
-    private boolean syncingNav;
-    private Page aiPrevious=Page.HOME;
-    private boolean restoringPage;
+    private final WorkspaceNavigation<Page> navigation;
     private int generation;
     private boolean closed, suppressSearch;
 
@@ -73,30 +71,14 @@ public final class StaffDashboardController {
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck; this.editProfile=editProfile;
         ui = LayoutStaffWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
-        ui.dashNav.setOnItemSelectedListener(item -> {
-            if(syncingNav)return true;
-            int id = item.getItemId();
-            if (id == R.id.staff_home) open(Page.HOME);
-            else if (id == R.id.staff_queues) open(Page.QUEUES);
-            else if (id == R.id.staff_visits) open(Page.VISITS);
-            else if (id == R.id.staff_bays) open(Page.BAYS);
-            else if (id == R.id.staff_more) open(Page.MORE);
-            else return false;
-            return true;
-        });
-        ui.dashNav.setOnItemReselectedListener(item -> {
-            if(syncingNav)return;
-            int id = item.getItemId();
-            if (id == R.id.staff_home) open(Page.HOME);
-            else if (id == R.id.staff_queues) open(Page.QUEUES);
-            else if (id == R.id.staff_visits) open(Page.VISITS);
-            else if (id == R.id.staff_bays) open(Page.BAYS);
-            else if (id == R.id.staff_more) open(Page.MORE);
-        });
-        ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
+        navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
+        navigation.tab(Page.HOME, R.id.staff_home);
+        navigation.tab(Page.QUEUES, R.id.staff_queues);
+        navigation.tab(Page.SCAN, R.id.staff_scan);
+        navigation.tab(Page.VISITS, R.id.staff_visits);
+        navigation.tab(Page.BAYS, R.id.staff_bays);
+
         ui.dashAi.setOnClickListener(v -> open(Page.AI));
-        boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
         ui.dashBack.setOnClickListener(v -> handleBack());
         ui.dashProfile.setOnClickListener(v -> open(Page.ACCOUNT));
         ui.dashNotifications.setOnClickListener(v -> open(Page.NOTIFICATIONS));
@@ -109,11 +91,11 @@ public final class StaffDashboardController {
         open(Page.HOME);
     }
     public android.os.Bundle snapshot() {
-        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","staff");b.putString("scope",org);b.putString("page",page.name());b.putString("last",lastPrimary.name());b.putString("aiPrevious",aiPrevious.name());b.putString("selectedService",selectedService);b.putString("serviceName",serviceName);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);return b;
+        android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","staff");b.putString("scope",org);b.putString("page",page.name());b.putString("selectedService",selectedService);b.putString("serviceName",serviceName);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);navigation.save(b); return b;
     }
     public void restore(android.os.Bundle b) {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"staff".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
-        try { selectedService=b.getString("selectedService");serviceName=b.getString("serviceName");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay"); lastPrimary=Page.valueOf(b.getString("last","HOME"));aiPrevious=Page.valueOf(b.getString("aiPrevious","HOME"));restoringPage=true; try { open(Page.valueOf(b.getString("page","HOME"))); } finally { restoringPage=false; } } catch(IllegalArgumentException e) { open(Page.HOME); }
+        try { selectedService=b.getString("selectedService");serviceName=b.getString("serviceName");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay"); navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() { scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
     private boolean valid(int request) {
@@ -121,13 +103,7 @@ public final class StaffDashboardController {
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
     }
     public boolean handleBack() {
-        if (page == Page.HOME) return false;
-        if (page == Page.AI) { open(aiPrevious == Page.AI ? Page.HOME : aiPrevious); return true; }
-        if (page == Page.MORE) { open(Page.HOME); return true; }
-        if (page == Page.ACCOUNT || page == Page.NOTIFICATIONS) { open(lastPrimary); return true; }
-
-        if (page == Page.TOKENS) { open(Page.QUEUES); return true; }
-        go(R.id.staff_home, Page.HOME); return true;
+        return navigation.back();
     }
     private void go(int id, Page target) {
         open(target);
@@ -221,18 +197,15 @@ public final class StaffDashboardController {
         queueDialogs.close();
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
-        if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
-        boolean primary = next == Page.HOME || next == Page.QUEUES || next == Page.VISITS || next == Page.BAYS || next == Page.MORE;
-        if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.staff_home;break;case QUEUES: id=R.id.staff_queues;break;case VISITS: id=R.id.staff_visits;break;case BAYS: id=R.id.staff_bays;break;case MORE: id=R.id.staff_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
-        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
-        ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
-        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        suppressSearch = true;
+        try { navigation.show(next); } finally { suppressSearch = false; }
+        ui.dashBack.setVisibility(next == Page.HOME ? View.GONE : View.VISIBLE);
+        ui.dashMark.setVisibility(next == Page.HOME ? View.VISIBLE : View.GONE);
         ui.dashAi.setVisibility(next==Page.AI?View.GONE:View.VISIBLE);
         if(page!=next){statusFilter="All";visitDateFilter="All dates";}
         page = next; generation++; clear();
-        suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
         ui.dashSearch.clearFocus(); ui.dashScroll.scrollTo(0,0);
-        ui.dashSearchLayout.setVisibility(next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI ? View.GONE : View.VISIBLE);
+        ui.dashSearchLayout.setVisibility(next == Page.SCAN || next == Page.ACCOUNT || next == Page.HOME || next == Page.NOTIFICATIONS || next == Page.MORE || next == Page.AI ? View.GONE : View.VISIBLE);
         ui.dashRefresh.setVisibility(next==Page.AI || next==Page.MORE ? View.GONE : View.VISIBLE);
         heading("Staff workspace", "Checking your service center access…");
         card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
@@ -256,7 +229,7 @@ public final class StaffDashboardController {
                     if (next == Page.HOME) { home(); refreshInboxBadge(); }
                     else if (next == Page.ACCOUNT) account();
                     else if (next == Page.NOTIFICATIONS) notificationList();
-                    else if (next == Page.MORE) more();
+                    else if (next == Page.MORE) account();
                     else if (next == Page.AI) ai();
                     else if (selectedService == null) chooseFirst();
                     else validateService(next);
@@ -277,6 +250,10 @@ public final class StaffDashboardController {
             }
             serviceName = text(service.getName(), id); clear();
             switch (next) {
+                case SCAN:
+                    heading("Scan pass", serviceName);
+                    card("ARRIVAL", "Verify a Nova Pass", "Scan the QR code or enter the complete private reference. Confirm the visit before check-in.", "Scan or enter code", this::scanHome);
+                    break;
                 case QUEUES: queueList(); break;
                 case TOKENS: tokenList(); break;
                 case VISITS: visitList(); break;
@@ -467,25 +444,16 @@ public final class StaffDashboardController {
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
         NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
         NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+org,R.drawable.ic_nova_wrench,changeOrganization);
-        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Midnight, Platinum or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
+        NovaWorkspaceUi.setting(ui.dashContent, "Help and support", "Using this workspace", R.drawable.ic_nova_info,
+                () -> NovaWorkspaceUi.help(owner.requireContext(), "Staff"));
         NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
         NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
         NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
         NovaWorkspaceUi.setting(ui.dashContent,"Sign out","End your current session",R.drawable.ic_nova_shield,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Sign out?").setPositiveButton("Sign out",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
     }
 
-    private void more() {
-        heading("More", "Manage your workspace and account.");
-        final int request = generation;
-        NovaWorkspaceUi.section(ui.dashContent,"Workspace");
-        NovaWorkspaceUi.setting(ui.dashContent,"Queues","Manage assigned queues",R.drawable.ic_staff_queue,()->{if(valid(request))open(Page.QUEUES);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Visits","View assigned appointments",R.drawable.ic_nova_bookings,()->{if(valid(request))open(Page.VISITS);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your workspace assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
-        NovaWorkspaceUi.section(ui.dashContent,"Account");
-        NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Staff account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});
-    }
     private void ai() {
         heading("Nova AI", "Your service assistant");
         View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);

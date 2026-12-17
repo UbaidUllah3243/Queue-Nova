@@ -1,7 +1,7 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/staff_home" android:icon="@drawable/ic_nova_home" android:title="@string/dash_home"/>
+    <item android:id="@+id/staff_home" android:icon="@drawable/ic_nova_home" android:title="@string/atelier_today"/>
     <item android:id="@+id/staff_queues" android:icon="@drawable/ic_staff_queue" android:title="@string/staff_queues"/>
+    <item android:id="@+id/staff_scan" android:icon="@drawable/ic_atelier_scan" android:title="@string/atelier_scan"/>
     <item android:id="@+id/staff_visits" android:icon="@drawable/ic_nova_bookings" android:title="@string/staff_visits"/>
-    <item android:id="@+id/staff_bays" android:icon="@drawable/ic_nova_services" android:title="@string/staff_bays"/>
-    <item android:id="@+id/staff_more" android:icon="@drawable/ic_v2_more" android:title="@string/v2_more"/>
+    <item android:id="@+id/staff_bays" android:icon="@drawable/ic_nova_services" android:title="@string/atelier_bays"/>
 </menu>

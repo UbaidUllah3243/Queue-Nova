@@ -1,7 +1,6 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/admin_home" android:icon="@drawable/ic_nova_home" android:title="@string/v2_overview"/>
     <item android:id="@+id/admin_operations" android:icon="@drawable/ic_staff_queue" android:title="@string/admin_operations"/>
-    <item android:id="@+id/admin_services" android:icon="@drawable/ic_nova_services" android:title="@string/admin_services"/>
-    <item android:id="@+id/admin_analytics" android:icon="@drawable/ic_v2_analytics" android:title="@string/v2_analytics"/>
-    <item android:id="@+id/admin_more" android:icon="@drawable/ic_v2_more" android:title="@string/v2_more"/>
+    <item android:id="@+id/admin_analytics" android:icon="@drawable/ic_v2_analytics" android:title="@string/atelier_insights"/>
+    <item android:id="@+id/admin_more" android:icon="@drawable/ic_v2_more" android:title="@string/atelier_manage"/>
 </menu>

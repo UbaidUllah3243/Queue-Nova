@@ -1,5 +1,13 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 2 · Workspace foundation
+
+Owner authorized Phases 2–10 for isolated development. Verified clean local and private remote feature/atelier-native at f50af89d6e6d4eee31f3875cb64b1a6888ecc43a. Protected branches unchanged. AI remains frozen, Phase 9 permits only visual unavailable state. The ongoing improvement mandate is in AGENTS.md.
+
+- Kept the authenticated LoginFragment host, typed bindings, server checks, existing card, dialog, metric, search and filter components. Replaced three inconsistent tab and Back implementations with WorkspaceNavigation and role menus. Direct Garage and Scan remove a detour. Admin catalog, bays and team are reachable from Manage. Recreating a nested inbox now returns to account and its caller. Added contextual help. No external route grants access.
+- Applied validated semantic colors, radii, Spark and contrast pairs to shared resources, hero and role workspaces. Start, Seed and Serve used the dedicated demo suite. Debug and instrumentation builds succeeded. Gradle testDebugUnitTest reused cached results. Install confirmed ZIP alignment, API 37 x86_64 and 16384 bytes. WorkspaceTest passed three role journeys including session restore, every tab, account, notifications, recreation and Back. See build/screens2.log and build/screens2/ for 20 local captures. Compared the three native Home states with the corresponding validated references. The solid Nova tab and long Bays label were discrepancies. Corrected both and strengthened heading typography. The Platinum Customer repeat passed with the corrected icon (build/platinum2.log and build/platinum2/c1-*.png). Demo banners omitted.
+- Role-specific hierarchy, more compact rows, authenticated links, full accessibility, scaled widths, notification state, and live transitions still require work in the following packages. Next task is Formation, Welcome and account form refinement with genuine authentication tests. Production, physical devices and AI remain outside this work.
+
 ## 17 December 2026 · Verified GitHub publication through Phase 1
 
 The initial upstream push succeeded on the existing private [development branch](https://github.com/UbaidUllah3243/Queue-Nova/tree/feature/atelier-native). A fresh `git ls-remote --heads origin` returned `18805f1d024a9cbbfda90bef75d7e49a2aa89741` for the development branch, matching HEAD and the configured upstream. The working tree was clean at that checkpoint. GitHub `main` stayed at `2b6d5addd17fa41a6dfdf1c34476bfd7950b8c19`. Local `main` and `backup/pre-atelier` stayed at `883dd6147506c0ca1375a7fdbf9d58816f7c0055`. No branch switch, force push, merge or history rewrite occurred.
