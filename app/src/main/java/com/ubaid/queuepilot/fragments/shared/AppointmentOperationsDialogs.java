@@ -42,6 +42,10 @@ public final class AppointmentOperationsDialogs {
     public void bay(CounterModel b,Runnable refresh){
         close();if(!active())return;AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Appointment slots").setItems(new String[]{"Publish service slot","View future slots"},(x,i)->{if(i==0)pick(b,refresh);else list(b,refresh);}).setNegativeButton("Close",null).create();current=d;d.show();
     }
+    public void assignedBay(CounterModel bay, Runnable refresh) {
+        close();
+        if (active()) pick(bay, refresh);
+    }
     private void pick(CounterModel b,Runnable refresh){
         close();Calendar c=Calendar.getInstance(TimeZone.getTimeZone("Asia/Karachi"));
         DatePickerDialog d=new DatePickerDialog(owner.requireContext(),(v,y,m,day)->{

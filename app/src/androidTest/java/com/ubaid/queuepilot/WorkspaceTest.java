@@ -16,6 +16,9 @@ import java.io.FileOutputStream;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.Assert.*;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 /** Exercises the real launcher, session restoration, scoped tabs and nested navigation. */
 public class WorkspaceTest {
@@ -110,6 +113,15 @@ public class WorkspaceTest {
                     assertEquals(tab, nav.getSelectedItemId());
                 });
                 capture(user + "-" + app.getResources().getResourceEntryName(tab));
+                if (tab == R.id.staff_scan) {
+                    onView(withText("Scan or enter code")).perform(click());
+                    onView(withText("Appointment")).perform(click());
+                    onView(withText("Enter pass code manually")).perform(click());
+                    onView(withText("Verify")).perform(click());
+                    onView(withText("Enter pass code")).check(androidx.test.espresso.assertion.ViewAssertions
+                            .matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+                    onView(withText("Cancel")).perform(click());
+                }
             }
             tap(R.id.dashProfile);
             await("My account");

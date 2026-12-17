@@ -251,7 +251,7 @@ public final class StaffDashboardController {
             serviceName = text(service.getName(), id); clear();
             switch (next) {
                 case SCAN:
-                    heading("Scan pass", serviceName);
+                    heading("Scan pass", orgName + " · " + serviceName);
                     card("ARRIVAL", "Verify a Nova Pass", "Scan the QR code or enter the complete private reference. Confirm the visit before check-in.", "Scan or enter code", this::scanHome);
                     break;
                 case QUEUES: queueList(); break;
@@ -264,7 +264,7 @@ public final class StaffDashboardController {
     }
     private boolean scopedQueue(QueueModel q,String sid,String day){return org.equals(q.getOrganizationId())&&sid.equals(q.getServiceId())&&day.equals(q.getServiceDate())&&StaffDashboardPolicy.validId(q.getQueueId());}
     private boolean scopedBay(CounterModel b,String sid){return org.equals(b.getOrganizationId())&&sid.equals(b.getServiceId());}
-    private String bayStatus(CounterModel b){if(!Boolean.TRUE.equals(b.getIsActive()))return "Unavailable";if(b.getCurrentTokenId()!=null||"BUSY".equals(b.getStatus()))return "Occupied";return "AVAILABLE".equals(b.getStatus())?"Available":"Unavailable";}
+    private String bayStatus(CounterModel b){if(!Boolean.TRUE.equals(b.getIsActive()))return "Unavailable";if(b.getOccupancy()!=null||b.getCurrentTokenId()!=null||"BUSY".equals(b.getStatus()))return "Occupied";return "AVAILABLE".equals(b.getStatus())?"Available":"Unavailable";}
     private void todayQueues(Consumer<List<QueueModel>> action){
         if(selectedService==null){open(Page.HOME);return;}String sid=selectedService,day=QueueCustomerPolicy.today(System.currentTimeMillis());
         request(queues.listServiceQueues(org,sid,day),list->{List<QueueModel> eligible=new ArrayList<>();for(QueueModel q:list)if(scopedQueue(q,sid,day)&&QueueOperatorPolicy.processing(q.getStatus()))eligible.add(q);action.accept(eligible);},this::dataFailure);
@@ -282,7 +282,7 @@ public final class StaffDashboardController {
         else scanner.open("A",org,selectedService,null,()->valid(req),t->{},a->visitDialogs.visit(a,()->open(Page.HOME)));
     }).setNegativeButton("Cancel",null).show();}
     private void home() {
-        heading("Service floor", "Good to see you, " + name + ". • " + orgName);
+        heading("Service floor", orgName);
         if (assigned.isEmpty()) {card("ASSIGNMENTS", "No assigned services", "Contact your administrator to obtain a service assignment.", null, null);return;}
         final String sid=selectedService;final int req=generation;
         ItemDashboardCardBinding hero=card("OPERATIONS OVERVIEW","Checking service…","Loading your assigned service.",null,null);
@@ -292,6 +292,7 @@ public final class StaffDashboardController {
             set(hero,"OPERATIONS OVERVIEW",serviceName,"Today's service floor", "Call next",this::homeCallNext);compact(hero);
             NovaWorkspaceUi.secondary(hero,"Scan pass",()->{if(valid(req))scanHome();});
             hero.cardAction.setEnabled(false);
+            NovaWorkspaceUi.section(ui.dashContent, "Assigned workload");
             final String day=QueueCustomerPolicy.today(System.currentTimeMillis());
             LinearLayout metrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Service waiting","Service completed today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
             request(queues.listServiceQueues(org,sid,day),list->{
@@ -305,6 +306,30 @@ public final class StaffDashboardController {
                 }
                 NovaWorkspaceUi.metricValue(metrics,0,known?String.valueOf(waiting):"—");
                 hero.cardAction.setEnabled(canCall);
+                for (QueueModel current : list) {
+                    if (!scopedQueue(current, sid, day) || !QueueOperatorPolicy.processing(current.getStatus())) continue;
+                    request(queueOps.activeTokens(org, sid, current.getQueueId()), work -> {
+                        for (TokenModel task : work) {
+                            String state = task.getStatus();
+                            if (!org.equals(task.getOrganizationId()) || !sid.equals(task.getServiceId())
+                                    || !current.getQueueId().equals(task.getQueueId())
+                                    || !CustomerDashboardPolicy.activeToken(state)) continue;
+                            boolean waitingHead = "WAITING".equals(state);
+                            if (waitingHead && !"OPEN".equals(current.getStatus())) continue;
+                            String action = waitingHead ? "Call next" : "Manage token";
+                            String detail = waitingHead ? "First in line" : task.getArrivedAt() != null
+                                    ? "SERVING".equals(state) ? "In service" : "Arrival verified" : "Awaiting arrival";
+                            set(hero, "OPERATIONS OVERVIEW", text(task.getTokenNumber(), "Queue token"),
+                                    serviceName + " · " + detail, action, () -> {
+                                if (waitingHead) queueDialogs.next(org, sid, current.getQueueId(), () -> open(Page.HOME));
+                                else queueDialogs.token(org, sid, current.getQueueId(), task, () -> open(Page.HOME));
+                            });
+                            hero.cardAction.setEnabled(true);
+                            break;
+                        }
+                    }, ignored -> hero.cardBody.setText("Refresh to check the next eligible customer."));
+                    break;
+                }
             },e->NovaWorkspaceUi.metricValue(metrics,0,"—"));
             request(queues.finishedOn(org,sid,day),
                     count->NovaWorkspaceUi.metricValue(metrics,1,String.valueOf(count)),
@@ -361,7 +386,7 @@ public final class StaffDashboardController {
                 for (TokenModel t : list) {
                     if (!org.equals(t.getOrganizationId()) || !selectedService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) continue;
                     String number = text(t.getTokenNumber(), "Token"), status = text(t.getStatus(), "Unknown status");
-                    String body=text(t.getVehicleLabel(),"Vehicle not specified")+" • "+(t.getSource()==null?"Next in line":"WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay reference: "+t.getCounterId());
+                    String body=(t.getArrivedAt()!=null?"Arrival verified\n":"")+text(t.getVehicleLabel(),"Vehicle not specified")+" • "+(t.getSource()==null?"Next in line":"WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay reference: "+t.getCounterId());
                     ItemDashboardCardBinding row=card(status,number,body,!"EXPIRED".equals(t.getStatus())&&QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,selectedService,queueId,t,()->open(Page.TOKENS)));compact(row);
                     if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(t.getStatus())&&StaffDashboardPolicy.validId(t.getTokenId())){final int req=generation;NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(req))passes.show("T",t.getTokenId(),number);});}
                     registerRow(row.getRoot(),status,null,status,number,body);
@@ -385,7 +410,7 @@ public final class StaffDashboardController {
         heading("Appointments", serviceName + " • Recent scheduled visits");
         card("QR PASS","Verify appointment pass","Scan or enter a confirmed appointment reference.","Scan QR",()->{int request=generation;scanner.open("A",org,selectedService,null,()->valid(request),t->{},a->visitDialogs.visit(a,()->open(Page.VISITS)));});
         NovaWorkspaceUi.setting(ui.dashContent,"Assigned service",serviceName,R.drawable.ic_nova_wrench,()->open(Page.HOME));
-        statusControls("All","Confirmed","Checked in","Completed","No show");visitDateControls();
+        statusControls("All","Confirmed","Checked in","Overdue","Completed","No show","Cancelled");visitDateControls();
         ItemDashboardCardBinding loading = card("VISITS", "Loading appointments…", "Reading assigned service records.", null, null);
         request(appointments.listServiceAppointmentsForStaff(org, selectedService), list -> {
             ui.dashContent.removeView(loading.getRoot());
@@ -394,8 +419,14 @@ public final class StaffDashboardController {
             for (AppointmentModel a : ordered) {
                 if (!org.equals(a.getOrganizationId()) || !selectedService.equals(a.getServiceId())) continue;
                 String title = text(a.getVehicleLabel(), "Vehicle not specified"), status = text(a.getStatus(), "Unknown status");
-                String body = date(a.getStartTime()) + " – " + date(a.getEndTime()) + "\n" + text(a.getNotes(), "No notes");
-                ItemDashboardCardBinding row = card(status,title,body,("CONFIRMED".equals(a.getStatus())||"OVERDUE".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS))); compact(row);registerRow(row.getRoot(),status,a.getStartTime(),status,title,body);
+                String body = "Bay " + text(a.getCounterId(), "unavailable") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime()) + "\n" + text(a.getNotes(), "No notes");
+                ItemDashboardCardBinding row = card(status,title,body,("CONFIRMED".equals(a.getStatus())||"OVERDUE".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->{
+                    if ("CONFIRMED".equals(a.getStatus())) {
+                        final int request = generation;
+                        scanner.open("A", org, selectedService, null, () -> valid(request), ignored -> {},
+                                verified -> visitDialogs.visit(verified, () -> open(Page.VISITS)), a.getAppointmentId());
+                    } else visitDialogs.visit(a, () -> open(Page.VISITS));
+                }); compact(row);registerRow(row.getRoot(),status,a.getStartTime(),status,title,body);
             }
             finishFilters();
         }, this::dataFailure);
@@ -417,7 +448,27 @@ public final class StaffDashboardController {
                 nameView.setText(title);state.setText(status);detail.setText(type+(uid.equals(c.getAssignedStaffId())?" • Assigned to you":""));
                 int tone="Available".equals(status)?R.color.nova_good:"Occupied".equals(status)?R.color.nova_secondary:R.color.nova_warn;
                 int ink=androidx.core.content.ContextCompat.getColor(owner.requireContext(),tone);state.setTextColor(ink);((com.google.android.material.card.MaterialCardView)tile).setStrokeColor(ink);
-                final int req=generation;tile.setOnClickListener(v->{if(valid(req))new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle(title).setMessage(status+"\n"+type+"\n"+(Boolean.TRUE.equals(c.getIsActive())?"Active":"Inactive")+(uid.equals(c.getAssignedStaffId())?" • Assigned to you":"")+"\n"+(c.getCurrentTokenId()==null?"No reserved token":"Reserved token: "+c.getCurrentTokenId())+"\nUpdated: "+date(c.getUpdatedAt())).setPositiveButton("Close",null).show();});
+                final int req = generation;
+                tile.setOnClickListener(v -> {
+                    if (!valid(req)) return;
+                    boolean assigned = uid.equals(c.getAssignedStaffId());
+                    String hold = c.getOccupancy() != null
+                            ? c.getOccupancy().get("kind") + " · " + c.getOccupancy().get("recordId")
+                            : c.getCurrentTokenId() != null ? "Unresolved reference · ask an administrator to inspect"
+                            : "No active hold";
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder info =
+                            new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext())
+                                    .setTitle(title).setMessage(status + "\n" + type
+                                            + (assigned ? " · Assigned to you" : "") + "\n" + hold
+                                            + "\nUpdated · " + date(c.getUpdatedAt()))
+                                    .setNegativeButton("Close", null);
+                    if (assigned && Boolean.TRUE.equals(c.getIsActive())) {
+                        info.setPositiveButton("Publish slot", (dialog, which) -> {
+                            if (valid(req)) visitDialogs.assignedBay(c, () -> open(Page.BAYS));
+                        });
+                    }
+                    info.show();
+                });
                 registerRow(tile,status,null,title,status,type,c.getCurrentTokenId());
             }
             if(count==0)card("BAYS","No service bays configured","Ask your administrator to configure service bays.",null,null);finishFilters();
