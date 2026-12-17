@@ -31,6 +31,8 @@ adb -s emulator-5554 shell am instrument -w -e evidence yes -e notClass com.ubai
 adb -s emulator-5554 pull /sdcard/Android/data/com.ubaid.queuepilot.local/files build/review
 ```
 
+The extended `build/config13.log` run passed the original four groups plus two new groups. It uses five synthetic tokens in a separate center, including one online admission for the fictional c2 vehicle. It closes the new queue after completion. The second and fifth tokens are cancelled. The first is called and missed. The third is cancelled. The fourth progresses to a verified completion. Three authenticated listeners agree at revisions two through six, the service-day queue counts reconcile, and replay does not add a second history record. These are backend listeners. Three side-by-side Android devices were unavailable.
+
 Run `node security-tests/workspace.test.mjs` only against the ready local command server. This creates a new random synthetic center with its own feedback fixtures and assignment. It deactivates only that center at the end, retaining its test history. It does not seed or clear the shared session. For a new independent run of all tests, use the fresh-session procedure below.
 
 ### Final installed candidate
