@@ -63,9 +63,11 @@ public class StatusConstantsTest {
                 TokenStatus.WAITING,
                 TokenStatus.CALLED));
 
-        assertTrue(TokenStatus.canTransition(
+        assertFalse(TokenStatus.canTransition(
                 TokenStatus.CALLED,
                 TokenStatus.SERVING));
+        assertTrue(com.ubaid.queuepilot.domain.Decisions.tokenTransition(
+                TokenStatus.CALLED, TokenStatus.SERVING, true, true));
 
         assertTrue(TokenStatus.canTransition(
                 TokenStatus.SERVING,

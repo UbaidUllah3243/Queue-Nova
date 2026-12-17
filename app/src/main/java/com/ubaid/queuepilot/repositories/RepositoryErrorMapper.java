@@ -9,6 +9,15 @@ public final class RepositoryErrorMapper {
     private RepositoryErrorMapper() {}
 
     public static <T> RepositoryResult<T> from(Exception error) {
+        // Auth can wrap connection refusal in a generic FirebaseException.
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (cause instanceof java.net.ConnectException || cause instanceof java.net.SocketTimeoutException
+                    || cause instanceof java.net.UnknownHostException
+                    || (cause instanceof com.google.firebase.FirebaseException && message != null
+                        && (message.contains("Failed to connect to") || message.contains("Connection refused"))))
+                return fail(RepositoryError.NETWORK, "Unable to reach Firebase. Check your connection.");
+        }
         if (error instanceof FirebaseNetworkException)
             return fail(RepositoryError.NETWORK, "Unable to reach Firebase. Check your connection.");
         if (error instanceof FirebaseTooManyRequestsException)

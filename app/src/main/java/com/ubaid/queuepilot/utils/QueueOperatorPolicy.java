@@ -7,11 +7,11 @@ public final class QueueOperatorPolicy {
         return org+"~"+service+"~"+day;
     }
     public static boolean canMove(String from,String to) {
-        return ("WAITING".equals(from)&&("CALLED".equals(to)||"CANCELLED".equals(to)))
-            ||("CALLED".equals(from)&&("SERVING".equals(to)||"NO_SHOW".equals(to)))
-            ||("SERVING".equals(from)&&"COMPLETED".equals(to));
+        // Legacy two-argument API has no proof of arrival.
+        return com.ubaid.queuepilot.domain.Decisions.tokenTransition(from,to,
+                "SERVING".equals(from),!"WAITING".equals(from));
     }
-    public static boolean terminal(String status) {return "COMPLETED".equals(status)||"NO_SHOW".equals(status)||"CANCELLED".equals(status);}
+    public static boolean terminal(String status) {return com.ubaid.queuepilot.domain.Decisions.terminal(status);}
     public static boolean processing(String status) {return "OPEN".equals(status)||"PAUSED".equals(status);}
     public static boolean canState(String from,String to,long waiting,String lane,boolean today) {
         return waiting>=0&&(("OPEN".equals(from)&&"PAUSED".equals(to))||("PAUSED".equals(from)&&"OPEN".equals(to)&&today)||(processing(from)&&"CLOSED".equals(to)&&waiting==0&&lane==null));

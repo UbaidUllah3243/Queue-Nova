@@ -22,7 +22,7 @@ public final class CustomerDashboardPolicy {
         return currency + " " + BigDecimal.valueOf(minorUnits, 2).stripTrailingZeros().toPlainString();
     }
     public static boolean activeToken(String status) {
-        return "WAITING".equals(status) || "CALLED".equals(status) || "SERVING".equals(status);
+        return com.ubaid.queuepilot.domain.Decisions.liveToken(status);
     }
     public static boolean upcoming(String status, long startMs, long nowMs) {
         return "CONFIRMED".equals(status) && startMs >= nowMs;

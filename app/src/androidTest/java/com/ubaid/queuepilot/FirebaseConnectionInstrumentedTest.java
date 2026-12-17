@@ -20,14 +20,15 @@ public class FirebaseConnectionInstrumentedTest {
         assertNotNull(manager.getFirestore());
         String project = manager.getFirebaseApp().getOptions().getProjectId();
         assertNotNull("Missing Firebase project ID", project);
-        assertFalse("Missing Firebase project ID", project.trim().isEmpty());
+        assertEquals("demo-queuenova", project);
+        assertTrue("10.0.2.2".equals(BuildConfig.DEMO_HOST)||"127.0.0.1".equals(BuildConfig.DEMO_HOST));
+        assertEquals(BuildConfig.DEMO_HOST + ":8085", manager.getFirestore().getFirestoreSettings().getHost());
     }
 
-    // Read-only cloud probe. No users or records are created. Run with a signed-out
-    // development install on an online device. Do not sign out a real user's session.
-    @Test public void cloudRejectsUnauthenticatedPrivateRead() throws Exception {
+    @Test public void emulatorRejectsUnauthenticatedPrivateRead() throws Exception {
+        configuredFirebaseInstancesAreAvailable();
         FirebaseManager manager = FirebaseManager.getInstance();
-        assertNull("Use a signed-out development install for this test", manager.getCurrentUser());
+        manager.getAuth().signOut();
         try {
             Tasks.await(manager.getFirestore().collection("users")
                     .document("queuenova-connection-probe").get(Source.SERVER),

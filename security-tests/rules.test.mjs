@@ -5,12 +5,12 @@ import { doc, collection, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, 
   query, where, orderBy, limit, serverTimestamp, Timestamp, runTransaction, writeBatch } from 'firebase/firestore';
 
 const projectId = 'demo-queuenova';
-if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085') {
+if (process.env.QUEUENOVA_DISPOSABLE_V1 !== 'yes' || process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8085') {
   throw new Error('Run with the supplied local emulator command; refusing non-local tests.');
 }
 const env = await initializeTestEnvironment({ projectId, firestore: {
   host: '127.0.0.1', port: 8085,
-  rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+  rules: readFileSync(new URL('./legacy-v1.rules', import.meta.url), 'utf8')
 }});
 const stamp = Timestamp.fromMillis(1700000000000);
 const profile = (uid, role='CUSTOMER', accountStatus='ACTIVE') => ({

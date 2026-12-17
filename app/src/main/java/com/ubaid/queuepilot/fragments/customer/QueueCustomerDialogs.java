@@ -51,18 +51,18 @@ final class QueueCustomerDialogs {
         if(item.getTokenId()==null||item.getQueueId()==null)return;
         AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Live token • "+item.getTokenNumber()).setMessage("Waiting for server confirmation…").setNegativeButton("Close",null).setPositiveButton("Cancel token",null));
         d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(!valid(d)||busy||!confirmed(liveToken)||!"WAITING".equals(liveToken.getString("status"))||!"ONLINE".equals(liveToken.getString("source")))return;confirmCancel(item,refresh);});
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(!valid(d)||busy||!confirmed(liveToken)||!"WAITING".equals(liveToken.toObject(TokenModel.class).getStatus())||!"ONLINE".equals(liveToken.getString("source")))return;confirmCancel(liveToken.toObject(TokenModel.class),refresh);});
         FirebaseFirestore db=FirebaseManager.getInstance().getFirestore();
         tokenListener=db.collection("tokens").document(item.getTokenId()).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!valid(d)||busy)return;liveToken=error==null?snap:null;render(d);});
-        queueListener=db.collection("queues").document(item.getQueueId()).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!valid(d)||busy)return;liveQueue=error==null?snap:null;render(d);});
+        queueListener=db.collection("queueSummaries").document(item.getQueueId()).addSnapshotListener(MetadataChanges.INCLUDE,(snap,error)->{if(!valid(d)||busy)return;liveQueue=error==null?snap:null;render(d);});
         if(item.getServiceId()!=null)services.getService(item.getServiceId()).addOnCompleteListener(done->{if(!valid(d)||busy)return;if(done.isSuccessful()&&done.getResult()!=null&&done.getResult().isSuccess()&&done.getResult().getData()!=null)duration=done.getResult().getData().getEstimatedDurationMinutes();render(d);});
     }
     private static boolean confirmed(DocumentSnapshot s){return s!=null&&s.exists()&&!s.getMetadata().isFromCache()&&!s.getMetadata().hasPendingWrites();}
     private void render(AlertDialog d){
         if(!valid(d)||busy)return;boolean ok=confirmed(liveToken)&&uid.equals(liveToken.getString("userId"));
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.getString("status"))&&"ONLINE".equals(liveToken.getString("source")));
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.toObject(TokenModel.class).getStatus())&&"ONLINE".equals(liveToken.getString("source")));
         if(!ok){d.setMessage("Live token unavailable. Reconnect to confirm the current status.");return;}
-        String status=liveToken.getString("status");String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");String bay=liveToken.getString("counterId");if(bay!=null)msg+="\nAssigned bay reference: "+bay;
+        String status=liveToken.toObject(TokenModel.class).getStatus();String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");String bay=liveToken.getString("counterId");if(bay!=null)msg+="\nAssigned bay reference: "+bay;
         if(confirmed(liveQueue)&&Objects.equals(liveToken.getString("queueId"),liveQueue.getId())){
             Long count=liveQueue.getLong("waitingCount");msg+="\nQueue: "+liveQueue.getString("status")+"\nTotal waiting: "+(count==null?"Unavailable":count);
             if("WAITING".equals(status)){long n=QueueCustomerPolicy.earlierBound(liveToken.getLong("sequenceNumber"),count);long estimate=QueueCustomerPolicy.workload(liveToken.getLong("sequenceNumber"),count,duration);if(n>=0)msg+="\nEarlier waiting tokens: at most "+n;if(estimate>=0)msg+="\nEarlier waiting work: up to "+estimate+" min at nominal duration (not a personal ETA).";msg+="\nExact position and personal ETA unavailable.";}
@@ -71,6 +71,6 @@ final class QueueCustomerDialogs {
     }
     private void confirmCancel(TokenModel item,Runnable refresh){
         AlertDialog d=show(new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Cancel "+item.getTokenNumber()+"?").setMessage("Release your active token and leave the queue. This is only allowed while waiting.").setNegativeButton("Keep token",null).setPositiveButton("Cancel token",null));
-        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(valid(d))submit(d,mutations.cancel(item.getTokenId(),item.getQueueId()),ignored->{close();refresh.run();});});
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(x->{if(valid(d))submit(d,mutations.cancel(item),ignored->{close();refresh.run();});});
     }
 }

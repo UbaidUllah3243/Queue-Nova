@@ -366,7 +366,7 @@ public final class CustomerDashboardController {
                 ItemDashboardCardBinding row=card(appointmentSection,"VISIT • "+text(item.getStatus(),"UNKNOWN"),date(item.getStartTime()),text(item.getVehicleLabel(),"Vehicle not specified")+"\nEnd: "+date(item.getEndTime()),item.getAppointmentId()!=null?"View visit":null,()->{int request=generation;appointmentDialogs.manage(item,()->{if(valid(request))open(Page.BOOKINGS);});});
                 compact(row);
                 final int request=generation;
-                if("CONFIRMED".equals(item.getStatus())&&item.getAppointmentId()!=null)NovaWorkspaceUi.secondary(row,"Show QR",()->{if(!valid(request))return;appointments.getPass(item.getAppointmentId()).addOnCompleteListener(done->{if(!valid(request))return;RepositoryResult<String> result=done.isSuccessful()?done.getResult():null;if(result!=null&&result.isSuccess())passes.show("A",result.getData(),date(item.getStartTime()));else android.widget.Toast.makeText(owner.requireContext(),"Booking changed or pass unavailable. Refresh bookings.",android.widget.Toast.LENGTH_LONG).show();});});
+                if("CONFIRMED".equals(item.getStatus())&&item.getAppointmentId()!=null)NovaWorkspaceUi.secondary(row,"Show QR",()->{if(!valid(request))return;passes.show("A",item.getAppointmentId(),date(item.getStartTime()));});
             }
             if (list.size() == 50) card(appointmentSection, "RESULT LIMIT", "50 appointments shown", "Older records are not shown yet.", null, null);
         });

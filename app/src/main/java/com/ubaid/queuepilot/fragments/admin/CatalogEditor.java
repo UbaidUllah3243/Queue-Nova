@@ -61,7 +61,7 @@ final class CatalogEditor {
         show("Edit service center",b.getRoot(),b.formError,()->{
             String name=value(b.orgName),desc=value(b.orgDescription),address=value(b.orgAddress),contact=value(b.orgContact);
             if(!CatalogManagementPolicy.organization(name,desc,address,contact)){error(b.formError,"Enter a valid name, address and optional contact number.");return null;}
-            return repository.updateOrganization(org,name,desc,address,contact);
+            return repository.updateOrganization(org,model.getRevision(),name,desc,address,contact);
         },refresh);
     }
     void service(String org,ServiceModel model,Runnable refresh){

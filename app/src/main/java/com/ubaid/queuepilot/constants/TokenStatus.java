@@ -33,21 +33,6 @@ public final class TokenStatus {
             String currentStatus,
             String nextStatus) {
 
-        if (WAITING.equals(currentStatus)) {
-            return CALLED.equals(nextStatus)
-                    || CANCELLED.equals(nextStatus);
-        }
-
-        if (CALLED.equals(currentStatus)) {
-            return SERVING.equals(nextStatus)
-                    || NO_SHOW.equals(nextStatus)
-                    || CANCELLED.equals(nextStatus);
-        }
-
-        if (SERVING.equals(currentStatus)) {
-            return COMPLETED.equals(nextStatus);
-        }
-
-        return false;
+        return com.ubaid.queuepilot.utils.QueueOperatorPolicy.canMove(currentStatus,nextStatus);
     }
 }

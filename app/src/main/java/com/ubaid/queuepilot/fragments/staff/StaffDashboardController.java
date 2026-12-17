@@ -316,8 +316,22 @@ public final class StaffDashboardController {
             NovaWorkspaceUi.secondary(hero,"Scan pass",()->{if(valid(req))scanHome();});
             hero.cardAction.setEnabled(false);
             final String day=QueueCustomerPolicy.today(System.currentTimeMillis());
-            LinearLayout metrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Waiting today","Completed today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
-            request(queues.listServiceQueues(org,sid,day),list->{long waiting=0,completed=0;boolean known=true,completeKnown=true,canCall=false;for(QueueModel q:list){if(!scopedQueue(q,sid,day))continue;Long w=q.getWaitingCount(),c=q.getCompletedCount();if(w==null||w<0)known=false;else waiting+=w;if(c==null||c<0)completeKnown=false;else completed+=c;if(QueueOperatorPolicy.processing(q.getStatus()))canCall=true;}String suffix=list.size()>=50?"+":"";NovaWorkspaceUi.metricValue(metrics,0,known?waiting+suffix:"—");NovaWorkspaceUi.metricValue(metrics,1,completeKnown?completed+suffix:"—");hero.cardAction.setEnabled(canCall);},e->{NovaWorkspaceUi.metricValue(metrics,0,"—");NovaWorkspaceUi.metricValue(metrics,1,"—");});
+            LinearLayout metrics=NovaWorkspaceUi.metrics(ui.dashContent,new String[]{"Service waiting","Service completed today"},new String[]{"…","…"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_check});
+            request(queues.listServiceQueues(org,sid,day),list->{
+                long waiting=0;
+                boolean known=true,canCall=false;
+                for(QueueModel q:list){
+                    if(!scopedQueue(q,sid,day))continue;
+                    Long w=q.getWaitingCount();
+                    if(w==null||w<0)known=false;else waiting+=w;
+                    if("OPEN".equals(q.getStatus())&&w!=null&&w>0)canCall=true;
+                }
+                NovaWorkspaceUi.metricValue(metrics,0,known?String.valueOf(waiting):"—");
+                hero.cardAction.setEnabled(canCall);
+            },e->NovaWorkspaceUi.metricValue(metrics,0,"—"));
+            request(queues.finishedOn(org,sid,day),
+                    count->NovaWorkspaceUi.metricValue(metrics,1,String.valueOf(count)),
+                    e->NovaWorkspaceUi.metricValue(metrics,1,"—"));
             NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
             NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Walk-in","Visits","Bays","Queues"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings,R.drawable.ic_nova_wrench,R.drawable.ic_staff_queue},new Runnable[]{()->{if(valid(req))chooseTodayQueue(q->{if(!"OPEN".equals(q.getStatus())){new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setMessage("This queue is paused. New walk-ins are unavailable.").setPositiveButton("OK",null).show();return;}walkIns.issue(org,sid,q.getQueueId(),()->valid(req),()->open(Page.HOME));});},()->open(Page.VISITS),()->open(Page.BAYS),()->{chosenQueueDay=null;open(Page.QUEUES);}});
             NovaWorkspaceUi.section(ui.dashContent,"Service bays");
@@ -370,8 +384,8 @@ public final class StaffDashboardController {
                 for (TokenModel t : list) {
                     if (!org.equals(t.getOrganizationId()) || !selectedService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) continue;
                     String number = text(t.getTokenNumber(), "Token"), status = text(t.getStatus(), "Unknown status");
-                    String body=text(t.getVehicleLabel(),"Vehicle not specified")+" • "+("WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay reference: "+t.getCounterId());
-                    ItemDashboardCardBinding row=card(status,number,body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,selectedService,queueId,t,()->open(Page.TOKENS)));compact(row);
+                    String body=text(t.getVehicleLabel(),"Vehicle not specified")+" • "+(t.getSource()==null?"Next in line":"WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay reference: "+t.getCounterId());
+                    ItemDashboardCardBinding row=card(status,number,body,!"EXPIRED".equals(t.getStatus())&&QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,selectedService,queueId,t,()->open(Page.TOKENS)));compact(row);
                     if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(t.getStatus())&&StaffDashboardPolicy.validId(t.getTokenId())){final int req=generation;NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(req))passes.show("T",t.getTokenId(),number);});}
                     registerRow(row.getRoot(),status,null,status,number,body);
                 }
@@ -386,9 +400,9 @@ public final class StaffDashboardController {
         ItemDashboardCardBinding actions=card("OPERATIONS OVERVIEW","Process queue","Call the earliest waiting customer or verify a pass.","Call next",()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));compact(actions);
         NovaWorkspaceUi.secondary(actions,"Scan pass",()->{if(valid(req))scanner.open("T",org,service,id,()->valid(req),t->queueDialogs.token(org,service,id,t,()->open(Page.TOKENS)),a->{});});
         if("OPEN".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))NovaWorkspaceUi.setting(ui.dashContent,"Register walk-in","Issue a guest token",R.drawable.ic_nova_ticket,()->{if(valid(req))walkIns.issue(org,service,id,()->valid(req),()->open(Page.TOKENS));});
-        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
-        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
-        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,"CLOSED",()->open(Page.TOKENS)));
+        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,q.getRevision(),"PAUSED",()->open(Page.TOKENS)));
+        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,q.getRevision(),"OPEN",()->open(Page.TOKENS)));
+        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,q.getRevision(),"CLOSED",()->open(Page.TOKENS)));
     }
     private void visitList() {
         heading("Appointments", serviceName + " • Recent scheduled visits");
@@ -404,7 +418,7 @@ public final class StaffDashboardController {
                 if (!org.equals(a.getOrganizationId()) || !selectedService.equals(a.getServiceId())) continue;
                 String title = text(a.getVehicleLabel(), "Vehicle not specified"), status = text(a.getStatus(), "Unknown status");
                 String body = date(a.getStartTime()) + " – " + date(a.getEndTime()) + "\n" + text(a.getNotes(), "No notes");
-                ItemDashboardCardBinding row = card(status,title,body,("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS))); compact(row);registerRow(row.getRoot(),status,a.getStartTime(),status,title,body);
+                ItemDashboardCardBinding row = card(status,title,body,("CONFIRMED".equals(a.getStatus())||"OVERDUE".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS))); compact(row);registerRow(row.getRoot(),status,a.getStartTime(),status,title,body);
             }
             finishFilters();
         }, this::dataFailure);

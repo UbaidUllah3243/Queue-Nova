@@ -22,7 +22,7 @@ public final class TokenRepository extends BaseRepository {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId, serviceId, queueId)) return invalid();
-        return list(collection(FirestoreCollections.TOKENS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereEqualTo("queueId", queueId).orderBy("sequenceNumber", Query.Direction.ASCENDING), TokenModel.class, user);
+        return list(collection(FirestoreCollections.TOKENS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereEqualTo("assignedStaffId", user).whereEqualTo("queueId", queueId).orderBy("sequenceNumber", Query.Direction.ASCENDING), TokenModel.class, user);
     }
     public Task<RepositoryResult<ActiveTokenLockModel>> getMyActiveLock(String queueId) {
         String user = uid();

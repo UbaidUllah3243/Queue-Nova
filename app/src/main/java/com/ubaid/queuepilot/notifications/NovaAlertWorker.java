@@ -23,11 +23,11 @@ public final class NovaAlertWorker extends Worker {
             long now=System.currentTimeMillis();boolean changed=false;
             QuerySnapshot tokens=Tasks.await(db.collection("tokens").whereEqualTo("userId",uid).orderBy("createdAt",Query.Direction.DESCENDING).limit(50).get(Source.SERVER),25,TimeUnit.SECONDS);
             if(!valid(uid))return Result.success();
-            for(DocumentSnapshot d:tokens){if(!uid.equals(d.getString("userId")))continue;String title=AlertPolicy.token(d.getString("status"),time(d,"completedAt"),now);if(title!=null)changed|=NovaAlerts.record(c,uid,"token:"+d.getId(),title);}
+            for(DocumentSnapshot d:tokens){if(!uid.equals(d.getString("userId")))continue;String title=AlertPolicy.token(d.toObject(com.ubaid.queuepilot.models.TokenModel.class).effectiveAt(now),time(d,"completedAt"),now);if(title!=null)changed|=NovaAlerts.record(c,uid,"token:"+d.getId(),title);}
             if(changed)NovaAlerts.notifyUpdate(c,uid);
-            QuerySnapshot visits=Tasks.await(db.collection("scheduled_visits").whereEqualTo("userId",uid).orderBy("startTime",Query.Direction.DESCENDING).limit(50).get(Source.SERVER),25,TimeUnit.SECONDS);
+            QuerySnapshot visits=Tasks.await(db.collection("visits").whereEqualTo("userId",uid).orderBy("startTime",Query.Direction.DESCENDING).limit(50).get(Source.SERVER),25,TimeUnit.SECONDS);
             if(!valid(uid))return Result.success();changed=false;
-            for(DocumentSnapshot d:visits){if(!uid.equals(d.getString("userId")))continue;String title=AlertPolicy.appointment(d.getString("status"),time(d,"startTime"),now);Timestamp version=d.getTimestamp("updatedAt");if(title!=null&&version!=null)changed|=NovaAlerts.record(c,uid,"visit:"+d.getId()+":"+version.getSeconds()+":"+version.getNanoseconds(),title);}
+            for(DocumentSnapshot d:visits){if(!uid.equals(d.getString("userId")))continue;String title=AlertPolicy.appointment(d.toObject(com.ubaid.queuepilot.models.AppointmentModel.class).effectiveAt(now),time(d,"startTime"),now);Timestamp version=d.getTimestamp("updatedAt");if(title!=null&&version!=null)changed|=NovaAlerts.record(c,uid,"visit:"+d.getId()+":"+version.getSeconds()+":"+version.getNanoseconds(),title);}
             if(changed)NovaAlerts.notifyUpdate(c,uid);return Result.success();
         }catch(Exception e){return valid(uid)&&getRunAttemptCount()<2?Result.retry():Result.success();}
     }

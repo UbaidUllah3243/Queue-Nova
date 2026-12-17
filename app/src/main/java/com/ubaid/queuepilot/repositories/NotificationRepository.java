@@ -8,6 +8,12 @@ import java.util.List;
 import com.google.firebase.firestore.DocumentReference;
 
 public final class NotificationRepository extends BaseRepository {
+    public LiveRecords observe(androidx.lifecycle.LifecycleOwner owner,
+            java.util.function.Consumer<RepositoryResult<com.google.firebase.firestore.QuerySnapshot>> observer) {
+        return new LiveRecords(owner,collection(FirestoreCollections.NOTIFICATIONS)
+                .whereEqualTo("userId",uid()).orderBy("createdAt",Query.Direction.DESCENDING),observer);
+    }
+
     public Task<RepositoryResult<List<NotificationModel>>> listMyNotifications() {
         String user = uid();
         if (user == null) return signedOut();

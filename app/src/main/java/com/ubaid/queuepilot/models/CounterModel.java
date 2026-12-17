@@ -5,6 +5,7 @@ import com.google.firebase.Timestamp;
 
 import java.util.List;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class CounterModel {
 
     private String counterId;
@@ -141,5 +142,16 @@ public class CounterModel {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
-}
 
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private java.util.Map<String,Object> occupancy;
+    public java.util.Map<String,Object> getOccupancy() { return occupancy; }
+    public void setOccupancy(java.util.Map<String,Object> value) { occupancy = value; }
+}

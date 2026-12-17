@@ -21,6 +21,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix '.local'
+            // CI outage probes use explicit ADB reverse. No runtime host selection.
+            def tunnel = providers.gradleProperty("queueNovaReverse").orNull == "true"
+            buildConfigField 'String', 'DEMO_HOST', tunnel ? '"127.0.0.1"' : '"10.0.2.2"'
+        }
         release {
             optimization {
                 enable false
@@ -34,7 +40,17 @@ android {
     }
 
     buildFeatures {
+        buildConfig true
         viewBinding true
+    }
+}
+
+// The debug application initializes a demo-only default app before SDK consumers.
+// Never process the real installation's google-services.json for this variant.
+afterEvaluate {
+    tasks.named('processDebugGoogleServices').configure { task ->
+        task.googleServicesJsonFiles.set([file('src/debug/demo-services.json')])
+        task.googleServicesJsonFiles.disallowChanges()
     }
 }
 

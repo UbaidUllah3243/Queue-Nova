@@ -3,6 +3,7 @@ package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class AppointmentSlotModel {
 
     private String slotId;
@@ -112,5 +113,20 @@ public class AppointmentSlotModel {
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
     }
-}
 
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private com.google.firebase.Timestamp updatedAt;
+    public com.google.firebase.Timestamp getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(com.google.firebase.Timestamp value) { updatedAt = value; }
+
+    private Long offerRevision;
+    public Long getOfferRevision() { return offerRevision; }
+    public void setOfferRevision(Long value) { offerRevision = value; }
+}

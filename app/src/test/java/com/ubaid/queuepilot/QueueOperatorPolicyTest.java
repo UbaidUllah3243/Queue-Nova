@@ -9,7 +9,7 @@ public class QueueOperatorPolicyTest {
     @Test public void waitingCanCall(){assertTrue(QueueOperatorPolicy.canMove("WAITING","CALLED"));}
     @Test public void waitingCanCancel(){assertTrue(QueueOperatorPolicy.canMove("WAITING","CANCELLED"));}
     @Test public void cannotSkipCall(){assertFalse(QueueOperatorPolicy.canMove("WAITING","SERVING"));}
-    @Test public void calledCanStart(){assertTrue(QueueOperatorPolicy.canMove("CALLED","SERVING"));}
+    @Test public void unverifiedCallCannotStart(){assertFalse(QueueOperatorPolicy.canMove("CALLED","SERVING"));}
     @Test public void calledCanNoShow(){assertTrue(QueueOperatorPolicy.canMove("CALLED","NO_SHOW"));}
     @Test public void servingCanComplete(){assertTrue(QueueOperatorPolicy.canMove("SERVING","COMPLETED"));}
     @Test public void terminalCannotReopen(){assertFalse(QueueOperatorPolicy.canMove("COMPLETED","WAITING"));}

@@ -76,6 +76,16 @@ public abstract class BaseRepository {
         return adapt(query.limit(PAGE_LIMIT).get(Source.SERVER), snapshot ->
                 sessionResult(expectedUid, snapshot.toObjects(type)));
     }
+    protected <T> Task<RepositoryResult<List<T>>> operatorList(Query query,Class<T> type,String user,String assignment) {
+        if(user==null)return signedOut();
+        return new UserRepository().getMyProfile().onSuccessTask(profile->{
+            if(!profile.isSuccess())return failure(profile.getError(),profile.getMessage());
+            if(!Objects.equals(user,uid()))return signedOut();
+            Query scoped="ADMIN".equals(profile.getData().getRole())?query:query.whereEqualTo(assignment,user);
+            return list(scoped,type,user);
+        });
+    }
+
     protected Task<RepositoryResult<Void>> write(Task<Void> operation, String expectedUid) {
         return adapt(operation, ignored -> sessionResult(expectedUid, null));
     }

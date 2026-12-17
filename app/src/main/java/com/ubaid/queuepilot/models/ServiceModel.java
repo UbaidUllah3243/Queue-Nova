@@ -5,6 +5,7 @@ import com.google.firebase.Timestamp;
 
 import java.util.List;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class ServiceModel {
 
     private String serviceId;
@@ -193,4 +194,12 @@ public class ServiceModel {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
 }

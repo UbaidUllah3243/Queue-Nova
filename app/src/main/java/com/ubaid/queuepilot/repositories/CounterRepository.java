@@ -17,7 +17,7 @@ public final class CounterRepository extends BaseRepository {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId, serviceId)) return invalid();
-        return list(collection(FirestoreCollections.COUNTERS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId), CounterModel.class, user);
+        return operatorList(collection(FirestoreCollections.COUNTERS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId), CounterModel.class, user, "assignedStaffId");
     }
 
 }

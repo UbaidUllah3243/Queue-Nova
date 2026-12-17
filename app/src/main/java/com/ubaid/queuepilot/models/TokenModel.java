@@ -2,7 +2,10 @@
 package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
+import com.ubaid.queuepilot.domain.BusinessClock;
+import com.ubaid.queuepilot.domain.Decisions;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class TokenModel {
 
     private String tokenId;
@@ -164,8 +167,15 @@ public class TokenModel {
         this.source = source;
     }
 
-    public String getStatus() {
-        return status;
+    @com.google.firebase.firestore.Exclude
+    public String getStoredStatus() { return status; }
+
+    public String getStatus() { return effectiveAt(BusinessClock.PILOT.now()); }
+
+    public String effectiveAt(long now) {
+        long end = expiryBoundary != null ? expiryBoundary.toDate().getTime()
+                : createdAt == null ? 0 : BusinessClock.PILOT.midnight(createdAt.toDate().getTime(), 1);
+        return Decisions.token(status, arrivedAt != null, end, now);
     }
 
     public void setStatus(String status) {
@@ -213,4 +223,56 @@ public class TokenModel {
     public void setCancelledAt(Timestamp cancelledAt) {
         this.cancelledAt = cancelledAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private com.google.firebase.Timestamp updatedAt;
+    public com.google.firebase.Timestamp getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(com.google.firebase.Timestamp value) { updatedAt = value; }
+
+    private Timestamp arrivedAt;
+    public Timestamp getArrivedAt() { return arrivedAt; }
+    public void setArrivedAt(Timestamp value) { arrivedAt = value; }
+
+    private Timestamp expiryBoundary;
+    public Timestamp getExpiryBoundary() { return expiryBoundary; }
+    public void setExpiryBoundary(Timestamp value) { expiryBoundary = value; }
+
+    private Timestamp noShowAt;
+    public Timestamp getNoShowAt() { return noShowAt; }
+    public void setNoShowAt(Timestamp value) { noShowAt = value; }
+
+    private String assignedStaffId;
+    public String getAssignedStaffId() { return assignedStaffId; }
+    public void setAssignedStaffId(String value) { assignedStaffId = value; }
+
+    private String vehicleType;
+    public String getVehicleType() { return vehicleType; }
+    public void setVehicleType(String value) { vehicleType = value; }
+
+    private String issueDay;
+    public String getIssueDay() { return issueDay; }
+    public void setIssueDay(String value) { issueDay = value; }
+
+    private String serviceNotes;
+    public String getServiceNotes() { return serviceNotes; }
+    public void setServiceNotes(String value) { serviceNotes = value; }
+
+    private Long credentialVersion;
+    public Long getCredentialVersion() { return credentialVersion; }
+    public void setCredentialVersion(Long value) { credentialVersion = value; }
+
+    private Long policyVersion;
+    public Long getPolicyVersion() { return policyVersion; }
+    public void setPolicyVersion(Long value) { policyVersion = value; }
+
+    private java.util.Map<String,Object> snapshot;
+    public java.util.Map<String,Object> getSnapshot() { return snapshot; }
+    public void setSnapshot(java.util.Map<String,Object> value) { snapshot = value; }
 }

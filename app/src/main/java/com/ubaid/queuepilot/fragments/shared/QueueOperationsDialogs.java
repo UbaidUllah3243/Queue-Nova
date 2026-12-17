@@ -40,7 +40,7 @@ public final class QueueOperationsDialogs {
         });
     }
     public void openToday(String org,String service,Runnable refresh){confirm("Open today's queue?","A single queue is created for this service and Pakistan service date. Existing queues are not reset.",false,n->repo.openToday(org,service),refresh);}
-    public void state(String org,String service,String queue,String status,Runnable refresh){confirm("Set queue to "+status+"?","Pausing stops new tokens. Closing requires no waiting or processing tokens.",false,n->repo.state(org,service,queue,status),refresh);}
+    public void state(String org,String service,String queue,Long revision,String status,Runnable refresh){confirm("Set queue to "+status+"?","Pausing stops new tokens. Closing requires no waiting or processing tokens.",false,n->repo.state(org,service,queue,revision,status),refresh);}
     public void next(String org,String service,String queue,Runnable refresh){
         close();AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Find next customer").setMessage("Checking the server…").setNegativeButton("Cancel",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
         repo.nextWaiting(org,service,queue).addOnCompleteListener(done->{
@@ -57,24 +57,29 @@ public final class QueueOperationsDialogs {
             if(dialog!=loading||!owner.isAdded()||owner.getView()==null)return;
             RepositoryResult<List<CounterModel>> r=done.isSuccessful()?done.getResult():null;loading.dismiss();
             if(r==null||!r.isSuccess()||r.getData()==null){Toast.makeText(owner.requireContext(),"Unable to load bays. Refresh before retrying.",Toast.LENGTH_LONG).show();return;}
-            String uid=com.google.firebase.auth.FirebaseAuth.getInstance().getUid();
+            String uid=com.ubaid.queuepilot.firebase.FirebaseManager.getInstance().getCurrentUserId();
             List<CounterModel> available=new ArrayList<>();for(CounterModel b:r.getData())if(Boolean.TRUE.equals(b.getIsActive())&&"AVAILABLE".equals(b.getStatus())&&b.getCurrentTokenId()==null)available.add(b);
             available.sort(Comparator.comparingInt((CounterModel b)->Objects.equals(uid,b.getAssignedStaffId())?0:b.getAssignedStaffId()==null?1:2).thenComparing(b->String.valueOf(b.getCounterName())));
             List<String> names=new ArrayList<>();for(CounterModel b:available)names.add(String.valueOf(b.getCounterName())+(Objects.equals(uid,b.getAssignedStaffId())?" • Your bay":b.getAssignedStaffId()==null?" • Unassigned":" • Assigned"));
-            names.add("Legacy single lane (no bay)");
+            if(names.isEmpty()){Toast.makeText(owner.requireContext(),"No available service bay",Toast.LENGTH_LONG).show();return;}
             AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Call "+t.getTokenNumber()+" • Select bay").setItems(names.toArray(new String[0]),(x,i)->{
                 String bid=i<available.size()?available.get(i).getCounterId():null;
-                confirm("Call "+t.getTokenNumber()+"?",String.valueOf(t.getVehicleLabel())+"\n"+names.get(i)+"\nAvailability and permissions are validated on the server.",false,n->repo.move(org,service,queue,t.getTokenId(),"CALLED",n,bid),refresh);
+                confirm("Call "+t.getTokenNumber()+"?",String.valueOf(t.getVehicleLabel())+"\n"+names.get(i)+"\nAvailability and permissions are validated on the server.",false,n->repo.move(org,service,queue,t,"CALLED",n,bid),refresh);
             }).setNegativeButton("Cancel",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
         });
     }
     public void token(String org,String service,String queue,TokenModel t,Runnable refresh){
         String[] labels,states;switch(t.getStatus()){
+            case "EXPIRED":labels=new String[]{"Release expired token"};states=new String[]{"EXPIRED"};break;
             case "WAITING":labels=new String[]{"Cancel waiting token"};states=new String[]{"CANCELLED"};break;
-            case "CALLED":labels=new String[]{"Start service","Mark no-show"};states=new String[]{"SERVING","NO_SHOW"};break;
+            case "CALLED":if(t.getArrivedAt()==null){
+                labels=new String[]{"Mark no-show"};states=new String[]{"NO_SHOW"};
+            }else{
+                labels=new String[]{"Start service"};states=new String[]{"SERVING"};
+            }break;
             case "SERVING":labels=new String[]{"Complete service"};states=new String[]{"COMPLETED"};break;
             default:return;
         }
-        close();AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(t.getTokenNumber()+(t.getCounterId()==null?"":" • Assigned bay")).setItems(labels,(x,i)->confirm(labels[i]+"?",String.valueOf(t.getVehicleLabel()),"COMPLETED".equals(states[i]),n->repo.move(org,service,queue,t.getTokenId(),states[i],n),refresh)).setNegativeButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
+        close();AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(t.getTokenNumber()+(t.getCounterId()==null?"":" • Assigned bay")).setItems(labels,(x,i)->confirm(labels[i]+"?",String.valueOf(t.getVehicleLabel()),"COMPLETED".equals(states[i]),n->repo.move(org,service,queue,t,states[i],n),refresh)).setNegativeButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
     }
 }

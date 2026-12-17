@@ -6,23 +6,37 @@ service cloud.firestore {
     function own(uid) { return signedIn() && request.auth.uid == uid; }
     function profilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function active() {
-      return verified() && exists(profilePath()) && get(profilePath()).data.accountStatus == 'ACTIVE';
+      return verified() && exists(profilePath()) && get(profilePath()).data.uid == request.auth.uid
+        && get(profilePath()).data.accountStatus == 'ACTIVE';
+    }
+    function center(org) {
+      let c = get(/databases/$(database)/documents/organizations/$(org)).data;
+      return c.organizationId == org && c.isActive == true && c.industry == 'AUTOMOTIVE';
     }
     function membershipPath(org) {
       return /databases/$(database)/documents/organizations/$(org)/memberships/$(request.auth.uid);
     }
-    function admin(org) {
-      return active() && exists(membershipPath(org))
-        && get(membershipPath(org)).data.isActive == true
-        && get(membershipPath(org)).data.role == 'ADMIN';
+    function member(org, role) {
+      return active() && get(profilePath()).data.role == role && center(org) && exists(membershipPath(org))
+        && get(membershipPath(org)).data.role == role && get(membershipPath(org)).data.isActive == true
+        && get(membershipPath(org)).data.userId == request.auth.uid
+        && get(membershipPath(org)).data.organizationId == org;
     }
-    function manages(org, serviceId) {
-      return active() && exists(membershipPath(org))
-        && get(membershipPath(org)).data.isActive == true
-        && (get(membershipPath(org)).data.role == 'ADMIN'
-          || (get(membershipPath(org)).data.role == 'STAFF'
-            && serviceId in get(membershipPath(org)).data.assignedServiceIds));
+    function admin(org) { return member(org,'ADMIN'); }
+    function staff(d) {
+      return member(d.organizationId,'STAFF')
+        && d.serviceId in get(membershipPath(d.organizationId)).data.assignedServiceIds;
     }
+    function assigned(d) {
+      return admin(d.organizationId) || (staff(d) && d.assignedStaffId == request.auth.uid);
+    }
+    function owner(d) { return active() && d.userId == request.auth.uid; }
+    function publishedService(d) {
+      let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
+      return center(d.organizationId) && s.organizationId == d.organizationId && s.isActive == true;
+    }
+    function catalog(d) { return active() && d.isActive == true && center(d.organizationId); }
+    function scoped(d) { return admin(d.organizationId) || staff(d); }
     function limited() { return request.query.limit != null && request.query.limit <= 50; }
     function textBetween(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
     function phone(v) {
@@ -32,47 +46,6 @@ service cloud.firestore {
     function profileFields(d) {
       return textBetween(d.fullName, 2, 100) && phone(d.phoneNumber);
     }
-    function vehicleFields(d) {
-      return textBetween(d.manufacturer, 1, 80) && textBetween(d.model, 1, 80)
-        && d.manufacturingYear is int && d.manufacturingYear >= 1900
-        && d.manufacturingYear <= request.time.year() + 1
-        && textBetween(d.registrationNumber, 2, 20)
-        && d.registrationNumber.matches('[A-Za-z0-9 -]+')
-        && d.registrationNumber.matches('.*[A-Za-z0-9].*')
-        && d.vehicleType in ['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER']
-        && d.fuelType in ['PETROL','DIESEL','HYBRID','ELECTRIC','CNG','OTHER']
-        && textBetween(d.color, 0, 50);
-    }
-    function ownRecord() { return active() && resource.data.userId == request.auth.uid; }
-    function serviceOperator() { return manages(resource.data.organizationId, resource.data.serviceId); }
-
-
-    function catalogAdmin(org) {
-      return admin(org) && get(profilePath()).data.role == 'ADMIN'
-        && exists(/databases/$(database)/documents/organizations/$(org))
-        && get(/databases/$(database)/documents/organizations/$(org)).data.organizationId == org
-        && get(/databases/$(database)/documents/organizations/$(org)).data.isActive == true
-        && get(/databases/$(database)/documents/organizations/$(org)).data.industry == 'AUTOMOTIVE';
-    }
-    function organizationDetails(d) {
-      return textBetween(d.name,2,100) && textBetween(d.description,0,1000)
-        && textBetween(d.address,2,300) && phone(d.contactNumber);
-    }
-    function serviceFields(d) {
-      return d.keys().hasAll(['serviceId','organizationId','name','description','category','currencyCode','estimatedDurationMinutes','priceMinorUnits','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','createdAt','updatedAt'])
-        && d.keys().hasOnly(['serviceId','organizationId','name','description','category','currencyCode','estimatedDurationMinutes','priceMinorUnits','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','createdAt','updatedAt'])
-        && textBetween(d.name,2,100) && textBetween(d.description,0,1000) && textBetween(d.category,2,80)
-        && d.currencyCode == 'PKR' && d.priceMinorUnits is int && d.priceMinorUnits >= 0 && d.priceMinorUnits <= 100000000
-        && d.estimatedDurationMinutes is int && d.estimatedDurationMinutes >= 5 && d.estimatedDurationMinutes <= 480
-        && d.maximumDailyTokens is int && d.maximumDailyTokens >= 1 && d.maximumDailyTokens <= 1000
-        && d.supportedVehicleTypes is list && d.supportedVehicleTypes.size() >= 1 && d.supportedVehicleTypes.size() <= 6
-        && d.supportedVehicleTypes.hasOnly(['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER'])
-        && d.supportedVehicleTypes.toSet().size() == d.supportedVehicleTypes.size()
-        && d.supportsAppointments is bool && d.supportsWalkIns is bool && d.isActive is bool
-        && (!d.isActive || d.supportsAppointments || d.supportsWalkIns)
-        && d.createdAt is timestamp && d.updatedAt == request.time;
-    }
-
     match /users/{uid} {
       // Own missing profile must be readable for the initialization transaction.
       allow get: if verified() && own(uid);
@@ -93,468 +66,82 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
     match /organizations/{org} {
-      allow get: if active() && ((resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE') || admin(org));
-      allow list: if active() && limited() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
-      allow update: if catalogAdmin(org)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','address','contactNumber'])
-        && organizationDetails(request.resource.data);
+      allow get: if active() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
+      allow list: if limited() && active() && resource.data.isActive == true && resource.data.industry == 'AUTOMOTIVE';
       match /memberships/{uid} {
-        allow get: if active() && (own(uid) || admin(org));
+        allow get: if (active() && own(uid)) || admin(org);
         allow list: if limited() && admin(org);
-        // Privileged provisioning is console/trusted-admin only at this stage.
       }
+      match /policies/current { allow get: if active() && center(org); }
     }
     match /services/{id} {
-      allow get: if active() && (resource.data.isActive == true || serviceOperator());
-      allow list: if active() && limited() && (resource.data.isActive == true || admin(resource.data.organizationId));
-      allow create: if catalogAdmin(request.resource.data.organizationId)
-        && request.resource.data.serviceId == id && serviceFields(request.resource.data)
-        && request.resource.data.createdAt == request.time;
-      allow update: if catalogAdmin(resource.data.organizationId)
-        && request.resource.data.serviceId == id
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','category','priceMinorUnits','estimatedDurationMinutes','maximumDailyTokens','supportedVehicleTypes','supportsAppointments','supportsWalkIns','isActive','updatedAt'])
-        && serviceFields(request.resource.data);
-      // No hard deletion: retain references for bookings and history.
+      allow get: if catalog(resource.data) || admin(resource.data.organizationId);
+      allow list: if limited() && (catalog(resource.data) || admin(resource.data.organizationId));
     }
     match /vehicles/{id} {
-      // A create transaction reads the proposed document first; a missing record contains no private data.
-      allow get: if active() && (!exists(/databases/$(database)/documents/vehicles/$(id)) || ownRecord());
-      allow list: if limited() && ownRecord();
-      allow create: if active() && get(profilePath()).data.role == 'CUSTOMER'
-        && request.resource.data.keys().hasAll(['vehicleId','userId','manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','isActive','createdAt','updatedAt'])
-        && request.resource.data.keys().hasOnly(['vehicleId','userId','manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','isActive','createdAt','updatedAt'])
-        && request.resource.data.vehicleId == id && request.resource.data.userId == request.auth.uid
-        && request.resource.data.isActive == true && vehicleFields(request.resource.data)
-        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
-      allow update: if ownRecord() && get(profilePath()).data.role == 'CUSTOMER'
-        && request.resource.data.vehicleId == id
-        && request.resource.data.updatedAt == request.time
-        && ((resource.data.isActive == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['manufacturer','model','manufacturingYear','registrationNumber','vehicleType','fuelType','color','updatedAt'])
-          && vehicleFields(request.resource.data))
-        || (resource.data.isActive is bool && request.resource.data.isActive is bool
-          && resource.data.isActive != request.resource.data.isActive
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive','updatedAt'])
-          && (!request.resource.data.isActive || vehicleFields(request.resource.data))));
-      // Archive/reactivate only. Existing bookings and history remain intact.
-      // Future booking creation must check active vehicle ownership in rules and transaction.
+      allow get: if owner(resource.data);
+      allow list: if limited() && owner(resource.data);
     }
-    function queuePath(q) { return /databases/$(database)/documents/queues/$(q); }
-    function tokenPath(t) { return /databases/$(database)/documents/tokens/$(t); }
-    function lockPath(q) { return /databases/$(database)/documents/queues/$(q)/active_tokens/$(request.auth.uid); }
-    function customer() { return active() && get(profilePath()).data.role == 'CUSTOMER'; }
-    function samePilotDay(q) {
-      return q.openedAt is timestamp && q.openedAt <= request.time
-        && (q.openedAt + duration.value(5, 'h')).date() == (request.time + duration.value(5, 'h')).date();
+    match /queueSummaries/{id} {
+      allow get: if active() && (publishedService(resource.data) || scoped(resource.data));
+      allow list: if limited() && active() && (publishedService(resource.data) || scoped(resource.data));
     }
-    function queueLink(q, id, t) {
-      return q.queueId == id && t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
-        && t.userId == request.auth.uid;
-    }
-    function guestToken(t) {
-      return t.source == 'WALK_IN' && t.userId == null && t.vehicleId == null && t.appointmentId == null;
-    }
-    function guestLabel(t,s) {
-      let parts = t.vehicleLabel.split(' • ');
-      return parts.size() == 2 && parts[0] in s.supportedVehicleTypes
-        && parts[0] in ['CAR','MOTORCYCLE','SUV','VAN','PICKUP','OTHER']
-        && parts[1].matches('[A-Z0-9 -]{2,20}') && parts[1].matches('.*[A-Z0-9].*');
-    }
-    function ownedVehicle(t,s) {
-      let v = get(/databases/$(database)/documents/vehicles/$(t.vehicleId)).data;
-      return v.vehicleId == t.vehicleId && v.userId == request.auth.uid && v.isActive == true
-        && v.vehicleType in s.supportedVehicleTypes && t.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber;
-    }
-    function allowedServiceVehicle(q,t) {
-      let s = get(/databases/$(database)/documents/services/$(q.serviceId)).data;
-      let o = get(/databases/$(database)/documents/organizations/$(q.organizationId)).data;
-      return s.serviceId == q.serviceId && s.organizationId == q.organizationId && s.isActive == true && s.supportsWalkIns == true
-        && s.maximumDailyTokens is int && q.lastIssuedNumber < s.maximumDailyTokens
-        && o.organizationId == q.organizationId && o.industry == 'AUTOMOTIVE' && o.isActive == true
-        && (t.source == 'WALK_IN' ? guestLabel(t,s) : ownedVehicle(t,s));
-    }
-    function onlineIssue(id,old,t) {
-      let l = getAfter(lockPath(id)).data;
-      return customer() && t.source == 'ONLINE' && queueLink(old,id,t) && !exists(lockPath(id))
-        && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId && l.userId == request.auth.uid && l.createdAt == request.time;
-    }
-    function issueQueue(id,old,next) {
-      let t = getAfter(tokenPath(next.mutationTokenId)).data;
-      return old.status == 'OPEN' && samePilotDay(old)
-        && old.lastIssuedNumber is int && old.lastIssuedNumber >= 0 && old.waitingCount is int && old.waitingCount >= 0
-        && next.lastIssuedNumber is int && next.waitingCount is int
-        && next.lastIssuedNumber == old.lastIssuedNumber + 1 && next.waitingCount == old.waitingCount + 1
-        && !exists(tokenPath(next.mutationTokenId))
-        && old.queueId == id && t.queueId == id && t.organizationId == old.organizationId && t.serviceId == old.serviceId
-        && t.tokenId == next.mutationTokenId && t.sequenceNumber == next.lastIssuedNumber && t.status == 'WAITING' && t.createdAt == request.time
-        && (t.source == 'WALK_IN' ? guestToken(t) && operator(old.organizationId,old.serviceId) : onlineIssue(id,old,t))
-        && allowedServiceVehicle(old,t);
-    }
-    function cancelQueue(id, old, next) {
-      let l = get(lockPath(id)).data;
-      let t = get(tokenPath(next.mutationTokenId)).data;
-      let after = getAfter(tokenPath(next.mutationTokenId)).data;
-      return old.waitingCount is int && old.waitingCount > 0 && next.waitingCount is int
-        && next.waitingCount == old.waitingCount - 1 && next.lastIssuedNumber == old.lastIssuedNumber
-        && l.tokenId == next.mutationTokenId && l.userId == request.auth.uid
-        && queueLink(old,id,t) && t.status == 'WAITING' && after.status == 'CANCELLED'
-        && after.cancelledAt == request.time && !existsAfter(lockPath(id));
-    }
-    function queueMutation(id) {
-      let old = resource.data;
-      let next = request.resource.data;
-      return next.mutationTokenId is string && next.mutationTokenId.matches('[A-Za-z0-9]{20}')
-        && next.updatedAt == request.time
-        && next.diff(old).affectedKeys().hasOnly(['lastIssuedNumber','waitingCount','updatedAt','mutationTokenId'])
-        && ((next.lastIssuedNumber == old.lastIssuedNumber + 1 && issueQueue(id,old,next))
-          || (next.lastIssuedNumber == old.lastIssuedNumber && customer() && cancelQueue(id,old,next)));
-    }
-    function issueLinked(q,id) {
-      let old = get(queuePath(q)).data;
-      let next = getAfter(queuePath(q)).data;
-      return next.mutationTokenId == id && next.updatedAt == request.time
-        && next.lastIssuedNumber == old.lastIssuedNumber + 1 && next.waitingCount == old.waitingCount + 1;
-    }
-    function cancelLinked(q,id) {
-      let old = get(queuePath(q)).data;
-      let next = getAfter(queuePath(q)).data;
-      return next.mutationTokenId == id && next.updatedAt == request.time
-        && next.lastIssuedNumber == old.lastIssuedNumber && next.waitingCount == old.waitingCount - 1;
-    }
-    function newToken(id,t) {
-      let keys = ['tokenId','tokenNumber','userId','vehicleId','vehicleLabel','organizationId','serviceId','queueId','counterId','appointmentId','source','status','sequenceNumber','createdAt','calledAt','serviceStartedAt','completedAt','cancelledAt'];
-      return t.keys().hasAll(keys) && t.keys().hasOnly(keys)
-        && t.tokenId == id && id.matches('[A-Za-z0-9]{20}')
-        && t.vehicleLabel is string && t.queueId is string && t.organizationId is string && t.serviceId is string
-        && (t.source == 'WALK_IN' ? guestToken(t) : t.source == 'ONLINE' && t.userId == request.auth.uid && t.vehicleId is string)
-        && t.sequenceNumber is int && t.sequenceNumber > 0 && t.tokenNumber == 'Q-' + string(t.sequenceNumber)
-        && t.status == 'WAITING' && t.createdAt == request.time
-        && t.counterId == null && t.appointmentId == null && t.calledAt == null && t.serviceStartedAt == null && t.completedAt == null && t.cancelledAt == null
-        && issueLinked(t.queueId,id);
-    }
-
-    // 7B: one processing lane per queue; all token transitions are coupled to the queue.
-    function pilotDate() {
-      let d = request.time + duration.value(5, 'h');
-      return string(d.year()) + '-' + (d.month() < 10 ? '0' : '') + string(d.month()) + '-' + (d.day() < 10 ? '0' : '') + string(d.day());
-    }
-    function operator(org, sid) {
-      let p = get(profilePath()).data;
-      let m = get(membershipPath(org)).data;
-      return verified() && p.accountStatus == 'ACTIVE' && m.isActive == true && p.role == m.role
-        && (m.role == 'ADMIN' || (m.role == 'STAFF' && sid in m.assignedServiceIds));
-    }
-    function servicePath(sid) { return /databases/$(database)/documents/services/$(sid); }
-    function recordPath(id) { return /databases/$(database)/documents/service_records/$(id); }
-    function operatorLockPath(q, uid) { return /databases/$(database)/documents/queues/$(q)/active_tokens/$(uid); }
-    function openable(q) {
-      let s = get(servicePath(q.serviceId)).data;
-      let o = get(/databases/$(database)/documents/organizations/$(q.organizationId)).data;
-      return s.serviceId == q.serviceId && s.organizationId == q.organizationId && s.isActive == true
-        && (s.supportsWalkIns == true || s.supportsAppointments == true)
-        && o.organizationId == q.organizationId && o.isActive == true && o.industry == 'AUTOMOTIVE';
-    }
-    function newDailyQueue(id,q) {
-      let keys = ['queueId','organizationId','serviceId','serviceDate','status','lastIssuedNumber','currentServingNumber','waitingCount','completedCount','averageWaitMinutes','openedAt','closedAt','updatedAt','processingTokenId'];
-      return q.keys().hasAll(keys) && q.keys().hasOnly(keys)
-        && q.organizationId.matches('[^/~]+') && q.serviceId.matches('[^/~]+')
-        && q.queueId == id && id == q.organizationId + '~' + q.serviceId + '~' + q.serviceDate
-        && q.serviceDate == pilotDate() && operator(q.organizationId,q.serviceId) && openable(q)
-        && q.status == 'OPEN' && q.lastIssuedNumber == 0 && q.currentServingNumber == 0
-        && q.waitingCount == 0 && q.completedCount == 0 && q.averageWaitMinutes == 0
-        && q.openedAt == request.time && q.updatedAt == request.time && q.closedAt == null && q.processingTokenId == null;
-    }
-    function queueStateChange(old,next) {
-      return operator(old.organizationId,old.serviceId) && next.updatedAt == request.time
-        && next.diff(old).affectedKeys().hasOnly(['status','updatedAt','closedAt'])
-        && old.waitingCount is int && old.waitingCount >= 0
-        && ((old.status == 'OPEN' && next.status == 'PAUSED' && next.closedAt == null)
-          || (old.status == 'PAUSED' && next.status == 'OPEN' && samePilotDay(old) && openable(old) && next.closedAt == null)
-          || (old.status in ['OPEN','PAUSED'] && next.status == 'CLOSED' && old.waitingCount == 0
-            && old.get('processingTokenId',null) == null && old.get('activeBayCount',0) == 0 && next.closedAt == request.time));
-    }
-    function operatorTokenLink(q,id,t) {
-      return t.queueId == id && t.organizationId == q.organizationId && t.serviceId == q.serviceId
-        && (guestToken(t) || (t.source == 'ONLINE' && t.userId is string && t.vehicleId is string)) && t.appointmentId == null
-        && t.tokenId is string && t.sequenceNumber is int && t.sequenceNumber > 0 && t.sequenceNumber <= q.lastIssuedNumber;
-    }
-    function matchingLock(q,t) {
-      let l = get(operatorLockPath(q,t.userId)).data;
-      return l.userId == t.userId && l.tokenId == t.tokenId && l.vehicleId == t.vehicleId;
-    }
-    // Queue is the authority for counts, and each bay is the authority for occupancy.
-    function bayPath(id) { return /databases/$(database)/documents/counters/$(id); }
-    function bayAccess(b,t) {
-      return b.organizationId == t.organizationId && b.serviceId == t.serviceId
-        && b.counterType == 'SERVICE_BAY' && b.isActive == true
-        && (b.assignedStaffId == null || b.assignedStaffId == request.auth.uid || admin(b.organizationId));
-    }
-    function bayCompatible(b,t) {
-      let type = guestToken(t) ? t.vehicleLabel.split(' • ')[0] : get(/databases/$(database)/documents/vehicles/$(t.vehicleId)).data.vehicleType;
-      return type in b.supportedVehicleTypes;
-    }
-    function bayStep(t,n) {
-      let id = n.counterId;
-      let b = get(bayPath(id)).data;
-      let a = getAfter(bayPath(id)).data;
-      return id is string && b.counterId == id && bayAccess(b,t)
-        && (t.status == 'WAITING' ? t.counterId == null && b.status == 'AVAILABLE' && b.currentTokenId == null
-            && bayCompatible(b,t) && a.status == 'BUSY' && a.currentTokenId == t.tokenId && a.updatedAt == request.time
-          : t.counterId == id && b.status == 'BUSY' && b.currentTokenId == t.tokenId
-            && (n.status == 'SERVING' ? a == b : a.status == 'AVAILABLE' && a.currentTokenId == null && a.updatedAt == request.time));
-    }
-    function laneStep(old,next,t,n) {
-      let lane = old.get('processingTokenId',null);
-      let count = old.get('activeBayCount',0);
-      let after = next.get('activeBayCount',0);
-      return count is int && count >= 0 && after is int && after >= 0
-        && (n.status == 'CANCELLED' ? t.counterId == null && n.counterId == null && after == count && next.get('processingTokenId',null) == lane
-          : n.counterId == null ? t.counterId == null && count == 0 && after == count
-            && (n.status == 'CALLED' ? lane == null && next.processingTokenId == t.tokenId
-              : lane == t.tokenId && next.processingTokenId == (n.status == 'SERVING' ? lane : null))
-          : lane == null && next.get('processingTokenId',null) == null && bayStep(t,n)
-            && after == count + (n.status == 'CALLED' ? 1 : n.status == 'SERVING' ? 0 : -1));
-    }
-    function operatorStep(id,old,next) {
-      let t = get(tokenPath(next.mutationTokenId)).data;
-      let n = getAfter(tokenPath(next.mutationTokenId)).data;
-      return operator(old.organizationId,old.serviceId) && old.status in ['OPEN','PAUSED']
-        && old.queueId == id && next.updatedAt == request.time && next.mutationTokenId == t.tokenId
-        && old.waitingCount is int && old.waitingCount >= 0 && old.completedCount is int && old.completedCount >= 0
-        && operatorTokenLink(old,id,t)
-        && next.diff(old).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
-        && ((t.status == 'WAITING' && n.status in ['CALLED','CANCELLED'] && old.waitingCount > 0
-            && next.waitingCount == old.waitingCount - 1 && next.completedCount == old.completedCount && next.currentServingNumber == old.currentServingNumber)
-          || (t.status == 'CALLED' && n.status == 'SERVING'
-            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
-            && next.currentServingNumber == (n.counterId == null || t.sequenceNumber > old.currentServingNumber ? t.sequenceNumber : old.currentServingNumber))
-          || (t.status == 'SERVING' && n.status == 'COMPLETED'
-            && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount + 1
-            && next.currentServingNumber == old.currentServingNumber
-            && !exists(recordPath(t.tokenId)) && (t.source == 'WALK_IN' ? !existsAfter(recordPath(t.tokenId)) : existsAfter(recordPath(t.tokenId))))
-          || (t.status == 'CALLED' && n.status == 'NO_SHOW' && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
-            && next.currentServingNumber == old.currentServingNumber))
-        && (t.source == 'WALK_IN' || (matchingLock(id,t)
-          && (!(n.status in ['COMPLETED','NO_SHOW','CANCELLED']) || !existsAfter(operatorLockPath(id,t.userId)))))
-        && laneStep(old,next,t,n);
-    }
-    function operatorTokenUpdate(id,t,n) {
-      let q = get(queuePath(t.queueId)).data;
-      let after = getAfter(queuePath(t.queueId)).data;
-      return operator(t.organizationId,t.serviceId) && id == t.tokenId && operatorTokenLink(q,t.queueId,t)
-        && after.mutationTokenId == id && after.updatedAt == request.time && q.updatedAt != request.time
-        && after.diff(q).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
-        && ((t.status == 'WAITING' && n.status == 'CALLED' && n.calledAt == request.time
-            && n.diff(t).affectedKeys().hasOnly(['status','calledAt','counterId']))
-          || (t.status == 'CALLED' && n.status == 'SERVING' && n.serviceStartedAt == request.time
-            && n.diff(t).affectedKeys().hasOnly(['status','serviceStartedAt']))
-          || (t.status == 'SERVING' && n.status == 'COMPLETED' && n.completedAt == request.time
-            && n.diff(t).affectedKeys().hasOnly(['status','completedAt']))
-          || ((t.status == 'CALLED' && n.status == 'NO_SHOW' || t.status == 'WAITING' && n.status == 'CANCELLED')
-            && n.cancelledAt == request.time && n.diff(t).affectedKeys().hasOnly(['status','cancelledAt'])));
-    }
-    function operatorRelease(q,uid,l) {
-      let t = get(tokenPath(l.tokenId)).data;
-      let n = getAfter(tokenPath(l.tokenId)).data;
-      let after = getAfter(queuePath(q)).data;
-      return operator(t.organizationId,t.serviceId) && t.queueId == q && t.userId == uid && l.userId == uid
-        && after.mutationTokenId == l.tokenId && after.updatedAt == request.time
-        && ((t.status == 'SERVING' && n.status == 'COMPLETED') || (t.status == 'CALLED' && n.status == 'NO_SHOW')
-          || (t.status == 'WAITING' && n.status == 'CANCELLED'));
-    }
-    function completionRecord(id,r) {
-      let t = get(tokenPath(id)).data;
-      let n = getAfter(tokenPath(id)).data;
-      let q = getAfter(queuePath(t.queueId)).data;
-      let keys = ['recordId','userId','vehicleId','organizationId','serviceId','tokenId','appointmentId','staffId','counterId','serviceName','serviceNotes','odometerKm','startedAt','completedAt','createdAt'];
-      return r.keys().hasAll(keys) && r.keys().hasOnly(keys)
-        && t.source == 'ONLINE' && t.userId is string && t.vehicleId is string && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
-        && q.mutationTokenId == id && q.updatedAt == request.time && n.completedAt == request.time
-        && r.recordId == id && r.tokenId == id && r.userId == t.userId && r.vehicleId == t.vehicleId
-        && r.organizationId == t.organizationId && r.serviceId == t.serviceId && r.appointmentId == t.appointmentId
-        && r.counterId == t.counterId && r.staffId == request.auth.uid
-        && r.serviceName == get(servicePath(t.serviceId)).data.name && textBetween(r.serviceNotes,0,1000)
-        && r.odometerKm == null && t.serviceStartedAt is timestamp && r.startedAt == t.serviceStartedAt && r.completedAt == request.time && r.createdAt == request.time;
-    }
-
     match /queues/{id} {
-      // Queue summaries must never contain private customer or vehicle details.
-      allow get: if active();
-      allow list: if active() && limited();
-      allow create: if newDailyQueue(id,request.resource.data);
-      // Route mutually exclusive mutations before evaluating expensive transaction checks.
-      // All branches still enforce their original authorization and field restrictions.
-      function authorizedQueueUpdate(id,old,next) {
-        return signedIn() && (next.status != old.status ? queueStateChange(old,next)
-          : next.lastIssuedNumber != old.lastIssuedNumber ? queueMutation(id)
-          : get(profilePath()).data.role == 'CUSTOMER' ? queueMutation(id)
-          : operatorStep(id,old,next));
-      }
-      allow update: if authorizedQueueUpdate(id,resource.data,request.resource.data);
-      match /active_tokens/{uid} {
-        allow get: if active() && own(uid);
-        allow create: if customer() && own(uid)
-          && request.resource.data.keys().hasAll(['userId','tokenId','vehicleId','createdAt'])
-          && request.resource.data.keys().hasOnly(['userId','tokenId','vehicleId','createdAt'])
-          && request.resource.data.userId == uid && request.resource.data.createdAt == request.time
-          && issueLinked(id,request.resource.data.tokenId);
-        allow delete: if (customer() && own(uid) && cancelLinked(id,resource.data.tokenId))
-          || operatorRelease(id,uid,resource.data);
-      }
+      allow get: if scoped(resource.data);
+      allow list: if limited() && scoped(resource.data);
+      match /active_tokens/{uid} { allow get: if active() && own(uid); }
     }
-    match /tokens/{id} {
-      allow create: if newToken(id,request.resource.data);
-      allow update: if customer() && ownRecord() && resource.data.source == 'ONLINE' && resource.data.status == 'WAITING'
-        && request.resource.data.status == 'CANCELLED' && request.resource.data.cancelledAt == request.time
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
-        && cancelLinked(resource.data.queueId,id);
-      allow update: if operatorTokenUpdate(id,resource.data,request.resource.data);
-      allow get: if ownRecord() || serviceOperator();
-      allow list: if limited() && (ownRecord() || serviceOperator());
+    match /serviceDays/{day} {
+      allow get: if scoped(resource.data);
+      allow list: if limited() && scoped(resource.data);
     }
-    // Recovery: one authoritative visit document per bay/hour. Never store private data on available slots.
-    match /scheduled_visits/{id} {
-      function emptyVisit(d) {
-        return d.userId == null && d.vehicleId == null && d.vehicleLabel == null
-          && d.appointmentId == null && d.notes == '';
-      }
-      function publish(d) {
-        let b = get(/databases/$(database)/documents/counters/$(d.counterId)).data;
-        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
-        let fields = ['slotId','appointmentId','userId','vehicleId','vehicleLabel','organizationId','serviceId','counterId','status','notes','startTime','endTime','createdAt','updatedAt'];
-        return catalogAdmin(d.organizationId) && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
-          && d.slotId == id && d.counterId.matches('[^/~]+') && d.startTime is timestamp
-          && d.startTime.minutes() == 0 && d.startTime.seconds() == 0 && d.startTime.nanos() == 0
-          && id == d.counterId + '~' + string(d.startTime.toMillis())
-          && d.startTime > request.time && d.startTime <= request.time + duration.value(90,'d')
-          && d.endTime == d.startTime + duration.value(1,'h') && d.status == 'AVAILABLE'
-          && emptyVisit(d) && d.createdAt == request.time && d.updatedAt == request.time
-          && b.counterId == d.counterId && b.organizationId == d.organizationId && b.serviceId == d.serviceId && b.isActive == true
-          && s.serviceId == d.serviceId && s.organizationId == d.organizationId && s.isActive == true && s.supportsAppointments == true
-          && s.estimatedDurationMinutes is int && s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes <= 60;
-      }
-      function book(d,n) {
-        let v = get(/databases/$(database)/documents/vehicles/$(n.vehicleId)).data;
-        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
-        let b = get(/databases/$(database)/documents/counters/$(d.counterId)).data;
-        let o = get(/databases/$(database)/documents/organizations/$(d.organizationId)).data;
-        return customer() && d.startTime > request.time && emptyVisit(d)
-          && n.status == 'CONFIRMED' && n.userId == request.auth.uid && n.appointmentId == id
-          && n.diff(d).affectedKeys().hasOnly(['status','appointmentId','userId','vehicleId','vehicleLabel','notes','updatedAt'])
-          && textBetween(n.notes,0,500) && v.vehicleId == n.vehicleId && v.userId == request.auth.uid && v.isActive == true
-          && n.vehicleLabel == v.manufacturer + ' ' + v.model + ' • ' + v.registrationNumber
-          && s.serviceId == d.serviceId && s.organizationId == d.organizationId && s.isActive == true && s.supportsAppointments == true
-          && s.estimatedDurationMinutes is int && s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes <= 60
-          && o.isActive == true && o.industry == 'AUTOMOTIVE'
-          && b.counterId == d.counterId && b.organizationId == d.organizationId && b.serviceId == d.serviceId && b.isActive == true
-          && v.vehicleType in s.supportedVehicleTypes && v.vehicleType in b.supportedVehicleTypes;
-      }
-      function release(d,n) {
-        return customer() && d.userId == request.auth.uid && d.startTime > request.time
-          && n.status == 'AVAILABLE' && emptyVisit(n)
-          && n.diff(d).affectedKeys().hasOnly(['status','appointmentId','userId','vehicleId','vehicleLabel','notes','updatedAt']);
-      }
-      function staffChange(d,n) {
-        return operator(d.organizationId,d.serviceId) && n.diff(d).affectedKeys().hasOnly(['status','updatedAt'])
-          && ((d.status == 'CONFIRMED' && n.status == 'CHECKED_IN' && request.time >= d.startTime - duration.value(15,'m') && request.time < d.endTime)
-          || (d.status == 'CONFIRMED' && n.status == 'NO_SHOW' && request.time >= d.endTime)
-          || (d.status == 'CHECKED_IN' && n.status == 'COMPLETED'));
-      }
-      function block(d,n) {
-        return catalogAdmin(d.organizationId) && d.startTime > request.time && emptyVisit(d)
-          && n.diff(d).affectedKeys().hasOnly(['status','updatedAt'])
-          && ((d.status == 'AVAILABLE' && n.status == 'BLOCKED') || (d.status == 'BLOCKED' && n.status == 'AVAILABLE'));
-      }
-      allow get: if active() && (resource.data.status == 'AVAILABLE' || resource.data.userId == request.auth.uid || serviceOperator());
-      allow list: if limited() && active() && (resource.data.status == 'AVAILABLE' || resource.data.userId == request.auth.uid || serviceOperator());
-      allow create: if publish(request.resource.data);
-      allow update: if request.resource.data.updatedAt == request.time && (
-        (resource.data.status == 'AVAILABLE' && request.resource.data.status == 'CONFIRMED' && book(resource.data,request.resource.data))
-        || (resource.data.status == 'CONFIRMED' && request.resource.data.status == 'AVAILABLE' && release(resource.data,request.resource.data))
-        || staffChange(resource.data,request.resource.data) || block(resource.data,request.resource.data));
+    match /dispatch/{queue} {
+      allow get: if scoped(resource.data);
+      allow list: if limited() && scoped(resource.data);
     }
-    match /appointments/{id} {
-      allow get: if ownRecord() || serviceOperator();
-      allow list: if limited() && (ownRecord() || serviceOperator());
-    }
-    match /appointment_slots/{id} {
-      // Only AVAILABLE slot documents (with no private data) are customer-visible.
-      allow get: if active() && (resource.data.status == 'AVAILABLE' || serviceOperator());
-      allow list: if active() && limited() && (resource.data.status == 'AVAILABLE' || serviceOperator());
+    match /availability/{id} {
+      function visible(d) {
+        return scoped(d) || (active() && d.status == 'AVAILABLE' && publishedService(d));
+      }
+      allow get: if visible(resource.data);
+      allow list: if limited() && visible(resource.data);
     }
     match /counters/{id} {
-      // Includes staff and current token IDs; not a public customer projection.
-      allow get: if serviceOperator();
-      allow list: if limited() && serviceOperator();
-      // Phase 10A: idle bay catalog; staff assignments never grant membership.
-      function validAssignment(d) {
-        let m = get(/databases/$(database)/documents/organizations/$(d.organizationId)/memberships/$(d.assignedStaffId)).data;
-        let u = get(/databases/$(database)/documents/users/$(d.assignedStaffId)).data;
-        return m.userId == d.assignedStaffId && m.organizationId == d.organizationId
-          && m.role == 'STAFF' && m.isActive == true && d.serviceId in m.assignedServiceIds
-          && u.role == 'STAFF' && u.accountStatus == 'ACTIVE';
-      }
-      function validService(d) {
-        let s = get(/databases/$(database)/documents/services/$(d.serviceId)).data;
-        return s.serviceId == d.serviceId && s.organizationId == d.organizationId
-          && s.isActive == true && d.supportedVehicleTypes == s.supportedVehicleTypes
-          && d.supportedVehicleTypes is list && d.supportedVehicleTypes.size() > 0;
-      }
-      function idleFields(d) {
-        return textBetween(d.counterName,2,80) && d.counterType == 'SERVICE_BAY'
-          && d.isActive is bool && d.currentTokenId == null
-          && d.status == (d.isActive ? 'AVAILABLE' : 'INACTIVE')
-          && d.updatedAt == request.time
-          && (d.assignedStaffId == null || (d.assignedStaffId is string && validAssignment(d)));
-      }
-      allow create: if catalogAdmin(request.resource.data.organizationId)
-        && id.matches('[A-Za-z0-9]{20}') && request.resource.data.counterId == id
-        && request.resource.data.keys().hasAll(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
-        && request.resource.data.keys().hasOnly(['counterId','organizationId','serviceId','counterName','counterType','assignedStaffId','currentTokenId','status','supportedVehicleTypes','isActive','updatedAt'])
-        && request.resource.data.isActive == true && validService(request.resource.data) && idleFields(request.resource.data);
-      function occupancyChange(b,a) {
-        let token = b.currentTokenId == null ? a.currentTokenId : b.currentTokenId;
-        let t = get(tokenPath(token)).data;
-        let n = getAfter(tokenPath(token)).data;
-        let q = get(queuePath(t.queueId)).data;
-        let after = getAfter(queuePath(t.queueId)).data;
-        return operator(b.organizationId,b.serviceId) && bayAccess(b,t) && b.counterId == id
-          && a.diff(b).affectedKeys().hasOnly(['currentTokenId','status','updatedAt']) && a.updatedAt == request.time
-          && q.updatedAt != request.time && after.updatedAt == request.time && after.mutationTokenId == token
-          && after.diff(q).affectedKeys().hasOnly(['processingTokenId','activeBayCount','mutationTokenId','waitingCount','completedCount','currentServingNumber','updatedAt'])
-          && n.counterId == id
-          && (b.currentTokenId == null ? b.status == 'AVAILABLE' && a.status == 'BUSY' && a.currentTokenId == token && t.status == 'WAITING' && n.status == 'CALLED'
-            : t.counterId == id && b.status == 'BUSY' && a.currentTokenId == null && a.status == 'AVAILABLE'
-              && ((t.status == 'CALLED' && n.status == 'NO_SHOW') || (t.status == 'SERVING' && n.status == 'COMPLETED')));
-      }
-      allow update: if occupancyChange(resource.data,request.resource.data);
-      allow update: if catalogAdmin(resource.data.organizationId) && resource.data.counterId == id
-        && resource.data.currentTokenId == null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counterName','assignedStaffId','status','isActive','updatedAt'])
-        && idleFields(request.resource.data)
-        && (!request.resource.data.isActive || resource.data.isActive || validService(request.resource.data));
+      allow get: if assigned(resource.data);
+      allow list: if limited() && assigned(resource.data);
+    }
+    match /tokens/{id} {
+      allow get: if owner(resource.data) || assigned(resource.data);
+      allow list: if limited() && (owner(resource.data) || assigned(resource.data));
+    }
+    match /visits/{id} {
+      allow get: if owner(resource.data) || assigned(resource.data);
+      allow list: if limited() && (owner(resource.data) || assigned(resource.data));
     }
     match /service_records/{id} {
-      allow create: if completionRecord(id,request.resource.data);
-      allow get: if ownRecord() || serviceOperator();
-      allow list: if limited() && (ownRecord() || serviceOperator());
-    }
-    match /notifications/{id} {
-      allow get: if ownRecord();
-      allow list: if limited() && ownRecord();
-      allow update: if ownRecord()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
-        && request.resource.data.isRead == true;
+      function permitted(d) {
+        return owner(d) || admin(d.organizationId) || (staff(d) && d.staffId == request.auth.uid);
+      }
+      allow get: if permitted(resource.data);
+      allow list: if limited() && permitted(resource.data);
     }
     match /feedback/{id} {
-      allow get: if ownRecord() || serviceOperator();
-      allow list: if limited() && (ownRecord() || serviceOperator());
+      allow get: if owner(resource.data) || admin(resource.data.organizationId);
+      allow list: if limited() && (owner(resource.data) || admin(resource.data.organizationId));
     }
     match /audit_logs/{id} {
       allow get: if admin(resource.data.organizationId);
       allow list: if limited() && admin(resource.data.organizationId);
     }
-    // All unmatched operations, including unfinished queue and booking mutations, are denied.
+    match /notifications/{id} {
+      allow get: if owner(resource.data);
+      allow list: if limited() && owner(resource.data);
+      allow update: if owner(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead == true;
+    }
+    // No client grants for command writes, old booking paths, events, proofs,
+    // locks, claims, allocation days, guards, outbox, order or operation receipts.
     match /{document=**} { allow read, write: if false; }
   }
 }

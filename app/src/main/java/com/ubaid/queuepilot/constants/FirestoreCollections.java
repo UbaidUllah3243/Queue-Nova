@@ -13,8 +13,8 @@ public final class FirestoreCollections {
     public static final String SERVICES = "services";
     public static final String QUEUES = "queues";
     public static final String TOKENS = "tokens";
-    public static final String APPOINTMENTS = "appointments";
-    public static final String APPOINTMENT_SLOTS = "appointment_slots";
+    public static final String APPOINTMENTS = "visits";
+    public static final String APPOINTMENT_SLOTS = "availability";
     public static final String COUNTERS = "counters";
     public static final String NOTIFICATIONS = "notifications";
     public static final String FEEDBACK = "feedback";

@@ -262,22 +262,24 @@ public final class AdminDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Center information");
         setting(orgName,"Edit public center details",R.drawable.ic_nova_wrench,()->catalogEditor.organization(org,currentOrganization,()->open(Page.HOME)));
         setting("Service scheduling","Configure appointment slots by service bay",R.drawable.ic_nova_bookings,()->open(Page.BAYS));
-        final String day=QueueCustomerPolicy.today(System.currentTimeMillis());
-        request(admin.listDailyQueues(org,day),list->{
-            long issued=0,waiting=0,completed=0;boolean missing=false;
-            for(QueueModel q:list){if(!org.equals(q.getOrganizationId())||!day.equals(q.getServiceDate()))continue;
-                Long i=q.getLastIssuedNumber(),w=q.getWaitingCount(),c=q.getCompletedCount();
-                if(i==null||w==null||c==null||i<0||w<0||c<0||c>i||w>i){missing=true;continue;}
-                issued+=i;waiting+=w;completed+=c;
-            }
-            String suffix=list.size()>=50||missing?"+":"";
-            set(activity,"OPERATIONS OVERVIEW",issued+suffix+" tokens issued", "Completed: "+completed+suffix+"  •  Waiting: "+waiting+suffix+"\nToday's queue counters (Pakistan time)."+(suffix.isEmpty()?"":" Partial records."),"View analytics",()->open(Page.ANALYTICS));
-        },r->set(activity,"OPERATIONS OVERVIEW","Activity unavailable","Today's queue counters could not be loaded.","Retry",()->open(Page.HOME)));
+        com.ubaid.queuepilot.analytics.AnalyticsReport.Window today=
+                new com.ubaid.queuepilot.analytics.AnalyticsReport.Window(System.currentTimeMillis(),1);
+        request(new BusinessAnalyticsRepository().load(org,today),report->{
+            boolean incomplete=report.partial||report.invalid>0;
+            String detail="Finished today "+report.tokensFinished+" • Waiting now "+report.currentWaiting
+                    +"\nCalled "+report.currentCalled+" • Serving "+report.currentServing;
+            set(activity,"OPERATIONS OVERVIEW",incomplete?"Partial activity":report.issued+" tokens issued today",
+                    incomplete?"Review data coverage in analytics.":detail,"View analytics",()->open(Page.ANALYTICS));
+            NovaWorkspaceUi.metricValue(first,1,incomplete?"—":report.occupiedBays+" / "+report.activeBays);
+            NovaWorkspaceUi.metricValue(second,1,incomplete?"—":String.valueOf(report.confirmed));
+        },r->{
+            set(activity,"OPERATIONS OVERVIEW","Activity unavailable","Refresh to check activity.","Retry",()->open(Page.HOME));
+            NovaWorkspaceUi.metricValue(first,1,"—");
+            NovaWorkspaceUi.metricValue(second,1,"—");
+        });
         request(services.listOrganizationServices(org),list->{int n=0;for(ServiceModel x:list)if(org.equals(x.getOrganizationId())&&Boolean.TRUE.equals(x.getIsActive()))n++;NovaWorkspaceUi.metricValue(first,0,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(first,0,"—"));
-        request(admin.listBays(org),list->{int active=0,busy=0;for(CounterModel x:list)if(org.equals(x.getOrganizationId())&&Boolean.TRUE.equals(x.getIsActive())){active++;if(x.getCurrentTokenId()!=null)busy++;}NovaWorkspaceUi.metricValue(first,1,busy+" / "+active+(list.size()>=50?"*":""));},r->NovaWorkspaceUi.metricValue(first,1,"—"));
         request(admin.listMemberships(org),list->{int n=0;for(MembershipModel x:list)if(org.equals(x.getOrganizationId())&&"STAFF".equals(x.getRole())&&Boolean.TRUE.equals(x.getIsActive()))n++;NovaWorkspaceUi.metricValue(second,0,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(second,0,"—"));
-        request(admin.listAppointments(org),list->{int n=0;for(AppointmentModel x:list)if(org.equals(x.getOrganizationId())&&"CONFIRMED".equals(x.getStatus()))n++;NovaWorkspaceUi.metricValue(second,1,n+(list.size()>=50?"+":""));},r->NovaWorkspaceUi.metricValue(second,1,"—"));
-        note(ui.dashContent,"Summaries use up to 50 returned records per list. + or * indicates partial counts; confirmed visits include all loaded dates.");
+        note(ui.dashContent,"Confirmed visits use today’s center date. A plus sign indicates a partial list.");
     }
     private void setting(String title,String detail,int icon,Runnable action){
         final int requestId=generation;
@@ -312,7 +314,7 @@ public final class AdminDashboardController {
             LinearLayout tabs=vertical(ui.dashContent), body=vertical(ui.dashContent);
             renderAnalyticsTabs(tabs,body,r,reportGeneration);
             note(ui.dashContent,"Up to 250 documents per collection; separate server queries, not an atomic snapshot. Cancelled appointments are not retained by the booking model.");
-            card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
+            if(!r.partial&&r.invalid==0)card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
                 if(owner.getChildFragmentManager().findFragmentByTag("analytics-export")==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid).show(owner.getChildFragmentManager(),"analytics-export");
             });
         },this::dataFailure);
@@ -438,9 +440,9 @@ public final class AdminDashboardController {
         if("OPEN".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("WALK-IN","Register walk-in","Issue a guest token for a compatible vehicle.","Add walk-in",()->{int request=generation;walkIns.issue(org,service,id,()->valid(request),()->open(Page.TOKENS));});
         card("QR PASS","Verify token pass","Scan or enter a token reference for this queue.","Scan QR",()->{int request=generation;scanner.open("T",org,service,id,()->valid(request),t->queueDialogs.token(org,service,id,t,()->open(Page.TOKENS)),a->{});});
         card("PROCESSING", "Call next customer", "The earliest waiting token is selected from the server. Choose an available bay. Multiple bays can serve simultaneously.", "Call next", ()->queueDialogs.next(org,service,id,()->open(Page.TOKENS)));
-        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,"PAUSED",()->open(Page.TOKENS)));
-        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,"OPEN",()->open(Page.TOKENS)));
-        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,"CLOSED",()->open(Page.TOKENS)));
+        if("OPEN".equals(status))card("QUEUE", "Pause new joins", "Existing tokens can still be processed.", "Pause",()->queueDialogs.state(org,service,id,q.getRevision(),"PAUSED",()->open(Page.TOKENS)));
+        if("PAUSED".equals(status)&&QueueCustomerPolicy.today(System.currentTimeMillis()).equals(q.getServiceDate()))card("QUEUE","Resume new joins","Reopen today's paused queue.","Resume",()->queueDialogs.state(org,service,id,q.getRevision(),"OPEN",()->open(Page.TOKENS)));
+        card("QUEUE","Close queue","Only an empty queue with no active processing can close. Closing is permanent for this date.","Close queue",()->queueDialogs.state(org,service,id,q.getRevision(),"CLOSED",()->open(Page.TOKENS)));
     }
     private void visitList() {
         heading("Appointments", orgName + " • Recorded visits");
@@ -448,7 +450,7 @@ public final class AdminDashboardController {
         renderList(admin.listAppointments(org),"VISITS", a -> {
             if (!AdminDashboardPolicy.inScope(org,a.getOrganizationId())) return;
             String body="Service: " + text(a.getServiceId(),"Unknown") + "\n" + date(a.getStartTime()) + " – " + date(a.getEndTime());
-            ItemDashboardCardBinding row=card(text(a.getStatus(),"Unknown status"),text(a.getVehicleLabel(),"Vehicle unspecified"),body,("CONFIRMED".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS)));searchable(row,a.getStatus(),a.getVehicleLabel(),body);
+            ItemDashboardCardBinding row=card(text(a.getStatus(),"Unknown status"),text(a.getVehicleLabel(),"Vehicle unspecified"),body,("CONFIRMED".equals(a.getStatus())||"OVERDUE".equals(a.getStatus())||"CHECKED_IN".equals(a.getStatus()))?"Manage visit":null,()->visitDialogs.visit(a,()->open(Page.VISITS)));searchable(row,a.getStatus(),a.getVehicleLabel(),body);
         });
     }
     private void bayList() {

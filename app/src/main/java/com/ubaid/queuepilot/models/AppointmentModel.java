@@ -2,7 +2,10 @@
 package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
+import com.ubaid.queuepilot.domain.BusinessClock;
+import com.ubaid.queuepilot.domain.Decisions;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class AppointmentModel {
 
     private String appointmentId;
@@ -136,8 +139,13 @@ public class AppointmentModel {
         this.endTime = endTime;
     }
 
-    public String getStatus() {
-        return status;
+    @com.google.firebase.firestore.Exclude
+    public String getStoredStatus() { return status; }
+
+    public String getStatus() { return effectiveAt(BusinessClock.PILOT.now()); }
+
+    public String effectiveAt(long now) {
+        return Decisions.visit(status, startTime == null ? 0 : startTime.toDate().getTime(), now);
     }
 
     public void setStatus(String status) {
@@ -167,4 +175,52 @@ public class AppointmentModel {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private Timestamp checkedInAt;
+    public Timestamp getCheckedInAt() { return checkedInAt; }
+    public void setCheckedInAt(Timestamp value) { checkedInAt = value; }
+
+    private Timestamp cancelledAt;
+    public Timestamp getCancelledAt() { return cancelledAt; }
+    public void setCancelledAt(Timestamp value) { cancelledAt = value; }
+
+    private Timestamp completedAt;
+    public Timestamp getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Timestamp value) { completedAt = value; }
+
+    private Timestamp confirmedAt;
+    public Timestamp getConfirmedAt() { return confirmedAt; }
+    public void setConfirmedAt(Timestamp value) { confirmedAt = value; }
+
+    private Timestamp missedAt;
+    public Timestamp getMissedAt() { return missedAt; }
+    public void setMissedAt(Timestamp value) { missedAt = value; }
+
+    private String assignedStaffId;
+    public String getAssignedStaffId() { return assignedStaffId; }
+    public void setAssignedStaffId(String value) { assignedStaffId = value; }
+
+    private String vehicleType;
+    public String getVehicleType() { return vehicleType; }
+    public void setVehicleType(String value) { vehicleType = value; }
+
+    private Long credentialVersion;
+    public Long getCredentialVersion() { return credentialVersion; }
+    public void setCredentialVersion(Long value) { credentialVersion = value; }
+
+    private Long policyVersion;
+    public Long getPolicyVersion() { return policyVersion; }
+    public void setPolicyVersion(Long value) { policyVersion = value; }
+
+    private java.util.Map<String,Object> snapshot;
+    public java.util.Map<String,Object> getSnapshot() { return snapshot; }
+    public void setSnapshot(java.util.Map<String,Object> value) { snapshot = value; }
 }

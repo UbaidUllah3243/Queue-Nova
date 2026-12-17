@@ -3,6 +3,7 @@ package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class NotificationModel {
 
     private String notificationId;
@@ -101,4 +102,32 @@ public class NotificationModel {
     public void setCreatedAt(Timestamp createdAt) {
         this.createdAt = createdAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private com.google.firebase.Timestamp updatedAt;
+    public com.google.firebase.Timestamp getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(com.google.firebase.Timestamp value) { updatedAt = value; }
+
+    private String recordType;
+    public String getRecordType() { return recordType; }
+    public void setRecordType(String value) { recordType = value; }
+
+    private String recordId;
+    public String getRecordId() { return recordId; }
+    public void setRecordId(String value) { recordId = value; }
+
+    private String organizationId;
+    public String getOrganizationId() { return organizationId; }
+    public void setOrganizationId(String value) { organizationId = value; }
+
+    private String eventId;
+    public String getEventId() { return eventId; }
+    public void setEventId(String value) { eventId = value; }
 }

@@ -27,5 +27,5 @@ public final class GaragePolicy {
         StringBuilder b=new StringBuilder(); for(String f:fields)b.append(clean(f).toLowerCase(Locale.ROOT)).append(' ');
         for(String term:q.split("\\s+"))if(b.indexOf(term)<0)return false; return true;
     }
-    public static boolean selectable(Boolean active,String type,List<String> supported){return Boolean.TRUE.equals(active)&&TYPES.contains(type)&&supported!=null&&supported.contains(type);}
+    public static boolean selectable(Boolean active,String type,List<String> supported){return Boolean.TRUE.equals(active)&&TYPES.contains(type)&&com.ubaid.queuepilot.domain.Decisions.compatible(supported,type);}
 }

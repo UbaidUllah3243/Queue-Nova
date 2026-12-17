@@ -23,7 +23,7 @@ public final class ServiceRecordRepository extends BaseRepository {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId, serviceId)) return invalid();
-        return list(collection(FirestoreCollections.SERVICE_RECORDS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).orderBy("completedAt", Query.Direction.DESCENDING), ServiceRecordModel.class, user);
+        return list(collection(FirestoreCollections.SERVICE_RECORDS).whereEqualTo("organizationId", organizationId).whereEqualTo("serviceId", serviceId).whereEqualTo("staffId",user).orderBy("completedAt", Query.Direction.DESCENDING), ServiceRecordModel.class, user);
     }
 
 }

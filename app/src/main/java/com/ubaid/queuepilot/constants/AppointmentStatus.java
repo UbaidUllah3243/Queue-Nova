@@ -49,8 +49,7 @@ public final class AppointmentStatus {
         }
 
         if (CHECKED_IN.equals(currentStatus)) {
-            return COMPLETED.equals(nextStatus)
-                    || CANCELLED.equals(nextStatus);
+            return COMPLETED.equals(nextStatus);
         }
 
         return false;

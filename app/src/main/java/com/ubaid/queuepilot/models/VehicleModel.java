@@ -3,6 +3,7 @@ package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class VehicleModel {
 
     private String vehicleId;
@@ -149,4 +150,16 @@ public class VehicleModel {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private String normalizedRegistration;
+    public String getNormalizedRegistration() { return normalizedRegistration; }
+    public void setNormalizedRegistration(String value) { normalizedRegistration = value; }
 }

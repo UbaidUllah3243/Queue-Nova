@@ -3,6 +3,7 @@ package com.ubaid.queuepilot.models;
 
 import com.google.firebase.Timestamp;
 
+@com.google.firebase.firestore.IgnoreExtraProperties
 public class QueueModel {
 
     private String queueId;
@@ -160,4 +161,20 @@ public class QueueModel {
     public void setUpdatedAt(Timestamp updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    private Long revision;
+    public Long getRevision() { return revision; }
+    public void setRevision(Long value) { revision = value; }
+
+    private Long schemaVersion;
+    public Long getSchemaVersion() { return schemaVersion; }
+    public void setSchemaVersion(Long value) { schemaVersion = value; }
+
+    private Long activeBayCount;
+    public Long getActiveBayCount() { return activeBayCount; }
+    public void setActiveBayCount(Long value) { activeBayCount = value; }
+
+    private Timestamp expiryBoundary;
+    public Timestamp getExpiryBoundary() { return expiryBoundary; }
+    public void setExpiryBoundary(Timestamp value) { expiryBoundary = value; }
 }

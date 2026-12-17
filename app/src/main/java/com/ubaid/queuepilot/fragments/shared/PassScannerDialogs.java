@@ -9,7 +9,7 @@ import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 import com.ubaid.queuepilot.models.*;
 import com.ubaid.queuepilot.repositories.*;
-import com.ubaid.queuepilot.utils.PassPolicy;
+
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -34,12 +34,49 @@ public final class PassScannerDialogs {
             }catch(RuntimeException e){cameraReturns.remove(owner);if(launcher!=null){launcher.unregister();launcher=null;}toast("Camera unavailable. Enter the pass code manually.");manual(verify);}
         }).setNegativeButton("Cancel",null).create();dialog=d;d.show();
     }
-    private void manual(Consumer<String> verify){EditText e=new EditText(owner.requireContext());e.setSingleLine(true);e.setHint("QN1:T:… or QN1:A:…");e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(192)});dialog=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Enter pass code").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Verify",(d,i)->verify.accept(e.getText().toString().trim())).create();dialog.show();}
-    private void verify(String value,String type,String org,String sid,String queue,BooleanSupplier valid,int g,Consumer<TokenModel> tokenAction,Consumer<AppointmentModel> visitAction){
-        if(!active(valid,g))return;if(!PassPolicy.valid(value)||!value.startsWith("QN1:"+type+":")){toast("Invalid or wrong type of QueueNova pass.");return;}String id=value.substring(6);
-        AlertDialog loading=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Verifying pass…").setMessage("Checking current server record and workspace.").setNegativeButton("Cancel",null).create();dialog=loading;loading.show();loading.setOnDismissListener(x->{if(dialog==loading)dialog=null;});
-        if("T".equals(type))tokens.getToken(id).addOnCompleteListener(done->{if(dialog!=loading||!active(valid,g))return;loading.dismiss();RepositoryResult<TokenModel> r=done.isSuccessful()?done.getResult():null;TokenModel t=r!=null&&r.isSuccess()?r.getData():null;if(t==null||!id.equals(t.getTokenId())||!org.equals(t.getOrganizationId())||(sid!=null&&!sid.equals(t.getServiceId()))||(queue!=null&&!queue.equals(t.getQueueId()))||!PassPolicy.tokenActive(t.getStatus())){toast("Token unavailable, terminal or outside this workspace.");return;}confirm(t.getTokenNumber(),t.getVehicleLabel()+"\nStatus: "+t.getStatus(),valid,g,()->tokenAction.accept(t));});
-        else visits.resolvePass(id).addOnCompleteListener(done->{if(dialog!=loading||!active(valid,g))return;loading.dismiss();RepositoryResult<AppointmentModel> r=done.isSuccessful()?done.getResult():null;AppointmentModel a=r!=null&&r.isSuccess()?r.getData():null;if(a==null||!id.substring(0,id.indexOf(':')).equals(a.getAppointmentId())||!org.equals(a.getOrganizationId())||(sid!=null&&!sid.equals(a.getServiceId()))||!"CONFIRMED".equals(a.getStatus())){toast("Appointment unavailable, already processed or outside this workspace.");return;}confirm("Verified appointment",a.getVehicleLabel()+"\nStatus: CONFIRMED",valid,g,()->visitAction.accept(a));});
+    private void manual(Consumer<String> verify){EditText e=new EditText(owner.requireContext());e.setSingleLine(true);e.setHint("QN2:T:… or QN2:A:…");e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(192)});dialog=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Enter pass code").setView(e).setNegativeButton("Cancel",null).setPositiveButton("Verify",(d,i)->verify.accept(e.getText().toString().trim())).create();dialog.show();}
+    private final CommandRepository commands=new CommandRepository();
+
+    private void verify(String value,String type,String org,String sid,String queue,BooleanSupplier valid,
+                        int g,Consumer<TokenModel> tokenAction,Consumer<AppointmentModel> visitAction){
+        if(!active(valid,g))return;
+        if(value==null||!value.matches("QN2:[AT]:[a-f0-9]{48}")||!value.startsWith("QN2:"+type+":")){
+            toast("Invalid pass or wrong type.");return;
+        }
+        String code=value.substring(6);
+        commands.submit("inspect","kind",type,"code",code,"org",org,"sid",sid,"queue",queue)
+            .addOnCompleteListener(done->{
+                if(!active(valid,g))return;
+                if(!done.isSuccessful()||!done.getResult().isSuccess()){
+                    toast("Pass unavailable. Check assignment, expiry and arrival time.");return;
+                }
+                String id=done.getResult().getData();
+                Consumer<Long> redeem=revision->commands.submit("redeem","kind",type,"code",code,"org",org,
+                        "sid",sid,"queue",queue,"record",id,"revision",revision).addOnCompleteListener(result->{
+                    if(!active(valid,g))return;
+                    if(!result.isSuccessful()||!result.getResult().isSuccess()){
+                        toast("Arrival unconfirmed. Refresh before retrying.");return;
+                    }
+                    toast("Arrival confirmed");
+                    load(type,id,valid,g,tokenAction,visitAction);
+                });
+                load(type,id,valid,g,
+                    t->confirm(t.getTokenNumber(),t.getVehicleLabel(),valid,g,()->redeem.accept(t.getRevision())),
+                    a->confirm("Appointment",a.getVehicleLabel(),valid,g,()->redeem.accept(a.getRevision())));
+            });
     }
-    private void confirm(String title,String body,BooleanSupplier valid,int g,Runnable manage){dialog=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(title).setMessage(body+"\nConfirm the vehicle and customer at reception before proceeding. A QR reference is not proof of identity.").setNegativeButton("Close",null).setPositiveButton("Manage",(d,i)->{if(active(valid,g))manage.run();}).create();dialog.show();}
+    private void load(String type,String id,BooleanSupplier valid,int g,Consumer<TokenModel> tokenAction,
+                      Consumer<AppointmentModel> visitAction){
+        if("T".equals(type))tokens.getToken(id).addOnCompleteListener(t->{
+            if(!active(valid,g))return;
+            if(t.isSuccessful()&&t.getResult().isSuccess())tokenAction.accept(t.getResult().getData());
+            else toast("Refresh the queue.");
+        });
+        else visits.getAppointment(id).addOnCompleteListener(t->{
+            if(!active(valid,g))return;
+            if(t.isSuccessful()&&t.getResult().isSuccess())visitAction.accept(t.getResult().getData());
+            else toast("Refresh bookings.");
+        });
+    }
+    private void confirm(String title,String body,BooleanSupplier valid,int g,Runnable manage){dialog=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(title).setMessage(body+"\nConfirm the vehicle and customer at reception before proceeding. A QR reference is not proof of identity.").setNegativeButton("Close",null).setPositiveButton("Confirm arrival",(d,i)->{if(active(valid,g))manage.run();}).create();dialog.show();}
 }
