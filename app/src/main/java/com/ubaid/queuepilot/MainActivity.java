@@ -48,6 +48,11 @@ public class MainActivity extends AppCompatActivity {
 
     private int previousAccessibility;
 
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
 

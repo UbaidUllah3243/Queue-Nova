@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 7 · Shared state and recovery
+
+Verified Administrator 0b55da0e682d04be299c22928868ecbd3431021b locally, upstream and on GitHub. Previously, a workspace could stay stale until a manual reload. Added lifecycle-scoped user, center and membership checks, bounded server event queries, coalesced refresh, connection feedback and matching index definitions. Customer catalog reads also save minimal public fields on a worker. Saved browsing is account-scoped, read only and expires after 24 hours. No offline submission. Inbox pages open authorized records after checking current ownership and center. Generic local alerts route through session resolution. No remote push infrastructure.
+
+build/integration7.log passed six Android tests including cross-role queue and appointment changes through completion, occupancy and analytics checks, duplicate refusal, inbox detail, Admin reports and recreation. Inspected settled charts in build/integration7. After connecting saved browsing and Customer change listeners, build/catalog7.log passed debug, test APK and JVM tasks and build/catalog7UI.log passed the Customer journey on the 16 KB emulator. Live queries are invalidation hints, not delivery guarantees. Manual refresh remains available and deployed index verification is external. Full outage probes remain in Phase 10. Next apply reduced-motion, typography and accessibility refinements and check small-screen Platinum.
+
 ## 17 December 2026 · Phase 6 · Administrator controls
 
 Verified e71168e8decadbb87492338dbe547e77675d32ed for Staff locally, upstream and on GitHub. Connected AdminDashboardController to OperationsEditor, BayManagementRepository and the local authority. Existing global Staff identities can be linked by ID, assigned services and suspended or reactivated. No Auth accounts are provisioned or promoted. Orphan review requires an audited reason, matching revision, absent referenced token and idle guard. Added overview exceptions, service filtering, cancellation and overdue chart categories, report scope and background CSV writes. A self-membership document remains readable after role changes, so the export also requires a current server query restricted to active administrators after document selection.

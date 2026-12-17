@@ -122,12 +122,30 @@ public class LocalWorkflowTest {
         ok(commands.submit("redeem","kind","T","org","A","sid","wash","queue",q,"record",id,
                 "code",code,"revision",ok(tokens.getToken(id)).getRevision()));
         TokenModel arrived=ok(tokens.getToken(id));assertNotNull(arrived.getArrivedAt());
+        assertFalse(waitFor(commands.submit("redeem","kind","T","org","A","sid","wash","queue",q,
+                "record",id,"code",code,"revision",arrived.getRevision())).isSuccess());
         ok(ops.move("A","wash",q,arrived,"SERVING",""));
+        login("admina");
+        assertEquals(id, ok(bays.getCounter("b1")).getOccupancy().get("recordId"));
+        AnalyticsReport live = ok(new BusinessAnalyticsRepository().load("A","wash",
+                new AnalyticsReport.Window(System.currentTimeMillis(), 1)));
+        assertEquals(1, live.currentServing);
+        login("s1");
         ok(ops.move("A","wash",q,ok(tokens.getToken(id)),"COMPLETED","Done"));
         assertNull(ok(bays.getCounter("b1")).getOccupancy());
         assertTrue(ok(queues.finishedOn("A","wash",day))>=1);
         login("c1");
         assertEquals("COMPLETED",ok(tokens.getToken(id)).getStatus());
+        assertTrue(ok(RecordFeed.inbox().first()).items.stream().anyMatch(message ->
+                id.equals(message.getRecordId()) && "TOKEN".equals(message.getRecordType())
+                && "COMPLETED".equals(message.getType())));
+        login("admina");
+        AnalyticsReport finished = ok(new BusinessAnalyticsRepository().load("A","wash",
+                new AnalyticsReport.Window(System.currentTimeMillis(), 1)));
+        assertEquals(0, finished.currentServing);
+        assertEquals(1, finished.tokensFinished);
+        assertTrue(finished.csv().contains("Token completions by finish date,1"));
+        login("c1");
         assertEquals(id,ok(new ServiceRecordRepository().listMyVehicleHistory(vehicle)).get(0).getTokenId());
         NotificationRepository inbox=new NotificationRepository();
         NotificationModel note=ok(inbox.listMyNotifications()).get(0);
@@ -162,9 +180,21 @@ public class LocalWorkflowTest {
         ok(commands.submit("redeem","kind","A","org","A","sid","wash","code",code,
                 "record",id,"revision",ok(visits.getAppointment(id)).getRevision()));
         assertEquals(id,ok(bays.getCounter("b2")).getOccupancy().get("recordId"));
+        login("admina");
+        assertEquals(id, ok(bays.getCounter("b2")).getOccupancy().get("recordId"));
+        assertEquals(1, ok(new BusinessAnalyticsRepository().load("A","wash",
+                new AnalyticsReport.Window(System.currentTimeMillis(), 1))).currentVisits);
+        login("s2");
         ok(reception.complete(ok(visits.getAppointment(id))));
         assertNull(ok(bays.getCounter("b2")).getOccupancy());
         login("c1");
         assertEquals("COMPLETED",ok(visits.getAppointment(id)).getStatus());
+        final String record = id;
+        assertTrue(ok(RecordFeed.inbox().first()).items.stream().anyMatch(message ->
+                record.equals(message.getRecordId()) && "VISIT".equals(message.getRecordType())
+                && "COMPLETED".equals(message.getType())));
+        login("admina");
+        assertEquals(1, ok(new BusinessAnalyticsRepository().load("A","wash",
+                new AnalyticsReport.Window(System.currentTimeMillis(), 1))).visitsFinished);
     }
 }

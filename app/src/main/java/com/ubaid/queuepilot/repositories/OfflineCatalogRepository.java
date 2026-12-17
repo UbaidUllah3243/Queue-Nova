@@ -25,19 +25,41 @@ public final class OfflineCatalogRepository extends BaseRepository {
     private final OrganizationRepository organizations = new OrganizationRepository();
     private final ServiceRepository services = new ServiceRepository();
 
+    public Task<RepositoryResult<List<OrganizationModel>>> centers() {
+        String user = uid();
+        if (user == null) return signedOut();
+        Task<RepositoryResult<List<OrganizationModel>>> request = organizations.listActiveAutomotiveOrganizations();
+        refresh(request, user, null, OfflineCatalogRepository::entry);
+        return request;
+    }
+    public Task<RepositoryResult<List<ServiceModel>>> services(String id) {
+        String user = uid();
+        if (user == null) return signedOut();
+        if (!validIds(id)) return invalid();
+        Task<RepositoryResult<List<ServiceModel>>> request = services.listActiveServices(id);
+        refresh(request, user, id, OfflineCatalogRepository::entry);
+        return request;
+    }
+    private static CatalogEntry entry(OrganizationModel o) {
+        return new CatalogEntry(o.getOrganizationId(), o.getName(), null, null, null);
+    }
+    private static CatalogEntry entry(ServiceModel s) {
+        return new CatalogEntry(s.getServiceId(), s.getName(), s.getPriceMinorUnits(),
+                s.getCurrencyCode(), s.getEstimatedDurationMinutes());
+    }
+
     public Task<RepositoryResult<CatalogSnapshot>> refreshOrganizations() {
         String user = uid();
         if (user == null) return signedOut();
         return refresh(organizations.listActiveAutomotiveOrganizations(), user, null,
-                o -> new CatalogEntry(o.getOrganizationId(), o.getName(), null, null, null));
+                OfflineCatalogRepository::entry);
     }
     public Task<RepositoryResult<CatalogSnapshot>> refreshServices(String organizationId) {
         String user = uid();
         if (user == null) return signedOut();
         if (!validIds(organizationId)) return invalid();
         return refresh(services.listActiveServices(organizationId), user, organizationId,
-                s -> new CatalogEntry(s.getServiceId(), s.getName(), s.getPriceMinorUnits(),
-                        s.getCurrencyCode(), s.getEstimatedDurationMinutes()));
+                OfflineCatalogRepository::entry);
     }
     private <T> Task<RepositoryResult<CatalogSnapshot>> refresh(Task<RepositoryResult<List<T>>> request,
             String user, String organizationId, Function<T, CatalogEntry> convert) {

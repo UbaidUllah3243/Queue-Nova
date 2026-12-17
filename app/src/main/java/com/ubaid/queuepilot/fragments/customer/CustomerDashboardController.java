@@ -1,6 +1,7 @@
 package com.ubaid.queuepilot.fragments.customer;
 
 import android.text.Editable;
+import com.ubaid.queuepilot.offline.*;
 import com.ubaid.queuepilot.notifications.NovaAlerts;
 import android.os.Handler;
 import android.os.Looper;
@@ -39,8 +40,7 @@ public final class CustomerDashboardController {
     private final String uid, name;
     private com.ubaid.queuepilot.fragments.shared.NovaPassDialogs passes;
     private final Runnable editProfile, signOut, recheck;
-    private final OrganizationRepository organizations = new OrganizationRepository();
-    private final ServiceRepository services = new ServiceRepository();
+    private final OfflineCatalogRepository catalogData = new OfflineCatalogRepository();
     private final VehicleRepository vehicles = new VehicleRepository();
     private final TokenRepository tokens = new TokenRepository();
     private final AppointmentRepository appointments = new AppointmentRepository();
@@ -48,6 +48,7 @@ public final class CustomerDashboardController {
     private final ServiceRecordRepository records = new ServiceRecordRepository();
     private final QueueRepository queues = new QueueRepository();
     private Page page = Page.HOME;
+    private final WorkspaceObserver observer;
     private final WorkspaceNavigation<Page> navigation;
     private String orgId, orgName, historyVehicleId;
     private boolean closed, suppressSearch;
@@ -83,6 +84,13 @@ public final class CustomerDashboardController {
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
+        observer = new WorkspaceObserver(owner.getViewLifecycleOwner(), ui.getRoot(), "CUSTOMER", null,
+                () -> {
+                    if (valid(generation) && (page == Page.HOME || page == Page.BOOKINGS || page == Page.SERVICES)) open(page);
+                }, recheck, () -> {
+                    if (!valid(generation)) return;
+                    if (page == Page.NOTIFICATIONS) open(page); else refreshInboxBadge();
+                });
         navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
         navigation.tab(Page.HOME, R.id.dash_home);
         navigation.tab(Page.SERVICES, R.id.dash_services);
@@ -115,7 +123,7 @@ public final class CustomerDashboardController {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"customer".equals(b.getString("role")))return;
         try { orgId=b.getString("orgId");orgName=b.getString("orgName");historyVehicleId=b.getString("historyVehicleId");visitFilter=b.getString("visitFilter","Active");catalogMode=b.getString("catalogMode","All");historyPicker=b.getBoolean("historyPicker",false); navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
-    public void close() {
+    public void close() { observer.close();
         stopFeeds();
         if(passes!=null)passes.close();
         closed = true; generation++; alertHandler.removeCallbacks(alertPoll);
@@ -130,6 +138,10 @@ public final class CustomerDashboardController {
     private void go(int id, Page target) {
         open(target);
     }
+    public void inbox() {
+        if (valid(generation)) open(Page.NOTIFICATIONS);
+    }
+
     public boolean handleBack() {
         if (page == Page.SERVICES && orgId != null) {
             suppressSearch = true;
@@ -349,12 +361,46 @@ public final class CustomerDashboardController {
     private void catalog() {
         heading(orgId == null ? "Service centers" : "Services", orgId == null ? "Choose an automotive service center." : orgName + " • " + ("All".equals(catalogMode)?"Find the right care":catalogMode));
         ItemDashboardCardBinding loading = card("CATALOG", "Loading…", "Checking published records.", null, null);
-        if (orgId == null) read(organizations.listActiveAutomotiveOrganizations(), loading, list -> {
+        ConnectivityMonitor.State state = ConnectivityMonitor.current(owner.requireContext());
+        if (state == ConnectivityMonitor.State.OFFLINE) {
+            savedCatalog();
+            return;
+        }
+        if (state == ConnectivityMonitor.State.UNVALIDATED) {
+            card("CONNECTION", "Connection uncertain", "You can browse recent saved details.", "Browse saved", this::savedCatalog);
+        }
+        if (orgId == null) read(catalogData.centers(), loading, list -> {
             organizationRows = new ArrayList<>(list); catalogLoaded = true; renderCatalog();
-        }); else read(services.listActiveServices(orgId), loading, list -> {
+        }); else read(catalogData.services(orgId), loading, list -> {
             serviceRows = new ArrayList<>(list); catalogLoaded = true; renderCatalog();
         });
     }
+    private void savedCatalog() {
+        generation++;
+        catalogLoaded = false;
+        ui.dashContent.removeAllViews();
+        ui.dashSearchLayout.setVisibility(View.GONE);
+        heading(orgId == null ? "Saved centers" : "Saved services", orgId == null ? "Offline catalog" : orgName);
+        if (orgId != null) card("CENTER", orgName, "View other saved centers.", "Change center", () -> {
+            orgId = null; orgName = null; savedCatalog();
+        });
+        ItemDashboardCardBinding loading = card("SAVED", "Opening recent catalog…", "", null, null);
+        read(orgId == null ? catalogData.readSavedOrganizations() : catalogData.readSavedServices(orgId), loading, snapshot -> {
+            String time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                    .format(new java.util.Date(snapshot.getFetchedAtMillis()));
+            set(loading, "READ ONLY", "Saved " + time,
+                    "Availability may have changed. Reconnect to join or book.", "Retry live catalog", () -> open(Page.SERVICES));
+            if (snapshot.getEntries().isEmpty()) card("SAVED", "No published entries", "", null, null);
+            for (CatalogEntry item : snapshot.getEntries()) {
+                if (orgId == null) card("CENTER", item.getName(), "", "Saved services", () -> {
+                    orgId = item.getId(); orgName = item.getName(); savedCatalog();
+                });
+                else card("SERVICE", item.getName(), item.getDurationMinutes() == null
+                        ? "Duration unavailable" : item.getDurationMinutes() + " min", null, null);
+            }
+        });
+    }
+
     private void renderCatalog() {
         ui.dashContent.removeAllViews();
         String query = ui.dashSearch.getText() == null ? "" : ui.dashSearch.getText().toString();

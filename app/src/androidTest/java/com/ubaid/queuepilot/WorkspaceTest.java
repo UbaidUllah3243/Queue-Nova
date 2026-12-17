@@ -39,6 +39,28 @@ public class WorkspaceTest {
         fail("Expected " + title + ", found " + actual.get());
     }
 
+    private View findLabel(View root, String text) {
+        if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findLabel(group.getChildAt(i), text);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    private void awaitText(String text) throws Exception {
+        java.util.concurrent.atomic.AtomicBoolean matched = new java.util.concurrent.atomic.AtomicBoolean();
+        for (int i = 0; i < 100; i++) {
+            scenario.onActivity(activity -> matched.set(findLabel(activity.findViewById(R.id.dashContent), text) != null));
+            if (matched.get()) return;
+            Thread.sleep(180);
+        }
+        fail("Missing label " + text);
+    }
+
     private void tap(int id) {
         scenario.onActivity(activity -> {
             View view = activity.findViewById(id);
@@ -112,6 +134,7 @@ public class WorkspaceTest {
                     assertEquals(ids.length + 1, nav.getMenu().size());
                     assertEquals(tab, nav.getSelectedItemId());
                 });
+                if (tab == R.id.admin_analytics) awaitText("Save CSV");
                 capture(user + "-" + app.getResources().getResourceEntryName(tab));
                 if (tab == R.id.admin_more) {
                     onView(withText("Team management")).perform(click());
@@ -149,6 +172,17 @@ public class WorkspaceTest {
             tap(R.id.dashNotifications);
             await("Notifications");
             capture(user + "-notifications");
+            if ("c1".equals(user)) {
+                awaitText("View record");
+                session.onActivity(activity -> {
+                    View record = findLabel(activity.findViewById(R.id.dashContent), "View record");
+                    assertNotNull(record);
+                    record.performClick();
+                });
+                runner.waitForIdleSync();
+                Thread.sleep(1300);
+                onView(withText("Close")).perform(click());
+            }
             session.recreate();
             await("Notifications");
             tap(R.id.dashBack);

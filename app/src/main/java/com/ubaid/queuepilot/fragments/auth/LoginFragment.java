@@ -248,6 +248,7 @@ public final class LoginFragment extends Fragment {
                         model.profileName(), model::editProfile, this::signOut, model::recheckSession);
                 customerDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
+            if (consumeInboxRequest()) customerDashboard.inbox();
             return;
         }
         if (mode == Mode.STAFF && !state.busy && !state.error) {
@@ -262,6 +263,7 @@ public final class LoginFragment extends Fragment {
                         this::signOut, model::recheckSession, model::editProfile);
                 staffDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
+            if (consumeInboxRequest()) staffDashboard.inbox();
             return;
         }
         if (mode == Mode.ADMIN && !state.busy && !state.error) {
@@ -276,6 +278,7 @@ public final class LoginFragment extends Fragment {
                         this::signOut, model::recheckSession, model::editProfile);
                 adminDashboard.restore(pendingWorkspace); pendingWorkspace=null;
             }
+            if (consumeInboxRequest()) adminDashboard.inbox();
             return;
         }
         if (model.hasSession() && (mode==Mode.SESSION||mode==Mode.VERIFY||mode==Mode.EDIT_PROFILE)) rememberWorkspace();
@@ -371,6 +374,13 @@ public final class LoginFragment extends Fragment {
         if (firstResume) firstResume = false;
         else if (model != null && !com.ubaid.queuepilot.fragments.shared.PassScannerDialogs.consumeCameraReturn(this)) model.onForeground();
     }
+    private boolean consumeInboxRequest() {
+        android.content.Intent intent = requireActivity().getIntent();
+        if (intent == null || !intent.getBooleanExtra("queue_inbox", false)) return false;
+        intent.removeExtra("queue_inbox");
+        return true;
+    }
+
     private void rememberWorkspace() {
         if(customerDashboard!=null)pendingWorkspace=customerDashboard.snapshot();
         else if(staffDashboard!=null)pendingWorkspace=staffDashboard.snapshot();
@@ -381,6 +391,7 @@ public final class LoginFragment extends Fragment {
     }
     private void signOut() {
         pendingWorkspace=null;
+        consumeInboxRequest();
         closeCustomerDashboard(); closeStaffDashboard(); closeAdminDashboard();
         com.ubaid.queuepilot.notifications.NovaAlerts.disable(requireContext());
         model.signOut();

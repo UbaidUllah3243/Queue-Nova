@@ -60,6 +60,7 @@ public final class StaffDashboardController {
     private List<String> assigned = Collections.emptyList();
     private String orgName, zoneId, selectedService, serviceName, queueId, queueDay;
     private Page page = Page.HOME;
+    private final WorkspaceObserver observer;
     private final WorkspaceNavigation<Page> navigation;
     private int generation;
     private boolean closed, suppressSearch;
@@ -71,6 +72,13 @@ public final class StaffDashboardController {
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck; this.editProfile=editProfile;
         ui = LayoutStaffWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
+        observer = new WorkspaceObserver(owner.getViewLifecycleOwner(), ui.getRoot(), "STAFF", org,
+                () -> {
+                    if (valid(generation) && (page == Page.HOME || page == Page.VISITS || page == Page.QUEUES || page == Page.TOKENS || page == Page.BAYS)) open(page);
+                }, recheck, () -> {
+                    if (!valid(generation)) return;
+                    if (page == Page.NOTIFICATIONS) open(page); else refreshInboxBadge();
+                });
         navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
         navigation.tab(Page.HOME, R.id.staff_home);
         navigation.tab(Page.QUEUES, R.id.staff_queues);
@@ -97,11 +105,15 @@ public final class StaffDashboardController {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"staff".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
         try { selectedService=b.getString("selectedService");serviceName=b.getString("serviceName");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay"); navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
-    public void close() { scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
+    public void close() { observer.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); closed = true; generation++; searchRows.clear(); assigned = Collections.emptyList(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
     }
+    public void inbox() {
+        if (valid(generation)) open(Page.NOTIFICATIONS);
+    }
+
     public boolean handleBack() {
         return navigation.back();
     }
@@ -224,6 +236,7 @@ public final class StaffDashboardController {
                     if (!org.equals(organization.getOrganizationId()) || !Boolean.TRUE.equals(organization.getIsActive()) || !"AUTOMOTIVE".equals(organization.getIndustry())) {
                         unavailable("This service center is not active."); return;
                     }
+                    observer.service(selectedService);
                     orgName = text(organization.getName(), org); zoneId = organization.getTimeZone();
                     clear();
                     if (next == Page.HOME) { home(); refreshInboxBadge(); }

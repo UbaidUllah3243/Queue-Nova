@@ -61,6 +61,8 @@ public final class NovaAlerts {
         if(!enabled(c,uid)||!uid.equals(FirebaseManager.getInstance().getCurrentUserId())||!allowed(c))return;
         if(Build.VERSION.SDK_INT>=26){NotificationManager m=c.getSystemService(NotificationManager.class);m.createNotificationChannel(new NotificationChannel(CHANNEL,"Service updates",NotificationManager.IMPORTANCE_DEFAULT));}
         Intent launch=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());if(launch==null)return;
+        launch.putExtra("queue_inbox", true);
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap=PendingIntent.getActivity(c,0,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         try{NotificationManagerCompat.from(c).notify(NOTICE_ID,new NotificationCompat.Builder(c,CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("QueueNova update").setContentText("Open Notifications to review your service updates.").setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(tap).build());}catch(SecurityException ignored){}
     }

@@ -58,6 +58,7 @@ public final class AdminDashboardController {
     private final Map<View, String> searchRows = new LinkedHashMap<>();
     private String orgName, zoneId, queueService, queueId, queueDay;
     private Page page = Page.HOME;
+    private final WorkspaceObserver observer;
     private final WorkspaceNavigation<Page> navigation;
     private int generation;
     private int analyticsDays=7;
@@ -73,6 +74,13 @@ public final class AdminDashboardController {
         this.changeOrganization = changeOrganization; this.signOut = signOut; this.recheck = recheck; this.editProfile=editProfile;
         ui = LayoutAdminWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
+        observer = new WorkspaceObserver(owner.getViewLifecycleOwner(), ui.getRoot(), "ADMIN", org,
+                () -> {
+                    if (valid(generation) && (page == Page.HOME || page == Page.VISITS || page == Page.QUEUES || page == Page.TOKENS || page == Page.BAYS || page == Page.ANALYTICS)) open(page);
+                }, recheck, () -> {
+                    if (!valid(generation)) return;
+                    if (page == Page.NOTIFICATIONS) open(page); else refreshInboxBadge();
+                });
         navigation = new WorkspaceNavigation<>(ui.getRoot(), Page.HOME, this::open);
         navigation.tab(Page.HOME, R.id.admin_home);
         navigation.tab(Page.OPERATIONS, R.id.admin_operations);
@@ -98,11 +106,15 @@ public final class AdminDashboardController {
         if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"admin".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
         try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsService=b.getString("analyticsService");analyticsDays=b.getInt("analyticsDays",7); if(analyticsDays!=1 && analyticsDays!=7 && analyticsDays!=30)analyticsDays=7; analyticsTab=b.getString("analyticsTab","Overview"); if(!Arrays.asList("Overview","Queues","Visits","Performance").contains(analyticsTab))analyticsTab="Overview"; navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
-    public void close() { editor.close(); bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
+    public void close() { observer.close(); editor.close(); bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
     private boolean valid(int request) {
         return !closed && request == generation && uid != null && owner.isAdded() && owner.getView() != null
                 && uid.equals(FirebaseManager.getInstance().getCurrentUserId());
     }
+    public void inbox() {
+        if (valid(generation)) open(Page.NOTIFICATIONS);
+    }
+
     public boolean handleBack() {
         return navigation.back();
     }
