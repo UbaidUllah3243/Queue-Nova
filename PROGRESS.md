@@ -1,5 +1,22 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Verified GitHub publication through Phase 1
+
+The initial upstream push succeeded on the existing private [development branch](https://github.com/UbaidUllah3243/Queue-Nova/tree/feature/atelier-native). A fresh `git ls-remote --heads origin` returned `18805f1d024a9cbbfda90bef75d7e49a2aa89741` for the development branch, matching HEAD and the configured upstream. The working tree was clean at that checkpoint. GitHub `main` stayed at `2b6d5addd17fa41a6dfdf1c34476bfd7950b8c19`. Local `main` and `backup/pre-atelier` stayed at `883dd6147506c0ca1375a7fdbf9d58816f7c0055`. No branch switch, force push, merge or history rewrite occurred.
+
+| Commit | Scope |
+|---|---|
+| `883dd6147506c0ca1375a7fdbf9d58816f7c0055` | Existing account role-access tests already on GitHub before synchronization |
+| `9731c7a35907b387f98e86d4b60fd7884c1adefd` | Isolated Android and Firebase implementation, indexes, local command authority, scripts and regression tests |
+| `5a1fa6ba0bbb26f770d47442139755118548ed60` | Engineering specifications, Phase 0 audit, mapping, migration plan and accepted Phase 1 evidence |
+| `18805f1d024a9cbbfda90bef75d7e49a2aa89741` | Permanent milestone workflow, setup, progress history and shared exclusions |
+
+Reviewed 109 changed paths against explicit lists and inspected all 359 tracked paths. Text and path checks found no production secrets or private materials in the outgoing changes. Test authentication values are fictional. The scan distinguished these from ignore patterns, rule paths, the wrapper checksum and package metadata. Preserved checkout exclusions and added shared protections for future clones.
+
+A clean index export without production Firebase options, local.properties, private references or installed Node dependencies built debug and instrumentation APKs offline using the host SDK and Gradle cache. All 199 JVM cases passed with no skips or errors. All 12 static checks passed. The synthetic migration rehearsal reproduced zero new mappings on replay. Script syntax, dependency versions, staged whitespace, ZIP and four-ABI ELF alignment checks passed. The [Phase 1 verification record](TEST_MATRIX.md) supplies the earlier runtime, rules, race and failure-recovery evidence. These were not rerun for this documentation checkpoint.
+
+Future milestones follow [AGENTS.md](AGENTS.md#development-branch-synchronization). This documentation-only follow-up records the verified push above. Verify the follow-up independently against GitHub and report its own hash in the handoff.
+
 ## 17 December 2026 · Development branch synchronization
 
 The owner accepted the isolated Phase 1 implementation and authorized milestone commits and GitHub pushes on `feature/atelier-native`. The [permanent workflow](AGENTS.md#development-branch-synchronization) supersedes the old no-push restriction. No permission for Phase 2, AI, release or production operations was added.
