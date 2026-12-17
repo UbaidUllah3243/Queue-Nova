@@ -40,6 +40,7 @@ public final class WorkspaceNavigation<P extends Enum<P>> {
             if (selecting) return true;
             for (Map.Entry<P,Integer> tab : tabs.entrySet()) {
                 if (tab.getValue() == item.getItemId()) {
+                    AtelierMotion.select(bar);
                     open.accept(tab.getKey());
                     return true;
                 }
@@ -73,6 +74,7 @@ public final class WorkspaceNavigation<P extends Enum<P>> {
                 trail.add(trail.isEmpty() && tabs.containsKey(page) && !page.name().equals("AI") ? home : current);
             }
         }
+        if (page != current) AtelierMotion.enter(scroll);
         current = page;
         search.clearFocus();
         search.getContext().getSystemService(InputMethodManager.class)

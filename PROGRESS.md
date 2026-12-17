@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 8 · Motion, hierarchy and scaling
+
+Verified 92d5d800076b255aaed4e89aba497e695ab93307 locally, upstream and remotely. The Midnight captures showed weak contrast in weight between headings and body text. Explicit AppCompat fonts now preserve Plus Jakarta weights. Added heading and pane semantics, status live regions, native tab feedback, short page and pass transitions and a system animation setting check including API 24–25. Reduced motion bypasses the custom splash. Replaced a clipped search hint with separate center and service hints.
+
+build/small8.log passed Customer navigation, account, detail and recreation in Platinum at 360 dp and font scale 1.3 with animations disabled. Confirmed toolbar labels, measured 48 dp targets and heading semantics in instrumentation. Reviewed home, Service centers, Garage and Account screenshots. Restored font and animator settings. Debug launch took 9,903 ms on the loaded test host. build/perf8.log sampled 119,004 KB PSS, one Activity and zero WebViews. Frame statistics were empty in that sample. No enabled accessibility service. TalkBack speech and physical haptics remain unverified. build/polish8.log passed both debug builds and JVM tasks after shortening the hint. Next replace old placeholder and scripted prompt suggestions with an unavailable visual surface only. The old copy promising integration after UI approval conflicts with the freeze.
+
 ## 17 December 2026 · Phase 7 · Shared state and recovery
 
 Verified Administrator 0b55da0e682d04be299c22928868ecbd3431021b locally, upstream and on GitHub. Previously, a workspace could stay stale until a manual reload. Added lifecycle-scoped user, center and membership checks, bounded server event queries, coalesced refresh, connection feedback and matching index definitions. Customer catalog reads also save minimal public fields on a worker. Saved browsing is account-scoped, read only and expires after 24 hours. No offline submission. Inbox pages open authorized records after checking current ownership and center. Generic local alerts route through session resolution. No remote push infrastructure.

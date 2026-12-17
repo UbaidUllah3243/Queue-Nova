@@ -121,7 +121,10 @@ public final class StaffDashboardController {
         open(target);
     }
     private static String text(String v, String fallback) { return CustomerDashboardPolicy.text(v, fallback); }
-    private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle); }
+    private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle);
+        ui.dashTitle.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(ui.getRoot().getContext(), R.font.plus_jakarta_bold));
+        androidx.core.view.ViewCompat.setAccessibilityHeading(ui.dashTitle, true);
+        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(ui.dashScroll, title); }
     private void clear() { searchRows.clear(); rowStatuses.clear(); visitStarts.clear(); bayRows.clear(); noFilterResults=null; ui.dashContent.removeAllViews(); }
     private ItemDashboardCardBinding card(String label, String title, String body, String action, Runnable click) {
         ItemDashboardCardBinding row = ItemDashboardCardBinding.inflate(owner.getLayoutInflater(), ui.dashContent, false);

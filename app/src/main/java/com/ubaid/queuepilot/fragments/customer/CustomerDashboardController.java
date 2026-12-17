@@ -170,7 +170,8 @@ public final class CustomerDashboardController {
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
-        ui.dashSearchLayout.setHint(next == Page.VEHICLES ? "Search vehicles" : owner.getString(R.string.dash_search));
+        ui.dashSearchLayout.setHint(next == Page.VEHICLES ? "Search vehicles"
+                : orgId == null ? "Search centers" : "Search services");
         ui.dashSearch.clearFocus();
         ui.dashScroll.scrollTo(0, 0);
         ui.dashRefresh.setVisibility(next == Page.AI || next == Page.MORE ? View.GONE : View.VISIBLE);
@@ -186,7 +187,10 @@ public final class CustomerDashboardController {
             case HISTORY: history(); break;
         }
     }
-    private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle); }
+    private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle);
+        ui.dashTitle.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(ui.getRoot().getContext(), R.font.plus_jakarta_bold));
+        androidx.core.view.ViewCompat.setAccessibilityHeading(ui.dashTitle, true);
+        androidx.core.view.ViewCompat.setAccessibilityPaneTitle(ui.dashScroll, title); }
     private ItemDashboardCardBinding card(LinearLayout parent, String eyebrow, String title, String body, String action, Runnable click) {
         ItemDashboardCardBinding row = ItemDashboardCardBinding.inflate(owner.getLayoutInflater(), parent, false);
         set(row, eyebrow, title, body, action, click); parent.addView(row.getRoot()); return row;

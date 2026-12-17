@@ -74,8 +74,8 @@ public class MainActivity extends AppCompatActivity {
 
         // Avoid replaying the splash animation
         // when the Activity is recreated.
-        if (savedInstanceState == null) {
-
+        if (savedInstanceState == null
+                && com.ubaid.queuepilot.views.AtelierMotion.enabled(binding.getRoot())) {
             prepareSplashScreen();
             // The system exit callback is not guaranteed for every launch path.
             binding.getRoot().postDelayed(this::startFormationAnimation, 400L);

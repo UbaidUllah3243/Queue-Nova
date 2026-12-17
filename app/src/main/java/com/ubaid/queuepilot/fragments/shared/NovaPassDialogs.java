@@ -46,6 +46,7 @@ public final class NovaPassDialogs {
             AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Nova Pass").setView(view).setPositiveButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});
             if (d.getWindow() != null) d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             d.show();
+            com.ubaid.queuepilot.views.AtelierMotion.enter(view);
         }catch(Exception e){Toast.makeText(owner.requireContext(),"Unable to create QR pass",Toast.LENGTH_SHORT).show();}
     }
 }

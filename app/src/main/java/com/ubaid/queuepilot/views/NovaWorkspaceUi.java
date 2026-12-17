@@ -100,6 +100,10 @@ public final class NovaWorkspaceUi {
         b.cardTitle.setTextColor(hero?color(c,R.color.nova_hero_text):color(c,R.color.nova_on_surface));
         b.cardBody.setTextColor(hero?color(c,R.color.nova_hero_muted):color(c,R.color.nova_on_surface_variant));
         b.cardEyebrow.setTextColor(ink);
+        b.cardTitle.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(c, R.font.plus_jakarta_bold));
+        androidx.core.view.ViewCompat.setAccessibilityHeading(b.cardTitle, true);
+        if (tag.equals("ACTIVE TOKEN") || tag.contains("UNAVAILABLE"))
+            b.cardBody.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         b.cardTitle.setTextSize(tag.equals("ACTIVE TOKEN")?34:hero?25:16);
         // Emphasize the actual published price and never introduce synthetic data.
         String body=b.cardBody.getText().toString();
@@ -123,6 +127,7 @@ public final class NovaWorkspaceUi {
         button.setBackgroundTintList(enabledColors(c,background,color(c,R.color.nova_surface_highest)));
         button.setTextColor(enabledColors(c,foreground,color(c,R.color.nova_on_surface_variant)));
         button.setStrokeWidth(dp(c,secondary||danger?1:0));button.setStrokeColor(ColorStateList.valueOf(hero?color(c,R.color.nova_hero_border):color(c,R.color.nova_outline_variant)));
+        button.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(c, R.font.plus_jakarta_semibold));
         button.setMinHeight(dp(c,48));button.setAllCaps(false);button.setSingleLine(false);
     }
     public static void primary(ItemDashboardCardBinding row) {
@@ -140,7 +145,10 @@ public final class NovaWorkspaceUi {
         }
     }
     public static void section(LinearLayout parent,String title) {
-        TextView v=(TextView)LayoutInflater.from(parent.getContext()).inflate(R.layout.item_nova_section,parent,false); v.setText(title);parent.addView(v);
+        TextView v=(TextView)LayoutInflater.from(parent.getContext()).inflate(R.layout.item_nova_section,parent,false); v.setText(title);
+        v.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(parent.getContext(), R.font.plus_jakarta_bold));
+        androidx.core.view.ViewCompat.setAccessibilityHeading(v, true);
+        parent.addView(v);
     }
     public static void shortcuts(LinearLayout parent,String[] labels,int[] icons,Runnable[] actions) {
         Context c=parent.getContext();boolean narrow=c.getResources().getConfiguration().screenWidthDp<360||c.getResources().getConfiguration().fontScale>1.2f;

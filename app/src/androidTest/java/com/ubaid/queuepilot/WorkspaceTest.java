@@ -61,6 +61,24 @@ public class WorkspaceTest {
         fail("Missing label " + text);
     }
 
+    private void checkWorkspace() {
+        scenario.onActivity(activity -> {
+            int min = Math.round(48 * activity.getResources().getDisplayMetrics().density);
+            for (int id : new int[]{R.id.dashProfile, R.id.dashRefresh, R.id.dashNotifications, R.id.dashBack}) {
+                View target = activity.findViewById(id);
+                if (!target.isShown()) continue;
+                assertNotNull(target.getContentDescription());
+                assertTrue("Toolbar touch area " + id, target.getWidth() >= min && target.getHeight() >= min);
+            }
+            assertTrue(androidx.core.view.ViewCompat.isAccessibilityHeading(activity.findViewById(R.id.dashTitle)));
+            View scroll = activity.findViewById(R.id.dashScroll);
+            if (!com.ubaid.queuepilot.views.AtelierMotion.enabled(scroll)) {
+                assertEquals(1f, scroll.getAlpha(), 0f);
+                assertEquals(0f, scroll.getTranslationY(), 0f);
+            }
+        });
+    }
+
     private void tap(int id) {
         scenario.onActivity(activity -> {
             View view = activity.findViewById(id);
@@ -124,6 +142,7 @@ public class WorkspaceTest {
             scenario = session;
             await(home);
             Thread.sleep(2200);
+            checkWorkspace();
             capture(user + "-home");
             for (int i = 0; i < ids.length; i++) {
                 int tab = ids[i];
@@ -168,6 +187,7 @@ public class WorkspaceTest {
             }
             tap(R.id.dashProfile);
             await("My account");
+            checkWorkspace();
             capture(user + "-account");
             tap(R.id.dashNotifications);
             await("Notifications");
