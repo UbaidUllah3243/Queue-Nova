@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 3 · Account entry
+
+Verified a89f9150b48990c61abecc761ddb86f5307aa916 on local HEAD, upstream and GitHub for Phase 2. Implemented validated Formation geometry, Welcome and account hierarchy using the packaged sedan illustration, plus pre-login appearance, field-specific profile validation and unsaved profile or registration password warnings. Retained real Firebase verification, customer-only initialization, recovery and role checks. Contact details remain after email verification to avoid creating unverified profiles.
+
+Debug builds, 16 KB installation, launch and IdentityTest plus WorkspaceTest.entry passed (4, build/identity3.log). Verified duplicate and invalid registration, unverified profile denial, reset request, wrong-role sign-out and edit/restore without role mutation. Inspected five build/identity3/entry-*.png captures. Live delivery of external mail was not tested. The Phase 2 Platinum test restored its preference asynchronously, so verify durable theme restoration in later device tests. Next task is Customer Pulse, exact owner-only rank, cursor history, vehicle presentation and service journeys.
+
 ## 17 December 2026 · Phase 2 · Workspace foundation
 
 Owner authorized Phases 2–10 for isolated development. Verified clean local and private remote feature/atelier-native at f50af89d6e6d4eee31f3875cb64b1a6888ecc43a. Protected branches unchanged. AI remains frozen, Phase 9 permits only visual unavailable state. The ongoing improvement mandate is in AGENTS.md.

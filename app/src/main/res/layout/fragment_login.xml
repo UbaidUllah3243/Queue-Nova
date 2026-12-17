@@ -3,13 +3,29 @@
 <androidx.core.widget.NestedScrollView android:id="@+id/authScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/colorBackground" android:fillViewport="true" android:clipToPadding="false">
     <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="@dimen/screen_padding">
         <LinearLayout android:id="@+id/authContent" android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="16dp" app:layout_constraintWidth_max="480dp" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent">
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnBack" style="@style/Widget.QueueNova.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/auth_back" app:icon="@drawable/ic_nova_back" app:iconGravity="textStart"/>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_nova_hero" android:gravity="start" android:padding="14dp">
-                <ImageView android:layout_width="40dp" android:layout_height="40dp" android:src="@drawable/ic_queuenova_logo" android:contentDescription="@string/auth_logo_description"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/auth_brand" android:textAppearance="@style/TextAppearance.QueueNova.HeadingMedium" android:textColor="@color/nova_hero_text"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/auth_section" android:textAppearance="@style/TextAppearance.QueueNova.Label" android:textColor="@color/nova_hero_muted" android:letterSpacing="0.12"/>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/nova_ui_auth_tagline" android:fontFamily="@font/plus_jakarta_bold" android:textColor="@color/nova_hero_text" android:textSize="19sp"/></LinearLayout>
-            <TextView android:id="@+id/tvAuthTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/auth_login_title" android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface" android:accessibilityHeading="true"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <ImageButton android:id="@+id/btnBack" android:layout_width="48dp" android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nova_back"
+                    app:tint="?attr/colorOnSurface" android:contentDescription="@string/auth_back"/>
+                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+                <ImageButton android:id="@+id/authAppearance" android:layout_width="48dp" android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_nova_moon"
+                    app:tint="?attr/colorOnSurface" android:contentDescription="@string/qa_label_appearance"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:gravity="center_vertical">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp"
+                    android:src="@drawable/ic_queuenova_logo" android:contentDescription="@null"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" android:text="@string/auth_brand" android:textSize="21sp"
+                    android:fontFamily="@font/plus_jakarta_bold" android:textColor="@color/nova_on_surface"/>
+            </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="22dp" android:text="@string/auth_section"
+                android:textSize="11sp" android:fontFamily="@font/plus_jakarta_bold"
+                android:textColor="@color/nova_on_surface_variant" android:letterSpacing="0.10"/>
+            <TextView android:id="@+id/tvAuthTitle" android:fontFamily="@font/plus_jakarta_bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/auth_login_title" android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface" android:accessibilityHeading="true"/>
             <TextView android:id="@+id/tvAuthSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/auth_login_subtitle" android:textAppearance="@style/TextAppearance.QueueNova.Body" android:textColor="?attr/colorOnSurfaceVariant"/>
             <LinearLayout android:id="@+id/rolePicker" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:visibility="gone">
                 <com.google.android.material.card.MaterialCardView android:id="@+id/roleCustomer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorSurface" app:strokeColor="?attr/colorOutlineVariant" app:strokeWidth="1dp">

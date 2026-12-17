@@ -51,10 +51,12 @@ public final class LoginFragment extends Fragment {
         binding.roleStaff.setOnClickListener(v -> chooseRole("STAFF"));
         binding.roleAdmin.setOnClickListener(v -> chooseRole("ADMIN"));
         binding.btnBack.setOnClickListener(v -> back());
+        binding.authAppearance.setOnClickListener(v ->
+                com.ubaid.queuepilot.views.NovaWorkspaceUi.appearance(requireContext()));
         binding.btnPrimary.setOnClickListener(v -> primary());
-        binding.btnSecondary.setOnClickListener(v -> secondary());
+        binding.btnSecondary.setOnClickListener(v -> confirmExit(this::secondary));
         binding.btnForgot.setOnClickListener(v -> switchMode(Mode.RESET));
-        binding.btnSignOut.setOnClickListener(v -> { hideKeyboard(); signOut(); });
+        binding.btnSignOut.setOnClickListener(v -> { hideKeyboard(); confirmExit(this::signOut); });
         binding.etPassword.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -114,7 +116,21 @@ public final class LoginFragment extends Fragment {
             case SESSION: case CUSTOMER: case STAFF: case ADMIN: case BLOCKED:
                 model.recheckSession(); return;
             case PROFILE: case EDIT_PROFILE:
-                hideKeyboard(); model.saveProfile(value(binding.etFullName), value(binding.etPhone)); return;
+                String name = value(binding.etFullName);
+                String phone = value(binding.etPhone).trim().replace(" ", "").replace("-", "");
+                if (!InputValidator.isValidFullName(name)) {
+                    binding.nameLayout.setError("Enter a valid full name.");
+                    binding.etFullName.requestFocus();
+                    return;
+                }
+                if (!phone.isEmpty() && !InputValidator.isValidPhoneNumber(phone)) {
+                    binding.phoneLayout.setError("Check your phone number or leave it blank.");
+                    binding.etPhone.requestFocus();
+                    return;
+                }
+                hideKeyboard();
+                model.saveProfile(name, phone);
+                return;
             case ORGANIZATION:
                 hideKeyboard(); model.selectOrganization(value(binding.etOrganization)); return;
             default: break;
@@ -160,7 +176,32 @@ public final class LoginFragment extends Fragment {
             default: break;
         }
     }
+    private void confirmExit(Runnable leave) {
+        if (model.current() == null || model.current().busy) return;
+        Mode mode = model.current().mode;
+        boolean profile = mode == Mode.EDIT_PROFILE || mode == Mode.PROFILE;
+        boolean dirty = profile && (!value(binding.etFullName).equals(model.profileName())
+                || !value(binding.etPhone).equals(model.profilePhone()));
+        dirty |= mode == Mode.REGISTER && (!value(binding.etPassword).isEmpty()
+                || !value(binding.etConfirm).isEmpty());
+        if (!dirty) {
+            leave.run();
+            return;
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Discard changes?")
+                .setMessage("Your unsaved entries will be lost.")
+                .setNegativeButton("Keep editing", null)
+                .setPositiveButton("Discard", (dialog, which) -> {
+                    if (binding != null && model.current().mode == mode) leave.run();
+                }).show();
+    }
+
     private void back() {
+        confirmExit(this::navigateBack);
+    }
+
+    private void navigateBack() {
         if (model.current() == null) return;
         if (model.current().busy) {
             android.widget.Toast.makeText(requireContext(), R.string.auth_busy_back, android.widget.Toast.LENGTH_SHORT).show();
@@ -287,7 +328,10 @@ public final class LoginFragment extends Fragment {
         }
         visible(binding.rolePicker, picker);
         if (picker) { binding.tvAuthTitle.setText(com.ubaid.queuepilot.R.string.qa_message_choose_your_workspace); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_select_the_role_for_your_authorized_account); }
-        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText("Sign in • " + ("ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_use_the_credentials_for_this_workspace); }
+        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText(R.string.auth_login_title);
+            String role = "ADMIN".equals(model.requestedRole()) ? "Administrator" :
+                    "STAFF".equals(model.requestedRole()) ? "Staff" : "Customer";
+            binding.tvAuthSubtitle.setText(getString(R.string.atelier_role_sign_in, role)); }
         visible(binding.btnPrimary,!picker);
         visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);

@@ -122,7 +122,7 @@ public class MainActivity extends AppCompatActivity {
         previousBackground = root.getBackground();
 
         root.setBackgroundColor(
-                Color.parseColor("#0B1020")
+                getColor(R.color.atelier_hero_ink)
         );
 
         insetsController =
@@ -186,7 +186,7 @@ public class MainActivity extends AppCompatActivity {
         formationAnimator =
                 ValueAnimator.ofFloat(0f, 1f);
 
-        formationAnimator.setDuration(1250);
+        formationAnimator.setDuration(840);
 
         formationAnimator.setInterpolator(
                 new LinearInterpolator()
@@ -253,7 +253,7 @@ public class MainActivity extends AppCompatActivity {
 
             brandName.setSpan(
                     new ForegroundColorSpan(
-                            Color.parseColor("#22D3EE")
+                            getColor(R.color.atelier_hero_live)
                     ),
                     novaStart,
                     brandName.length(),
@@ -266,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void finishSplashScreen() {
         if (splashOverlay == null) return;
-        splashOverlay.animate().alpha(0f).setDuration(180L).setStartDelay(250L)
+        splashOverlay.animate().alpha(0f).setDuration(180L).setStartDelay(0L)
                 .withEndAction(this::removeSplashImmediately).start();
     }
 

@@ -56,6 +56,35 @@ public class WorkspaceTest {
         } finally { bitmap.recycle(); }
     }
 
+    @Test public void entry() throws Exception {
+        new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            Thread.sleep(2400);
+            capture("entry-welcome");
+            tap(R.id.btnSignIn);
+            runner.waitForIdleSync();
+            capture("entry-roles");
+            tap(R.id.roleCustomer);
+            capture("entry-login");
+            tap(R.id.btnPrimary);
+            session.onActivity(activity -> assertNotNull(((com.google.android.material.textfield.TextInputLayout)
+                    activity.findViewById(R.id.emailLayout)).getError()));
+            tap(R.id.btnForgot);
+            capture("entry-recover");
+            tap(R.id.btnSecondary);
+            tap(R.id.btnSecondary);
+            capture("entry-signup");
+            session.onActivity(activity -> {
+                assertTrue(activity.findViewById(R.id.etConfirm).isShown());
+                assertFalse(activity.findViewById(R.id.roleAdmin).isShown());
+                assertFalse(activity.findViewById(R.id.etPassword).isSaveEnabled());
+            });
+        }
+    }
+
     private void workspace(String user, String home, int[] ids, String[] pages) throws Exception {
         new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
         AuthRepository auth = new AuthRepository();

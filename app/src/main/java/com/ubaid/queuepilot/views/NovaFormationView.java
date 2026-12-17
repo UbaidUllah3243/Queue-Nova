@@ -17,10 +17,10 @@ public class NovaFormationView extends View {
     private final Path starPath = new Path();
 
     private final int indigo =
-            Color.parseColor("#6366F1");
+            getContext().getColor(com.ubaid.queuepilot.R.color.atelier_hero_action);
 
     private final int cyan =
-            Color.parseColor("#22D3EE");
+            getContext().getColor(com.ubaid.queuepilot.R.color.atelier_hero_live);
 
     private float progress = 0f;
 
@@ -47,14 +47,11 @@ public class NovaFormationView extends View {
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
 
-        starPath.moveTo(59, 8);
-        starPath.lineTo(63, 20);
-        starPath.lineTo(75, 24);
-        starPath.lineTo(63, 28);
-        starPath.lineTo(59, 40);
-        starPath.lineTo(55, 28);
-        starPath.lineTo(43, 24);
-        starPath.lineTo(55, 20);
+        starPath.moveTo(49, 2);
+        starPath.quadTo(51, 11, 60, 13);
+        starPath.quadTo(51, 15, 49, 24);
+        starPath.quadTo(47, 15, 38, 13);
+        starPath.quadTo(47, 11, 49, 2);
         starPath.close();
     }
 
@@ -88,7 +85,7 @@ public class NovaFormationView extends View {
                 getWidth(), getHeight()
         );
 
-        float scale = size / 108f;
+        float scale = size / 64f;
 
         canvas.save();
 
@@ -100,8 +97,7 @@ public class NovaFormationView extends View {
         canvas.scale(scale, scale);
 
         // Preserve the official Nova Spark geometry.
-        canvas.translate(19.15f, 23.66f);
-        canvas.scale(0.82f, 0.82f);
+
 
         drawQRing(canvas);
         drawQTail(canvas);
@@ -125,10 +121,10 @@ public class NovaFormationView extends View {
         paint.setStrokeWidth(8f);
 
         canvas.drawArc(
-                14f,
-                15f,
-                58f,
-                59f,
+                9f,
+                13f,
+                45f,
+                49f,
                 -90f,
                 360f * ringProgress,
                 false,
@@ -150,19 +146,8 @@ public class NovaFormationView extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(8f);
 
-        float endX = 44f +
-                (61f - 44f) * tailProgress;
-
-        float endY = 46f +
-                (62f - 46f) * tailProgress;
-
-        canvas.drawLine(
-                44f,
-                46f,
-                endX,
-                endY,
-                paint
-        );
+        canvas.drawLine(36f, 40f, 36f + 16f * tailProgress,
+                40f + 16f * tailProgress, paint);
     }
 
     private void drawNovaStar(Canvas canvas) {

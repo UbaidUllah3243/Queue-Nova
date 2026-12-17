@@ -104,32 +104,11 @@ public class WelcomeFragment extends Fragment {
 
     private void applyBrandWordmark() {
 
-        String appName =
-                getString(R.string.app_name);
-
-        SpannableString wordmark =
-                new SpannableString(appName);
-
-        int novaStart =
-                appName.indexOf("Nova");
-
-        int accentColor =
-                MaterialColors.getColor(
-                        binding.tvWelcomeBrand,
-                        com.google.android.material.R.attr.colorSecondary
-                );
-
-        if (novaStart >= 0) {
-
-            wordmark.setSpan(
-                    new ForegroundColorSpan(accentColor),
-                    novaStart,
-                    wordmark.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            );
-        }
-
-        binding.tvWelcomeBrand.setText(wordmark);
+        String line = getString(R.string.welcome_headline_second);
+        SpannableString headline = new SpannableString(line);
+        headline.setSpan(new ForegroundColorSpan(requireContext().getColor(R.color.atelier_accent)),
+                line.length() - 1, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        binding.tvWelcomeHeadlineSecond.setText(headline);
     }
 
     private void configureButtons() {

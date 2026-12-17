@@ -2,11 +2,11 @@
 <resources>
     <string name="auth_back">Go back</string>
     <string name="auth_brand">QueueNova</string>
-    <string name="auth_section">YOUR TIME. YOUR WAY.</string>
+    <string name="auth_section">TIME IS YOURS.</string>
     <string name="auth_login_title">Welcome back.</string>
     <string name="auth_login_subtitle">Sign in to manage your vehicle services and appointments.</string>
     <string name="auth_register_title">Create your account.</string>
-    <string name="auth_register_subtitle">Start your journey to a smarter service experience.</string>
+    <string name="auth_register_subtitle">Create a Customer account. Verify your email, then add your name and contact details.</string>
     <string name="auth_reset_title">Reset your password.</string>
     <string name="auth_reset_subtitle">Enter your email to request a secure password reset link.</string>
     <string name="auth_verify_title">Check your inbox.</string>
@@ -37,4 +37,5 @@
     <string name="auth_password_policy_error">Meet all password requirements.</string>
     <string name="auth_password_mismatch">Passwords do not match.</string>
     <string name="auth_logo_description">QueueNova Nova Spark logo</string>
+    <string name="atelier_role_sign_in">Sign in to your %1$s workspace.</string>
 </resources>

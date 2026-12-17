@@ -1,260 +1,62 @@
-
-<androidx.core.widget.NestedScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_welcome_minimal"
-    android:fillViewport="true"
-    android:clipToPadding="false"
-    android:scrollbars="none">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="@dimen/screen_padding">
-
-        <LinearLayout
-            android:id="@+id/welcomeContent"
-
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-
-            app:layout_constraintWidth_max="@dimen/welcome_content_max_width"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/nova_background">
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:padding="18dp">
+        <LinearLayout android:id="@+id/welcomeContent" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            app:layout_constraintWidth_max="500dp" app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent">
-
-            <!-- Official QueueNova branding -->
-
-            <LinearLayout
-                android:id="@+id/welcomeBrand"
-
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center">
-
-                <!-- Logo container -->
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/welcome_logo_size">
-
-                    <!-- Decorative orbital rings -->
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-
-                        android:src="@drawable/bg_minimal_orbits"
-                        android:scaleType="fitCenter"
-                        android:importantForAccessibility="no" />
-
-                    <!-- Enlarged official Nova Spark logo -->
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-
-                        android:src="@drawable/ic_queuenova_logo"
-
-                        android:scaleType="fitCenter"
-                        android:scaleX="1.12"
-                        android:scaleY="1.12"
-
-                        android:importantForAccessibility="no" />
-
-                </FrameLayout>
-
-                <!-- QueueNova wordmark -->
-
-                <TextView
-                    android:id="@+id/tvWelcomeBrand"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-
-                    android:text="@string/app_name"
-
-                    android:textAppearance="@style/TextAppearance.QueueNova.Brand"
-
-                    android:textSize="@dimen/welcome_brand_size"
-
-                    android:textColor="?attr/colorOnSurface" />
-
+            <LinearLayout android:id="@+id/welcomeBrand" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:gravity="center_vertical">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                    android:src="@drawable/ic_queuenova_logo" android:contentDescription="@null"/>
+                <TextView android:id="@+id/tvWelcomeBrand" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="22sp" android:letterSpacing="-0.04"
+                    android:layout_marginStart="10dp" android:text="@string/app_name"/>
             </LinearLayout>
-
-            <!-- Welcome headline -->
-
-            <LinearLayout
-                android:id="@+id/welcomeHeadline"
-
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-
-                android:layout_marginTop="@dimen/spacing_md"
-
-                android:orientation="vertical"
-                android:gravity="center">
-
-                <TextView
-                    android:id="@+id/tvWelcomeHeadlineFirst"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-
-                    android:text="@string/welcome_headline_first"
-
-                    android:textAppearance="@style/TextAppearance.QueueNova.Brand"
-
-                    android:textSize="@dimen/welcome_headline_size"
-
-                    android:textColor="?attr/colorOnSurface" />
-
-                <TextView
-                    android:id="@+id/tvWelcomeHeadlineSecond"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:layout_marginTop="4dp"
-
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-
-                    android:text="@string/welcome_headline_second"
-
-                    android:textAppearance="@style/TextAppearance.QueueNova.Brand"
-
-                    android:textSize="@dimen/welcome_headline_size"
-
-                    android:textColor="?attr/colorSecondary" />
-
-                <!-- Description -->
-
-                <TextView
-                    android:id="@+id/tvWelcomeDescription"
-
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-
-                    android:layout_marginTop="@dimen/spacing_md"
-
-                    android:gravity="center"
-                    android:lineSpacingExtra="4dp"
-
-                    android:text="@string/welcome_description"
-
-                    android:textAppearance="@style/TextAppearance.QueueNova.BodyLarge"
-
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-
+            <LinearLayout android:id="@+id/welcomeHeadline" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="22dp">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/atelier_edition" android:textSize="11sp" android:letterSpacing="0.1"
+                    android:fontFamily="@font/plus_jakarta_bold" android:textColor="@color/nova_on_surface_variant"/>
+                <TextView android:id="@+id/tvWelcomeHeadlineFirst" style="@style/AtelierHeadline"
+                    android:layout_marginTop="8dp" android:text="@string/welcome_headline_first"/>
+                <TextView android:id="@+id/tvWelcomeHeadlineSecond" style="@style/AtelierHeadline"
+                    android:text="@string/welcome_headline_second"/>
+                <TextView android:id="@+id/tvWelcomeDescription" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="14sp"
+                    android:textColor="@color/nova_on_surface_variant" android:text="@string/welcome_description"/>
             </LinearLayout>
-
-            <!-- Feature labels -->
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/welcomeFeatures"
-
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-
-                android:layout_marginTop="@dimen/spacing_md"
-                android:layout_gravity="center_horizontal"
-
-                app:chipSpacingHorizontal="8dp"
-                app:chipSpacingVertical="4dp"
-                app:singleLine="false"
-                app:singleSelection="false">
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.QueueNova.WelcomeFeature"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:text="@string/welcome_feature_queues" />
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.QueueNova.WelcomeFeature"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:text="@string/welcome_feature_appointments" />
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.QueueNova.WelcomeFeature"
-
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-
-                    android:text="@string/welcome_feature_ai" />
-
-            </com.google.android.material.chip.ChipGroup>
-
-            <!-- Account entry buttons -->
-
-            <LinearLayout
-                android:id="@+id/welcomeActions"
-
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-
-                android:layout_marginTop="@dimen/spacing_md"
-
-                android:orientation="vertical">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnContinue"
-
-                    style="@style/Widget.QueueNova.Button.Primary"
-
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-
-                    android:minHeight="@dimen/welcome_button_height"
-
-                    android:text="@string/welcome_get_started"
-
-                    android:textColor="@color/nova_button_text"
-
-                    app:icon="@drawable/ic_nova_forward"
-                    app:iconGravity="textEnd"
-                    app:iconTint="@color/nova_button_text" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSignIn"
-
-                    style="@style/Widget.QueueNova.Button.Secondary"
-
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-
-                    android:layout_marginTop="@dimen/spacing_xs"
-
-                    android:minHeight="@dimen/welcome_button_height"
-
-                    android:text="@string/welcome_sign_in"
-
-                    android:textColor="?attr/colorPrimary" />
-
+            <LinearLayout android:id="@+id/welcomeFeatures" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="24dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="12dp" android:background="@drawable/bg_nova_hero">
+                    <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:adjustViewBounds="true" android:maxHeight="186dp"
+                        android:src="@drawable/atelier_sedan" android:contentDescription="@null"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:gravity="center" android:text="@string/atelier_care"
+                        android:textSize="12sp" android:textColor="@color/nova_hero_muted"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp" android:baselineAligned="false">
+                    <TextView style="@style/AtelierFeature" android:text="@string/welcome_feature_queues"/>
+                    <TextView style="@style/AtelierFeature" android:text="@string/welcome_feature_appointments"/>
+                    <TextView style="@style/AtelierFeature" android:text="@string/welcome_feature_ai"/>
+                </LinearLayout>
             </LinearLayout>
-
+            <LinearLayout android:id="@+id/welcomeActions" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnContinue"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/welcome_get_started"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnSignIn"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    style="@style/Widget.QueueNova.Button.Secondary" android:text="@string/welcome_sign_in"/>
+            </LinearLayout>
         </LinearLayout>
-
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 </androidx.core.widget.NestedScrollView>

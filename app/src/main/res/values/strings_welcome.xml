@@ -2,19 +2,21 @@
 <resources>
 
     <!-- Welcome headline -->
-    <string name="welcome_headline_first">Waiting,</string>
-    <string name="welcome_headline_second">reinvented.</string>
+    <string name="welcome_headline_first">Time</string>
+    <string name="welcome_headline_second">is yours.</string>
 
     <!-- Welcome description -->
-    <string name="welcome_description">Less waiting. More time for what matters.</string>
+    <string name="welcome_description">Precision in every detail. Vehicle care on your terms.</string>
 
     <!-- Feature labels -->
-    <string name="welcome_feature_queues">Queues</string>
-    <string name="welcome_feature_appointments">Appointments</string>
-    <string name="welcome_feature_ai">Nova AI</string>
+    <string name="welcome_feature_queues">Live queues</string>
+    <string name="welcome_feature_appointments">Book visits</string>
+    <string name="welcome_feature_ai">Nova Pass</string>
 
     <!-- Account entry buttons -->
-    <string name="welcome_get_started">Get Started</string>
-    <string name="welcome_sign_in">Sign In</string>
+    <string name="welcome_get_started">Get started</string>
+    <string name="welcome_sign_in">Sign in</string>
 
+    <string name="atelier_edition">MIDNIGHT NOVA / ATELIER</string>
+    <string name="atelier_care">Intelligent automotive service</string>
 </resources>

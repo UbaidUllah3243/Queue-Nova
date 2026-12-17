@@ -5,7 +5,7 @@
         parent="Theme.SplashScreen">
 
         <item name="windowSplashScreenBackground">
-            #0B1020
+            #090C14
         </item>
 
         <item name="windowSplashScreenAnimatedIcon">
