@@ -47,7 +47,7 @@ public final class AuthViewModel extends AndroidViewModel {
         preferences = application.getSharedPreferences("queuenova_session", 0);
     }
     public String profileName() { return profile == null ? "" : profile.getFullName(); }
-    public String profilePhone() { return profile == null ? "" : profile.getPhoneNumber(); }
+    public String profilePhone() { return profile == null || profile.getPhoneNumber() == null ? "" : profile.getPhoneNumber(); }
     public String selectedOrganization() { return organizationId; }
     public boolean hasSession() { return auth.getCurrentUser() != null; }
     private String uid() { FirebaseUser u = auth.getCurrentUser(); return u == null ? null : u.getUid(); }

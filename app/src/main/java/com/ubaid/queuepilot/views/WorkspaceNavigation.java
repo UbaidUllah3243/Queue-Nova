@@ -53,6 +53,11 @@ public final class WorkspaceNavigation<P extends Enum<P>> {
 
     public void tab(P page, int id) { tabs.put(page, id); }
 
+    public void clearSearch() {
+        search.setText("");
+        scroll.scrollTo(0, 0);
+    }
+
     public void show(P page) {
         if (pending != null) scroll.getChildAt(0).removeOnLayoutChangeListener(pending);
         if (current != null) {

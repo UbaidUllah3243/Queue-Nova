@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 17 December 2026 · Phase 4 · Customer workflows
+
+Verified 13be5704e0a95152ad299bb9546ac70aa07eb673 for account entry on local HEAD, upstream and GitHub. Updated CustomerDashboardController, queue, appointment and Nova Pass dialogs, RecordFeed, navigation, tests and authority. Upper bounds can mislead after cancellations, so the read-only position transaction verifies the active owner, center, matching day, FIFO consistency and effective state, and returns only the number ahead. Tracking and Home show unavailable on failure. Customer feeds follow the view lifecycle. Five steps distinguish arrival. Visits uses Decisions buckets and recorded service names. Cursor continuation covers tokens, visits, Garage and vehicle history. Cleared stale center search on entering services, added category artwork, prevented simultaneous pass requests and protected the pass window from capture. Profile comparison tolerates missing optional phones.
+
+Build, installation and LocalWorkflowTest plus Customer navigation passed (5, build/journeys4.log), including owner rank, denial to another user, stale edits, queue through history, appointment move, cancellation and check-in through completion. The follow-up Customer navigation test passed after changing Visits and Garage (build/customer4.log). Compared Garage and Visits captures with reference. No physical camera acceptance. Additional transaction checks pending full Verify. Next work is Staff priority, scanning recovery, Admin visibility and integration. Full screenshot parity and high-volume paging remain open.
+
 ## 17 December 2026 · Phase 3 · Account entry
 
 Verified a89f9150b48990c61abecc761ddb86f5307aa916 on local HEAD, upstream and GitHub for Phase 2. Implemented validated Formation geometry, Welcome and account hierarchy using the packaged sedan illustration, plus pre-login appearance, field-specific profile validation and unsaved profile or registration password warnings. Retained real Firebase verification, customer-only initialization, recovery and role checks. Contact details remain after email verification to avoid creating unverified profiles.

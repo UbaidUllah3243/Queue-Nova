@@ -18,12 +18,16 @@ import java.util.Collections;
 public final class NovaPassDialogs {
     private final Fragment owner;private AlertDialog dialog;private int generation;
     public NovaPassDialogs(Fragment owner){this.owner=owner;}
-    public void close(){generation++;if(dialog!=null){dialog.dismiss();dialog=null;}}
+    private boolean issuing;
+    public void close(){issuing=false;generation++;if(dialog!=null){dialog.dismiss();dialog=null;}}
     public void show(String type,String id,String description){
+        if (issuing) return;
         close();if(!owner.isAdded()||owner.getView()==null)return;
+        issuing=true;
         int stamp=generation;
         new CommandRepository().submit("pass","kind",type,"record",id).addOnCompleteListener(task->{
             if(stamp!=generation||!owner.isAdded()||owner.getView()==null)return;
+            issuing=false;
             if(!task.isSuccessful()||!task.getResult().isSuccess()){
                 Toast.makeText(owner.requireContext(),"Pass unavailable. Refresh the record.",Toast.LENGTH_LONG).show();
                 return;
@@ -39,7 +43,9 @@ public final class NovaPassDialogs {
             ((ImageView)view.findViewById(R.id.pass_image)).setImageBitmap(bitmap);
             ((TextView)view.findViewById(R.id.pass_description)).setText(description+"\nShow only to center staff. Expires in 10 minutes or when replaced or used.");
             ((TextView)view.findViewById(R.id.pass_code)).setText(payload);
-            AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("QueueNova pass").setView(view).setPositiveButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
+            AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Nova Pass").setView(view).setPositiveButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});
+            if (d.getWindow() != null) d.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            d.show();
         }catch(Exception e){Toast.makeText(owner.requireContext(),"Unable to create QR pass",Toast.LENGTH_SHORT).show();}
     }
 }

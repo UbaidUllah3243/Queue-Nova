@@ -58,14 +58,26 @@ final class QueueCustomerDialogs {
         if(item.getServiceId()!=null)services.getService(item.getServiceId()).addOnCompleteListener(done->{if(!valid(d)||busy)return;if(done.isSuccessful()&&done.getResult()!=null&&done.getResult().isSuccess()&&done.getResult().getData()!=null)duration=done.getResult().getData().getEstimatedDurationMinutes();render(d);});
     }
     private static boolean confirmed(DocumentSnapshot s){return s!=null&&s.exists()&&!s.getMetadata().isFromCache()&&!s.getMetadata().hasPendingWrites();}
+    private int rankRequest;
     private void render(AlertDialog d){
+        final int stamp = ++rankRequest;
         if(!valid(d)||busy)return;boolean ok=confirmed(liveToken)&&uid.equals(liveToken.getString("userId"));
         d.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(ok&&"WAITING".equals(liveToken.toObject(TokenModel.class).getStatus())&&"ONLINE".equals(liveToken.getString("source")));
         if(!ok){d.setMessage("Live token unavailable. Reconnect to confirm the current status.");return;}
         String status=liveToken.toObject(TokenModel.class).getStatus();String msg="Status: "+status+"\nVehicle: "+liveToken.getString("vehicleLabel");String bay=liveToken.getString("counterId");if(bay!=null)msg+="\nAssigned bay reference: "+bay;
         if(confirmed(liveQueue)&&Objects.equals(liveToken.getString("queueId"),liveQueue.getId())){
             Long count=liveQueue.getLong("waitingCount");msg+="\nQueue: "+liveQueue.getString("status")+"\nTotal waiting: "+(count==null?"Unavailable":count);
-            if("WAITING".equals(status)){long n=QueueCustomerPolicy.earlierBound(liveToken.getLong("sequenceNumber"),count);long estimate=QueueCustomerPolicy.workload(liveToken.getLong("sequenceNumber"),count,duration);if(n>=0)msg+="\nEarlier waiting tokens: at most "+n;if(estimate>=0)msg+="\nEarlier waiting work: up to "+estimate+" min at nominal duration (not a personal ETA).";msg+="\nExact position and personal ETA unavailable.";}
+            if ("WAITING".equals(status)) {
+                String details = msg + "\nPosition at last check • no guaranteed ETA";
+                d.setMessage(details + "\nChecking position…");
+                new CommandRepository().submit("position", "record", liveToken.getId()).addOnCompleteListener(done -> {
+                    if (valid(d) && stamp == rankRequest && !busy) {
+                        d.setMessage(details + "\n" + (done.isSuccessful() && done.getResult().isSuccess()
+                                ? done.getResult().getData() + " ahead of you" : "Position unavailable"));
+                    }
+                });
+                return;
+            }
         }else msg+="\nQueue summary not server-confirmed.";
         d.setMessage(msg);
     }

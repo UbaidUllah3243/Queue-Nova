@@ -38,4 +38,5 @@
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/nova_on_surface_variant</item>
     </style>
+    <string name="atelier_arrived">Arrived</string>
 </resources>

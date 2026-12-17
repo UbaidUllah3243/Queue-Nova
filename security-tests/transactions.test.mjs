@@ -42,6 +42,9 @@ try {
     const queue=await s('open'),key=randomUUID(),join={vehicle:'demo-car',queue};
     const [t,dup]=await Promise.all([c('join',join,key),c('join',join,key)]);
     check(t===dup&&(await read('queues/'+queue)).waitingCount===1,'simultaneous repeated request has one effect');
+    check(await c('position',{record:t})==='0','owner sees exact FIFO rank');
+    await denied(call('c2','position',{record:t}),'PERMISSION_DENIED','another customer cannot inspect rank');
+    await denied(s('position',{record:t}),'PERMISSION_DENIED','staff cannot inspect private rank');
     await denied(c('join',join),'DUPLICATE','independent duplicate admission blocked');
     await denied(c('join',{...join,vehicle:'vehicle-c1'},key),'DUPLICATE','payload mismatch');
     const tok={queue,record:t},op={...tok,bay:'b1',revision:1};

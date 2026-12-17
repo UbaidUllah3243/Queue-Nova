@@ -91,9 +91,8 @@ public class WorkspaceTest {
         auth.signOut();
         android.content.SharedPreferences appearance = app.getSharedPreferences("nova_appearance", 0);
         int previous = appearance.getInt("mode", 2);
-        if ("yes".equals(InstrumentationRegistry.getArguments().getString("platinum"))) {
-            appearance.edit().putInt("mode", 1).apply();
-        }
+        boolean light = "yes".equals(InstrumentationRegistry.getArguments().getString("platinum"));
+        assertTrue(appearance.edit().putInt("mode", light ? 1 : 2).commit());
         assertTrue(Tasks.await(auth.signIn(user + "@example.test", "Local-only-42!"), 30, TimeUnit.SECONDS).isSuccess());
         app.getSharedPreferences("queuenova_session", 0).edit().putString("org_" + user, "A").apply();
         try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
@@ -125,7 +124,7 @@ public class WorkspaceTest {
             tap(R.id.dashBack);
             await(pages[pages.length - 1]);
         } finally {
-            appearance.edit().putInt("mode", previous).apply();
+            assertTrue(appearance.edit().putInt("mode", previous).commit());
             auth.signOut();
             app.getSharedPreferences("queuenova_session", 0).edit().remove("org_" + user).apply();
         }
@@ -133,7 +132,7 @@ public class WorkspaceTest {
 
     @Test public void customer() throws Exception {
         workspace("c1", "Hello", new int[]{R.id.dash_services,R.id.dash_ai,R.id.dash_bookings,R.id.dash_garage},
-                new String[]{"Service centers","Nova","My bookings","My garage"});
+                new String[]{"Service centers","Nova","Visits","My garage"});
     }
 
     @Test public void staff() throws Exception {

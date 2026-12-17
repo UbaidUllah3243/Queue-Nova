@@ -39,6 +39,22 @@ public final class RecordFeed<T> extends BaseRepository {
         this.model=model;
         query=collection(path).whereEqualTo("userId",user).orderBy(date, Query.Direction.DESCENDING);
     }
+    private RecordFeed(String path, Class<T> model, String field, String value, String order) {
+        user = uid();
+        this.model = model;
+        Query base = collection(path).whereEqualTo("userId", user);
+        if (field != null) base = base.whereEqualTo(field, value);
+        query = order == null ? base : base.orderBy(order, Query.Direction.DESCENDING);
+    }
+
+    public static RecordFeed<ServiceRecordModel> history(String vehicle) {
+        return new RecordFeed<>("service_records", ServiceRecordModel.class, "vehicleId", vehicle, "completedAt");
+    }
+
+    public static RecordFeed<VehicleModel> garage() {
+        return new RecordFeed<>("vehicles", VehicleModel.class, null, null, null);
+    }
+
     public static RecordFeed<TokenModel> tokens(){return new RecordFeed<>("tokens",TokenModel.class,"createdAt");}
     public static RecordFeed<AppointmentModel> visits(){return new RecordFeed<>("visits",AppointmentModel.class,"startTime");}
     public static RecordFeed<NotificationModel> inbox(){return new RecordFeed<>("notifications",NotificationModel.class,"createdAt");}

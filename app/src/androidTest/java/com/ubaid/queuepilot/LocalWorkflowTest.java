@@ -99,6 +99,10 @@ public class LocalWorkflowTest {
         v=ok(garage.getVehicle(vehicle));
         assertEquals("Blue",v.getColor());
         String id=ok(new CustomerQueueRepository().join(q,vehicle));
+        assertEquals("0",ok(commands.submit("position","record",id)));
+        login("c2");
+        assertFalse(waitFor(commands.submit("position","record",id)).isSuccess());
+        login("c1");
         assertFalse(waitFor(garage.setActive(vehicle,v.getUpdatedAt(),false)).isSuccess());
         login("s1");
         assertEquals(1,ok(bays.listServiceCounters("A","wash")).size());

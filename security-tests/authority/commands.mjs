@@ -6,7 +6,7 @@ import { configuration } from './configuration.mjs';
 
 // Reject unrecognized input at the same boundary as authorization, before hashing.
 const fields={
-  pass:'kind record',inspect:'kind code queue',redeem:'kind code queue record revision',
+  position:'record',pass:'kind record',inspect:'kind code queue',redeem:'kind code queue record revision',
   open:'',join:'queue vehicle',guest:'queue type plate',queueState:'queue next revision',
   publish:'bay start',book:'slot vehicle notes offerRevision',
   reschedule:'slot vehicle notes record revision offerRevision',
@@ -76,6 +76,22 @@ export async function execute(db,uid,a,clock=Date.now) {
       const assigned=await u.read('counters/'+candidates.docs[0].id);
       allow(assigned.isActive&&assigned.serviceId===a.sid&&assigned.organizationId===a.org&&
         assigned.counterType==='SERVICE_BAY'&&assigned.assignedStaffId===uid);
+    }
+    // A rank is a live read. Never persist or replay a previous position.
+    if(a.action==='position') {
+      allow(role==='CUSTOMER');
+      const token=await u.read('tokens/'+id(a.record),false);
+      allow(token?.userId===uid&&token.tokenId===a.record);
+      await u.actor(token.organizationId,token.serviceId);
+      const q=await u.read('queues/'+id(token.queueId));
+      const order=await u.read('queueOrder/'+token.queueId);
+      requireThat(q.queueId===token.queueId&&q.serviceId===token.serviceId&&
+        q.organizationId===token.organizationId&&ms(q.expiryBoundary)===ms(token.expiryBoundary)&&
+        effective(token,u.now)==='WAITING'&&Array.isArray(order.waiting)&&
+        q.waitingCount===order.waiting.length&&new Set(order.waiting).size===q.waitingCount);
+      const ahead=order.waiting.indexOf(token.tokenId);
+      requireThat(ahead>=0);
+      return String(ahead);
     }
     const receipt='operations/'+key;
     const old=await u.read(receipt,false);

@@ -6,6 +6,9 @@
  <View android:id="@+id/customerStepCalled" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
  <TextView android:id="@+id/customerLabelCalled" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_called" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
  </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
+ <View android:id="@+id/customerStepArrived" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
+ <TextView android:id="@+id/customerLabelArrived" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/atelier_arrived" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
+ </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
  <View android:id="@+id/customerStepServing" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
  <TextView android:id="@+id/customerLabelServing" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_serving" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
  </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
