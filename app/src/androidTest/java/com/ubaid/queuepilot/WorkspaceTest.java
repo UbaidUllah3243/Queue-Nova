@@ -275,6 +275,9 @@ public class WorkspaceTest {
     private boolean hasLabel(android.view.accessibility.AccessibilityNodeInfo node) {
         if (!android.text.TextUtils.isEmpty(node.getText()) ||
                 !android.text.TextUtils.isEmpty(node.getContentDescription())) return true;
+        android.view.accessibility.AccessibilityNodeInfo label = node.getLabeledBy();
+        if (label != null && (!android.text.TextUtils.isEmpty(label.getText())
+                || !android.text.TextUtils.isEmpty(label.getContentDescription()))) return true;
         for (int i=0; i<node.getChildCount(); i++) {
             android.view.accessibility.AccessibilityNodeInfo child = node.getChild(i);
             if (child != null && hasLabel(child)) return true;
@@ -470,7 +473,7 @@ public class WorkspaceTest {
                     Thread.sleep(700);
                 }
                 measure(user + "-scroll");
-                for (int i = 0; i < 5; i++) {
+                for (int i = 0; i < (option("stress") ? 20 : 5); i++) {
                     tap(R.id.dashProfile);
                     await("My account");
                     tap(R.id.dashBack);
@@ -752,18 +755,130 @@ public class WorkspaceTest {
         } finally { auth.signOut(); }
     }
 
+    // Optional 251-record, six-page and two-assignment probe. All records are
+    // scoped to the new center created by security-tests/avd-catalog.test.mjs.
+    private void catalogScale(String center, boolean staff) throws Exception {
+        assertTrue(center.matches("0load[a-f0-9]{16}"));
+        assertEquals("sdk_gphone16k_x86_64", android.os.Build.MODEL);
+        new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        signInDemo(auth, staff ? center : "c1");
+        android.content.SharedPreferences prefs = app.getSharedPreferences("queuenova_session", 0);
+        if (staff) prefs.edit().putString("org_" + center, center).apply();
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            if (staff) {
+                await("Service floor");
+                awaitText("Assigned services • 2");
+                awaitText("Detail 001");
+                session.onActivity(activity -> {
+                    View row = findLabel(activity.findViewById(R.id.dashContent), "Detail 001");
+                    View action = null;
+                    while (row != null && row.getParent() instanceof View && action == null) {
+                        row = (View) row.getParent();
+                        action = findLabel(row, "Open service");
+                    }
+                    assertNotNull(action);
+                    assertTrue(action.performClick());
+                });
+                await("Service queues");
+                tap(R.id.staff_bays);
+                await("Service bays");
+                awaitText("Second assigned bay");
+                session.onActivity(activity -> {
+                    View content = activity.findViewById(R.id.dashContent);
+                    assertNull(findLabel(content, "First assigned bay"));
+                    assertNull(findLabel(content, "Unassigned service bay"));
+                });
+                capture("scale-staff");
+                return;
+            }
+            await("Hello");
+            tap(R.id.dash_services);
+            await("Service centers");
+            awaitText(center);
+            session.onActivity(activity -> ((android.widget.EditText)
+                    activity.findViewById(R.id.dashSearch)).setText(center));
+            label("View services");
+            await("Services");
+            for (int first = 0; first <= 250; first += 50) {
+                final int start = first, end = Math.min(first + 49, 250);
+                awaitText(detailName(end));
+                session.onActivity(activity -> {
+                    View content = activity.findViewById(R.id.dashContent);
+                    for (int i = start; i <= end; i++) assertNotNull(detailName(i), findLabel(content, detailName(i)));
+                    if (start > 0) assertNull(findLabel(content, detailName(start - 1)));
+                    assertNull(findLabel(content, detailName(end + 1)));
+                    assertEquals(end < 250, findLabel(content, "Next page") != null);
+                    ((androidx.core.widget.NestedScrollView) activity.findViewById(R.id.dashScroll))
+                            .smoothScrollTo(0, content.getHeight());
+                });
+                Thread.sleep(800);
+                capture("scale-page-" + first);
+                if (end < 250) label("Next page");
+            }
+        } finally {
+            auth.signOut();
+            if (staff) prefs.edit().remove("org_" + center).apply();
+        }
+    }
+
+    private String detailName(int index) {
+        return String.format(java.util.Locale.ROOT, "Detail %03d", index);
+    }
+
     @Test public void customer() throws Exception {
+        String center = InstrumentationRegistry.getArguments().getString("catalogCenter");
+        if (center != null) { catalogScale(center, false); return; }
         if (option("observeQueue")) { followQueue(); return; }
         workspace("c1", "Hello", new int[]{R.id.dash_services,R.id.dash_ai,R.id.dash_bookings,R.id.dash_garage},
                 new String[]{"Service centers","Nova","Visits","My garage"});
     }
 
     @Test public void staff() throws Exception {
+        String center = InstrumentationRegistry.getArguments().getString("catalogCenter");
+        if (center != null) { catalogScale(center, true); return; }
         workspace("s1", "Service floor", new int[]{R.id.staff_queues,R.id.staff_scan,R.id.staff_visits,R.id.staff_bays},
                 new String[]{"Service queues","Scan pass","Appointments","Service bays"});
     }
 
+    // The host creates only a new, isolated demo center and suspends this temporary
+    // administrator during document selection. No existing membership is modified.
+    private void revokedExport(String user) throws Exception {
+        assertTrue(user.matches("hold[a-f0-9]{16}"));
+        assertEquals("sdk_gphone16k_x86_64", android.os.Build.MODEL);
+        new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        signInDemo(auth, user);
+        android.content.SharedPreferences prefs = app.getSharedPreferences("queuenova_session", 0);
+        prefs.edit().putString("org_" + user, user).apply();
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            await("Center overview");
+            tap(R.id.admin_analytics);
+            await("Insights");
+            label("Save CSV");
+            clickVisible(dialogText("Choose location"));
+            awaitWindow(".documentsui");
+            // The host dismisses the picker only after committing the revocation.
+            awaitWindow(app.getPackageName());
+            awaitForm(R.string.onboard_blocked_title);
+            capture("revoked-export");
+            assertTrue("Export controls remained after revocation", awaitWindow(app.getPackageName())
+                    .findAccessibilityNodeInfosByText("Choose location").isEmpty());
+            session.onActivity(activity -> assertTrue("Blocked account must regain window focus",
+                    activity.findViewById(R.id.tvAuthTitle).hasWindowFocus()));
+        } finally {
+            auth.signOut();
+            prefs.edit().remove("org_" + user).apply();
+        }
+    }
+
     @Test public void administrator() throws Exception {
+        String revoked = InstrumentationRegistry.getArguments().getString("revokedAdmin");
+        if (revoked != null) { revokedExport(revoked); return; }
         workspace("admina", "Center overview", new int[]{R.id.admin_operations,R.id.admin_analytics,R.id.admin_more},
                 new String[]{"Operations","Insights","Manage"});
     }

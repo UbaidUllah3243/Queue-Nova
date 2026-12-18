@@ -66,8 +66,9 @@ public final class AuthViewModel extends AndroidViewModel {
         if (busy()) return;
         if (!hasSession()) { signOut(); return; }
         profile = null;
-        publish(Mode.VERIFY, false, false, "", accountEmail());
-        refreshVerification();
+        // A foreground refresh is pending from its first emission. Do not briefly
+        // present the same state as a completed check for an unverified account.
+        beginVerificationCheck();
     }
     public void onForeground() {
         State current = current();
@@ -275,6 +276,9 @@ public final class AuthViewModel extends AndroidViewModel {
     }
     public void refreshVerification() {
         if (busy() || current() == null || current().mode != Mode.VERIFY) return;
+        beginVerificationCheck();
+    }
+    private void beginVerificationCheck() {
         if (auth.getCurrentUser() == null) { signOut(); return; }
         publish(Mode.VERIFY, true, false, "", accountEmail());
         observeTask(auth.refreshVerification(), result -> {

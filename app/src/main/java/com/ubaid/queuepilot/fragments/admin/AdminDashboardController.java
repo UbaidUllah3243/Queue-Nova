@@ -336,7 +336,7 @@ public final class AdminDashboardController {
             renderAnalyticsTabs(tabs,body,r,reportGeneration);
             note(ui.dashContent,"Server pages are read separately. Cancellations remain in the scheduled cohort.");
             if(r.exportable())card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
-                if(owner.getChildFragmentManager().findFragmentByTag("analytics-export")==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid,org,analyticsService).show(owner.getChildFragmentManager(),"analytics-export");
+                if(owner.getChildFragmentManager().findFragmentByTag(AnalyticsExportDialog.TAG)==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid,org,analyticsService).show(owner.getChildFragmentManager(),AnalyticsExportDialog.TAG);
             });
         },this::dataFailure);
     }

@@ -22,6 +22,7 @@ import com.ubaid.queuepilot.R;
 import com.ubaid.queuepilot.fragments.customer.CustomerDashboardController;
 import com.ubaid.queuepilot.fragments.staff.StaffDashboardController;
 import com.ubaid.queuepilot.fragments.admin.AdminDashboardController;
+import com.ubaid.queuepilot.fragments.admin.AnalyticsExportDialog;
 import com.ubaid.queuepilot.databinding.FragmentLoginBinding;
 import com.ubaid.queuepilot.utils.AuthFormPolicy;
 import com.ubaid.queuepilot.utils.InputValidator;
@@ -238,6 +239,15 @@ public final class LoginFragment extends Fragment {
     private void render(AuthViewModel.State state) {
         if (binding == null || state == null) return;
         Mode mode = state.mode;
+        // A child DialogFragment can outlive the dashboard during an external picker.
+        Fragment export = getChildFragmentManager().findFragmentByTag(AnalyticsExportDialog.TAG);
+        if (export instanceof AnalyticsExportDialog) {
+            boolean checking = !state.error && model.hasSession()
+                    && (((mode == Mode.VERIFY || mode == Mode.SESSION) && state.busy)
+                    || (mode == Mode.ORGANIZATION && !model.selectedOrganization().isEmpty()));
+            boolean admin = mode == Mode.ADMIN && !state.error && !state.busy;
+            ((AnalyticsExportDialog) export).updateAccess(checking, admin, model.selectedOrganization());
+        }
         if (mode == Mode.CUSTOMER && !state.busy && !state.error) {
             closeAdminDashboard();
             closeStaffDashboard();

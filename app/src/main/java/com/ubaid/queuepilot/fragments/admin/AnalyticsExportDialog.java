@@ -14,14 +14,45 @@ import java.util.Objects;
 
 /** Storage Access Framework: user selects the CSV destination; no storage permission. */
 public final class AnalyticsExportDialog extends DialogFragment {
-    public static AnalyticsExportDialog create(String csv,String uid,String org,String service){AnalyticsExportDialog d=new AnalyticsExportDialog();Bundle b=new Bundle();b.putString("csv",csv);b.putString("uid",uid);b.putString("org",org);b.putString("service",service);d.setArguments(b);return d;}
+    public static final String TAG = "analytics-export";
+    private boolean ready;
+    private volatile boolean revoked;
+
+    public void updateAccess(boolean checking, boolean administrator, String organization) {
+        if (revoked) return;
+        ready = !checking && administrator && authorized()
+                && Objects.equals(requireArguments().getString("org"), organization);
+        if (!checking && !ready) {
+            revoked = true;
+            dismissAllowingStateLoss();
+            return;
+        }
+        bindPicker();
+    }
+
+    public static AnalyticsExportDialog create(String csv,String uid,String org,String service){AnalyticsExportDialog d=new AnalyticsExportDialog();Bundle b=new Bundle();b.putString("csv",csv);b.putString("uid",uid);b.putString("org",org);b.putString("service",service);d.setArguments(b);d.ready=true;return d;}
     private boolean authorized(){return getArguments()!=null && getArguments().getString("uid")!=null && Objects.equals(getArguments().getString("uid"),FirebaseManager.getInstance().getCurrentUserId());}
     private final ActivityResultLauncher<String> createFile=registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"),this::save);
     @NonNull @Override public Dialog onCreateDialog(Bundle state){
         return new MaterialAlertDialogBuilder(requireContext()).setTitle("Export business report").setMessage("Save aggregate statistics as CSV. No customer names, vehicle details or token identifiers are included.").setNegativeButton("Cancel",(d,w)->dismiss()).setPositiveButton("Choose location",null).create();
     }
-    @Override public void onStart(){super.onStart();androidx.appcompat.app.AlertDialog d=(androidx.appcompat.app.AlertDialog)getDialog();if(d!=null)d.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{if(authorized())createFile.launch("QueueNova-business-report.csv");else dismiss();});}
-    private void save(Uri uri){if(uri==null||!isAdded())return;if(!authorized()){Toast.makeText(requireContext(),"Account changed. Export cancelled.",Toast.LENGTH_SHORT).show();dismissAllowingStateLoss();return;}
+    @Override public void onStart() {
+        super.onStart();
+        bindPicker();
+    }
+
+    private void bindPicker() {
+        if (!(getDialog() instanceof androidx.appcompat.app.AlertDialog)) return;
+        android.widget.Button button = ((androidx.appcompat.app.AlertDialog) getDialog())
+                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+        if (button == null) return;
+        button.setEnabled(ready && !revoked);
+        button.setOnClickListener(v -> {
+            if (ready && !revoked && authorized()) createFile.launch("QueueNova-business-report.csv");
+            else dismissAllowingStateLoss();
+        });
+    }
+    private void save(Uri uri){if(uri==null||!isAdded()||revoked)return;if(!authorized()){Toast.makeText(requireContext(),"Account changed. Export cancelled.",Toast.LENGTH_SHORT).show();dismissAllowingStateLoss();return;}
         // The account or its center membership may change while the document picker is open.
         String org = requireArguments().getString("org");
         String service = requireArguments().getString("service");
@@ -39,7 +70,7 @@ public final class AnalyticsExportDialog extends DialogFragment {
                 .whereEqualTo("organizationId", org).limit(1)
                 .get(com.google.firebase.firestore.Source.SERVER)
                 .continueWith(java.util.concurrent.ForkJoinPool.commonPool(), task -> {
-                    if (!task.isSuccessful() || task.getResult().getMetadata().isFromCache()
+                    if (revoked || !task.isSuccessful() || task.getResult().getMetadata().isFromCache()
                             || !account.equals(FirebaseManager.getInstance().getCurrentUserId())) return false;
                     return ReportWriter.save(() -> resolver.openOutputStream(uri, "wt"), report);
                 }).addOnCompleteListener(done -> {
