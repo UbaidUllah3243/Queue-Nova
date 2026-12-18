@@ -9,8 +9,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.ubaid.queuepilot.firebase.FirebaseManager;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
+
 import java.util.Objects;
 
 /** Storage Access Framework: user selects the CSV destination; no storage permission. */
@@ -42,11 +41,7 @@ public final class AnalyticsExportDialog extends DialogFragment {
                 .continueWith(java.util.concurrent.ForkJoinPool.commonPool(), task -> {
                     if (!task.isSuccessful() || task.getResult().getMetadata().isFromCache()
                             || !account.equals(FirebaseManager.getInstance().getCurrentUserId())) return false;
-                    try (OutputStream stream = resolver.openOutputStream(uri, "wt")) {
-                        if (stream == null) return false;
-                        stream.write(report.getBytes(StandardCharsets.UTF_8));
-                        return true;
-                    }
+                    return ReportWriter.save(() -> resolver.openOutputStream(uri, "wt"), report);
                 }).addOnCompleteListener(done -> {
                     if (!isAdded()) return;
                     boolean saved = done.isSuccessful() && Boolean.TRUE.equals(done.getResult());

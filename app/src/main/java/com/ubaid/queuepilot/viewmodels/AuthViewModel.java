@@ -108,6 +108,7 @@ public final class AuthViewModel extends AndroidViewModel {
                     if (!organizationId.isEmpty()) selectOrganization(organizationId);
                     break;
                 default:
+                    com.ubaid.queuepilot.notifications.NovaAlerts.disable(getApplication());
                     publish(Mode.BLOCKED, false, true, "This account is not active or its access is invalid. Contact your administrator.", accountEmail());
             }
         });
@@ -286,7 +287,6 @@ public final class AuthViewModel extends AndroidViewModel {
         });
     }
     private void rejectRole() {
-        com.ubaid.queuepilot.notifications.NovaAlerts.disable(getApplication());
         String oldUid=uid(); auth.signOut(); if(oldUid!=null)preferences.edit().remove("org_"+oldUid).apply(); profile=null; organizationId=""; organizationName=""; requestedRole=null; nextResendAt=0;
         publish(Mode.LOGIN,false,true,"This account is not authorized for the selected workspace. Choose the correct role and sign in again.","");
     }

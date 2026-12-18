@@ -26,6 +26,14 @@ public final class StaffDashboardPolicy {
     public static boolean scopedService(String org, List<String> assigned, String serviceOrg, String serviceId) {
         return validId(org) && org.equals(serviceOrg) && assigned(assigned, serviceId);
     }
+    public static boolean upcoming(String org, String service, String user, String actualOrg,
+                                   String actualService, String assignee, String stored, long start, long now) {
+        return validId(org) && org.equals(actualOrg) && validId(service) && service.equals(actualService)
+                && validId(user) && user.equals(assignee)
+                && CustomerDashboardPolicy.upcoming(
+                    com.ubaid.queuepilot.domain.Decisions.visit(stored, start, now), start, now);
+    }
+
     public static TimeZone zone(String id) {
         if (id == null || !Arrays.asList(TimeZone.getAvailableIDs()).contains(id)) return TimeZone.getTimeZone("Asia/Karachi");
         return TimeZone.getTimeZone(id);

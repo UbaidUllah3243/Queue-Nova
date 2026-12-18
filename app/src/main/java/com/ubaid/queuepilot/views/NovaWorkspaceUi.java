@@ -35,16 +35,30 @@ public final class NovaWorkspaceUi {
                 : "Staff".equals(role)
                 ? "Select an assigned service in Today. Call from Queues and verify arrival in Scan. Check Visits and Bays before starting work."
                 : "Use Operations to review active work, Insights for reporting and Manage to configure the center and assignments.";
+        // Material stacks the neutral action below a scrolling button strip at 200% text.
+        // Put the check in the body so it remains reachable alongside a single fixed exit.
+        ScrollView scroll = new ScrollView(context);
+        LinearLayout body = new LinearLayout(context);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(context, 24), dp(context, 8), dp(context, 24), dp(context, 12));
+        scroll.addView(body);
+        Button connection = new MaterialButton(context);
+        connection.setText(R.string.workspace_connection);
+        connection.setMinimumHeight(dp(context, 48));
+        body.addView(connection, new LinearLayout.LayoutParams(-1, -2));
+        TextView message = new TextView(context);
+        message.setTextAppearance(androidx.appcompat.R.style.TextAppearance_AppCompat_Body1);
+        message.setTextColor(color(context, R.color.nova_on_surface));
+        message.setTextSize(15);
+        message.setText(context.getString(R.string.workspace_help_body, instructions));
+        body.addView(message);
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context).setTitle(role + " help")
-                .setMessage(instructions + "\n\nIf data looks out of date, refresh and check your connection. Contact the service center for booking or access issues. Never share passwords or pass codes in support requests.")
-                .setNeutralButton(R.string.workspace_connection, null)
-                .setPositiveButton("Done", null).show();
-        // Recheck in the same window so focus stays on the recovery control.
-        Button connection = dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL);
+                .setView(scroll).setPositiveButton("Done", null).show();
         connection.setOnClickListener(view -> {
             dialog.setTitle(R.string.workspace_recovery);
             String status = connectionMessage(context);
-            dialog.setMessage(status);
+            message.setText(status);
+            scroll.scrollTo(0, 0);
             connection.setText(R.string.workspace_recheck);
             connection.announceForAccessibility(status);
         });
@@ -66,7 +80,7 @@ public final class NovaWorkspaceUi {
         int[] modes={AppCompatDelegate.MODE_NIGHT_YES,AppCompatDelegate.MODE_NIGHT_NO,AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM};
         int mode=c.getSharedPreferences("nova_appearance",0).getInt("mode",modes[0]);
         int selected=mode==modes[1]?1:mode==modes[2]?2:0;
-        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Midnight","Platinum","System default"},selected,(d,i)->{
+        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Midnight","Platinum","System"},selected,(d,i)->{
             d.dismiss();c.getSharedPreferences("nova_appearance",0).edit().putInt("mode",modes[i]).apply();AppCompatDelegate.setDefaultNightMode(modes[i]);
         }).setNegativeButton("Cancel",null).show();
     }
@@ -149,7 +163,7 @@ public final class NovaWorkspaceUi {
         if(danger){background=color(c,R.color.nova_red_tile);foreground=color(c,R.color.nova_red);}
         button.setBackgroundTintList(enabledColors(c,background,color(c,R.color.nova_surface_highest)));
         button.setTextColor(enabledColors(c,foreground,color(c,R.color.nova_on_surface_variant)));
-        button.setStrokeWidth(dp(c,secondary||danger?1:0));button.setStrokeColor(ColorStateList.valueOf(hero?color(c,R.color.nova_hero_border):color(c,R.color.nova_outline_variant)));
+        button.setStrokeWidth(dp(c,secondary||danger?1:0));button.setStrokeColor(ColorStateList.valueOf(hero?color(c,R.color.atelier_hero_action):color(c,R.color.nova_outline)));
         button.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(c, R.font.plus_jakarta_semibold));
         button.setMinHeight(dp(c,48));button.setAllCaps(false);button.setSingleLine(false);
     }

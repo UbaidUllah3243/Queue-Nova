@@ -120,7 +120,8 @@ public final class CustomerDashboardController {
         android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","customer");b.putString("page",page.name());b.putString("orgId",orgId);b.putString("orgName",orgName);b.putString("historyVehicleId",historyVehicleId);b.putString("visitFilter", visitFilter);b.putString("catalogMode",catalogMode);b.putBoolean("historyPicker",historyPicker);navigation.save(b); return b;
     }
     public void restore(android.os.Bundle b) {
-        if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"customer".equals(b.getString("role")))return;
+        if (b == null || !com.ubaid.queuepilot.utils.AccountAccessPolicy.restores(uid, "customer", null,
+                b.getString("uid"), b.getString("role"), b.getString("scope"))) return;
         try { orgId=b.getString("orgId");orgName=b.getString("orgName");historyVehicleId=b.getString("historyVehicleId");visitFilter=b.getString("visitFilter","Active");catalogMode=b.getString("catalogMode","All");historyPicker=b.getBoolean("historyPicker",false); navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() { observer.close();
@@ -307,7 +308,8 @@ public final class CustomerDashboardController {
             for (TokenModel recent : list) {
                 if (!uid.equals(recent.getUserId()) || !Decisions.terminal(recent.getStatus())) continue;
                 NovaWorkspaceUi.setting(pulse, "Recent activity", text(recent.getTokenNumber(), "Queue") + " · "
-                        + recent.getStatus() + " · " + serviceLabel(recent.getSnapshot()), R.drawable.ic_nova_clock,
+                        + recent.getStatus() + " · " + serviceLabel(recent.getSnapshot())
+                        + "\nIssued " + date(recent.getCreatedAt()), R.drawable.ic_nova_clock,
                         () -> { visitFilter = "Past"; open(Page.BOOKINGS); });
                 break;
             }
@@ -323,7 +325,7 @@ public final class CustomerDashboardController {
             set(token,"ACTIVE TOKEN",title,detail,trackable?"Track token":null,()->queueDialogs.track(selected,()->{if(valid(request))open(Page.HOME);}));
             compact(token);
             addTimeline(token,status,true,selected.getArrivedAt()!=null);
-            if(com.ubaid.queuepilot.utils.PassPolicy.tokenActive(status)&&selected.getTokenId()!=null&&selected.getTokenId().matches("[A-Za-z0-9]{20}")) NovaWorkspaceUi.secondary(token,"QR pass",()->{if(valid(request))passes.show("T",selected.getTokenId(),title);});
+            if(com.ubaid.queuepilot.utils.PassPolicy.canPresentToken(status, selected.getArrivedAt() != null)&&selected.getTokenId()!=null&&selected.getTokenId().matches("[A-Za-z0-9]{20}")) NovaWorkspaceUi.secondary(token,"QR pass",()->{if(valid(request))passes.show("T",selected.getTokenId(),title);});
             if ("WAITING".equals(status)) position(selected, token.cardPanel.findViewById(R.id.customerTimelineSummary));
         });
         NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
@@ -405,6 +407,12 @@ public final class CustomerDashboardController {
         });
     }
 
+    private boolean offered(ServiceModel item) {
+        return item != null && orgId != null && orgId.equals(item.getOrganizationId())
+                && Boolean.TRUE.equals(item.getIsActive()) && item.getServiceId() != null
+                && CustomerDashboardPolicy.offers(catalogMode, item.getSupportsWalkIns(), item.getSupportsAppointments());
+    }
+
     private void renderCatalog() {
         ui.dashContent.removeAllViews();
         String query = ui.dashSearch.getText() == null ? "" : ui.dashSearch.getText().toString();
@@ -422,12 +430,12 @@ public final class CustomerDashboardController {
         } else {
             card("SELECTED CENTER", orgName, "Browse the latest published service details.", "Change center", () -> { suppressSearch=true; navigation.clearSearch(); suppressSearch=false;
                 orgId = null; orgName = null; categoryFilter="All"; open(Page.SERVICES); });
-            java.util.LinkedHashSet<String> cats=new java.util.LinkedHashSet<>();cats.add("All");for(ServiceModel item:serviceRows)cats.add(text(item.getCategory(),"Other"));
+            java.util.LinkedHashSet<String> cats=new java.util.LinkedHashSet<>();cats.add("All");for(ServiceModel item:serviceRows)
+                if (offered(item)) cats.add(text(item.getCategory(),"Other"));
             if(!cats.contains(categoryFilter))categoryFilter="All";
             NovaWorkspaceUi.filters(ui.dashContent,cats.toArray(new String[0]),categoryFilter,selected->{categoryFilter=selected;renderCatalog();});
             for (ServiceModel s : serviceRows) {
-                if("Join queue".equals(catalogMode)&&!Boolean.TRUE.equals(s.getSupportsWalkIns()))continue;
-                if("Book visit".equals(catalogMode)&&!Boolean.TRUE.equals(s.getSupportsAppointments()))continue;
+                if (!offered(s)) continue;
                 if(!"All".equals(categoryFilter)&&!categoryFilter.equals(text(s.getCategory(),"Other")))continue;
                 if (!CustomerDashboardPolicy.matches(query, s.getName(), s.getCategory(), s.getDescription())) continue;
                 count++;
@@ -499,7 +507,7 @@ public final class CustomerDashboardController {
                 ItemDashboardCardBinding row=card(tokenSection,"TOKEN • "+text(item.getStatus(),"UNKNOWN"),text(item.getTokenNumber(),"Token"),serviceLabel(item.getSnapshot())+"\n"+text(item.getVehicleLabel(),"Vehicle not specified")+"\n"+date(item.getCreatedAt()),item.getTokenId()!=null&&item.getQueueId()!=null?(CustomerDashboardPolicy.activeToken(item.getStatus())?"Track service":"View details"):null,()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
                 compact(row);addTimeline(row,item.getStatus(),false,item.getArrivedAt()!=null);
                 final int request=generation;
-                if(com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(request))passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token"));});
+                if(com.ubaid.queuepilot.utils.PassPolicy.canPresentToken(item.getStatus(), item.getArrivedAt() != null)&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(request))passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token"));});
             }
             emptyVisits(tokenSection, batch.mayHaveMore(), "queue tokens");
             older(tokenSection, batch, next -> tokenRows(tokenSection, next));

@@ -26,6 +26,19 @@ public class WorkspaceTest {
     private final Context app = runner.getTargetContext();
     private ActivityScenario<MainActivity> scenario;
 
+    private int originalMode;
+
+    @org.junit.Before public void configureAppearance() {
+        android.content.SharedPreferences settings = app.getSharedPreferences("nova_appearance", 0);
+        originalMode = settings.getInt("mode", 2);
+        String light = InstrumentationRegistry.getArguments().getString("platinum");
+        if (light != null) assertTrue(settings.edit().putInt("mode", "yes".equals(light) ? 1 : 2).commit());
+    }
+
+    @org.junit.After public void restoreAppearance() {
+        assertTrue(app.getSharedPreferences("nova_appearance", 0).edit().putInt("mode", originalMode).commit());
+    }
+
     private void await(String title) throws Exception {
         AtomicReference<String> actual = new AtomicReference<>("");
         for (int i = 0; i < 120; i++) {
@@ -150,6 +163,19 @@ public class WorkspaceTest {
         return onView(withText(text)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog());
     }
 
+    private void clickVisible(androidx.test.espresso.ViewInteraction target) {
+        target.perform(new androidx.test.espresso.ViewAction() {
+            @Override public org.hamcrest.Matcher<View> getConstraints() {
+                return androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(View.class);
+            }
+            @Override public String getDescription() { return "reveal the action in its scroll container"; }
+            @Override public void perform(androidx.test.espresso.UiController ui, View v) {
+                v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true);
+                ui.loopMainThreadForAtLeast(180);
+            }
+        }).perform(click());
+    }
+
     private void tap(int id) {
         scenario.onActivity(activity -> {
             View view = activity.findViewById(id);
@@ -158,11 +184,50 @@ public class WorkspaceTest {
         });
     }
 
+    private boolean option(String key) {
+        return "yes".equals(InstrumentationRegistry.getArguments().getString(key));
+    }
+
+    private void measure(String name) throws Exception {
+        if (!option("frames")) return;
+        Thread.sleep(300);
+        runner.waitForIdleSync();
+        String command = "dumpsys gfxinfo com.ubaid.queuepilot.local reset";
+        android.os.ParcelFileDescriptor pipe = runner.getUiAutomation().executeShellCommand(command);
+        try (java.io.BufferedReader input = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new android.os.ParcelFileDescriptor.AutoCloseInputStream(pipe)));
+             java.io.PrintWriter out = new java.io.PrintWriter(new File(app.getExternalFilesDir(null), name + ".frames"))) {
+            String line;
+            while ((line = input.readLine()) != null) {
+                if (line.matches(".*(Total frames|Janky frames|percentile|ViewRootImpl|Total View|Pipeline=).*"))
+                    out.println(line);
+            }
+            out.println("Heap in use " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()));
+        }
+    }
+
     private void capture(String name) throws Exception {
+        measure(name);
+        if (option("targets") && !"entry-splash".equals(name)) {
+            runner.waitForIdleSync();
+            java.util.ArrayList<String> controls = new java.util.ArrayList<>();
+            scenario.onActivity(activity -> measureTargets(activity.getWindow().getDecorView(), controls));
+            try (java.io.PrintWriter out = new java.io.PrintWriter(new File(app.getExternalFilesDir(null), name + ".targets"))) {
+                for (String control : controls) out.println(control);
+            }
+        }
         if (!"yes".equals(InstrumentationRegistry.getArguments().getString("evidence"))) return;
         if (!name.equals("entry-splash")) {
-            Thread.sleep(800);
+            Thread.sleep(650);
             runner.waitForIdleSync();
+        }
+        if (!name.equals("entry-splash")) {
+            android.view.accessibility.AccessibilityNodeInfo tree = runner.getUiAutomation().getRootInActiveWindow();
+            if (tree != null) {
+                try (java.io.PrintWriter out = new java.io.PrintWriter(new File(app.getExternalFilesDir(null), name + ".txt"))) {
+                    audit(tree, out, app.getResources().getDisplayMetrics().density);
+                }
+            }
         }
         Bitmap bitmap = runner.getUiAutomation().takeScreenshot();
         assertNotNull(bitmap);
@@ -170,6 +235,51 @@ public class WorkspaceTest {
         try (FileOutputStream output = new FileOutputStream(path)) {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
         } finally { bitmap.recycle(); }
+    }
+
+    // Record geometry and semantics without writing names, field values or personal data.
+    private void measureTargets(View view, java.util.List<String> rows) {
+        if (!view.isShown()) return;
+        if (view.isClickable() && view.isEnabled() && view.getWidth() > 0 && view.getHeight() > 0) {
+            float density = view.getResources().getDisplayMetrics().density;
+            int width = Math.round(view.getWidth()/density), height = Math.round(view.getHeight()/density);
+            String id = "-";
+            try { id = view.getResources().getResourceEntryName(view.getId()); }
+            catch (android.content.res.Resources.NotFoundException generated) { /* no XML id */ }
+            rows.add((Math.min(width, height) < 48 ? "CHECK " : "OK ") + view.getClass().getSimpleName()
+                    + " " + id + " " + width + "x" + height);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) measureTargets(group.getChildAt(i), rows);
+        }
+    }
+
+    private void audit(android.view.accessibility.AccessibilityNodeInfo node,
+                       java.io.PrintWriter out, float density) {
+        if (node.isVisibleToUser() && node.isEnabled() && (node.isClickable() || node.isFocusable())) {
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            node.getBoundsInScreen(bounds);
+            out.printf(java.util.Locale.ROOT, "%s %s %s %dx%d %d,%d %s%n",
+                    node.getClassName(), node.getViewIdResourceName(), node.isClickable() ? "click" : "focus",
+                    Math.round(bounds.width()/density), Math.round(bounds.height()/density),
+                    Math.round(bounds.left/density), Math.round(bounds.top/density),
+                    hasLabel(node) ? "named" : "unlabelled");
+        }
+        for (int i=0; i<node.getChildCount(); i++) {
+            android.view.accessibility.AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) audit(child, out, density);
+        }
+    }
+
+    private boolean hasLabel(android.view.accessibility.AccessibilityNodeInfo node) {
+        if (!android.text.TextUtils.isEmpty(node.getText()) ||
+                !android.text.TextUtils.isEmpty(node.getContentDescription())) return true;
+        for (int i=0; i<node.getChildCount(); i++) {
+            android.view.accessibility.AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null && hasLabel(child)) return true;
+        }
+        return false;
     }
 
     private void awaitForm(int title) throws Exception {
@@ -187,7 +297,7 @@ public class WorkspaceTest {
     }
 
     // Only look up this test's newly generated address in the isolated Auth emulator.
-    private void verifyEmail(String address) throws Exception {
+    private void applyMail(String address, String action, String newPassword) throws Exception {
         com.ubaid.queuepilot.firebase.FirebaseManager manager =
                 com.ubaid.queuepilot.firebase.FirebaseManager.getInstance();
         assertEquals("demo-queuenova", manager.getFirebaseApp().getOptions().getProjectId());
@@ -201,8 +311,19 @@ public class WorkspaceTest {
             org.json.JSONArray rows = new org.json.JSONObject(reader.useDelimiter("\\A").next()).getJSONArray("oobCodes");
             for (int i = 0; i < rows.length(); i++) {
                 org.json.JSONObject row = rows.getJSONObject(i);
-                if (address.equals(row.optString("email")) && "VERIFY_EMAIL".equals(row.optString("requestType"))) {
-                    Tasks.await(manager.getAuth().applyActionCode(row.getString("oobCode")), 20, TimeUnit.SECONDS);
+                if (address.equals(row.optString("email")) && action.equals(row.optString("requestType"))) {
+                    String code = row.getString("oobCode");
+                    if (newPassword == null) Tasks.await(manager.getAuth().applyActionCode(code), 20, TimeUnit.SECONDS);
+                    else {
+                        assertEquals(address, Tasks.await(manager.getAuth().verifyPasswordResetCode(code), 20, TimeUnit.SECONDS));
+                        Tasks.await(manager.getAuth().confirmPasswordReset(code, newPassword), 20, TimeUnit.SECONDS);
+                        try {
+                            Tasks.await(manager.getAuth().verifyPasswordResetCode(code), 20, TimeUnit.SECONDS);
+                            fail("Reset link was reusable");
+                        } catch (java.util.concurrent.ExecutionException expected) {
+                            assertTrue(expected.getCause() instanceof com.google.firebase.auth.FirebaseAuthException);
+                        }
+                    }
                     return;
                 }
             }
@@ -231,7 +352,7 @@ public class WorkspaceTest {
             tap(R.id.btnPrimary);
             awaitForm(R.string.auth_verify_title);
             capture("entry-verify");
-            verifyEmail(address);
+            applyMail(address, "VERIFY_EMAIL", null);
             tap(R.id.btnPrimary);
             awaitForm(R.string.onboard_profile_title);
             capture("entry-onboard");
@@ -241,6 +362,13 @@ public class WorkspaceTest {
             assertEquals("CUSTOMER", Tasks.await(new com.ubaid.queuepilot.repositories.UserRepository().getMyProfile(),
                     20, TimeUnit.SECONDS).getData().getRole());
             capture("entry-new-home");
+        } finally { auth.signOut(); }
+        String replacement = "Demo!" + java.util.UUID.randomUUID() + "9";
+        try {
+            assertTrue(Tasks.await(auth.sendPasswordReset(address), 20, TimeUnit.SECONDS).isSuccess());
+            applyMail(address, "PASSWORD_RESET", replacement);
+            assertFalse(Tasks.await(auth.signIn(address, pass), 20, TimeUnit.SECONDS).isSuccess());
+            assertTrue(Tasks.await(auth.signIn(address, replacement), 20, TimeUnit.SECONDS).isSuccess());
         } finally { auth.signOut(); }
     }
 
@@ -266,6 +394,39 @@ public class WorkspaceTest {
             tap(R.id.btnPrimary);
             session.onActivity(activity -> assertNotNull(((com.google.android.material.textfield.TextInputLayout)
                     activity.findViewById(R.id.emailLayout)).getError()));
+            capture("entry-invalid");
+            if (option("keyboard")) {
+                session.onActivity(activity -> {
+                    View field = activity.findViewById(R.id.etEmail);
+                    assertTrue(field.hasFocus());
+                    assertTrue(androidx.core.view.ViewCompat.isAccessibilityHeading(activity.findViewById(R.id.tvAuthTitle)));
+                    activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
+                            .showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                });
+                long deadline = android.os.SystemClock.uptimeMillis() + 12000;
+                java.util.concurrent.atomic.AtomicBoolean keyboard = new java.util.concurrent.atomic.AtomicBoolean();
+                do {
+                    Thread.sleep(150);
+                    session.onActivity(activity -> {
+                        View field = activity.findViewById(R.id.etEmail);
+                        androidx.core.view.WindowInsetsCompat insets =
+                                androidx.core.view.ViewCompat.getRootWindowInsets(field);
+                        keyboard.set(insets != null && insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
+                    });
+                } while (!keyboard.get() && android.os.SystemClock.uptimeMillis() < deadline);
+                assertTrue("IME not visible. Check the AVD hardware keyboard preference.", keyboard.get());
+                capture("entry-keyboard");
+                session.onActivity(activity -> {
+                    View field = activity.findViewById(R.id.etEmail);
+                    android.graphics.Rect visible = new android.graphics.Rect();
+                    assertTrue(field.getGlobalVisibleRect(visible));
+                    assertTrue(visible.height() >= field.getHeight() - 2);
+                    assertTrue(androidx.core.view.ViewCompat.getRootWindowInsets(field)
+                            .isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
+                    assertNotNull(field.createAccessibilityNodeInfo().getError());
+                });
+                androidx.test.espresso.Espresso.closeSoftKeyboard();
+            }
             tap(R.id.btnForgot);
             capture("entry-recover");
             tap(R.id.btnSecondary);
@@ -279,6 +440,12 @@ public class WorkspaceTest {
         }
     }
 
+    public static void signInDemo(AuthRepository auth, String user) throws Exception {
+        assertEquals("demo-queuenova", com.ubaid.queuepilot.firebase.FirebaseManager.getInstance()
+                .getFirebaseApp().getOptions().getProjectId());
+        assertTrue(Tasks.await(auth.signIn(user + "@example.test", "Local-only-42!"), 30, TimeUnit.SECONDS).isSuccess());
+    }
+
     private void workspace(String user, String home, int[] ids, String[] pages) throws Exception {
         new FirebaseConnectionInstrumentedTest().configuredFirebaseInstancesAreAvailable();
         AuthRepository auth = new AuthRepository();
@@ -287,7 +454,7 @@ public class WorkspaceTest {
         int previous = appearance.getInt("mode", 2);
         boolean light = "yes".equals(InstrumentationRegistry.getArguments().getString("platinum"));
         assertTrue(appearance.edit().putInt("mode", light ? 1 : 2).commit());
-        assertTrue(Tasks.await(auth.signIn(user + "@example.test", "Local-only-42!"), 30, TimeUnit.SECONDS).isSuccess());
+        signInDemo(auth, user);
         app.getSharedPreferences("queuenova_session", 0).edit().putString("org_" + user, "A").apply();
         try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
             scenario = session;
@@ -295,6 +462,23 @@ public class WorkspaceTest {
             Thread.sleep(2200);
             checkWorkspace();
             capture(user + "-home");
+            if (option("frames")) {
+                for (int i = 0; i < 3; i++) {
+                    int delta = i == 2 ? -8000 : 1200;
+                    session.onActivity(activity -> ((androidx.core.widget.NestedScrollView)
+                            activity.findViewById(R.id.dashScroll)).smoothScrollBy(0, delta));
+                    Thread.sleep(700);
+                }
+                measure(user + "-scroll");
+                for (int i = 0; i < 5; i++) {
+                    tap(R.id.dashProfile);
+                    await("My account");
+                    tap(R.id.dashBack);
+                    await(home);
+                    Thread.sleep(550);
+                    measure(user + "-cycle" + i);
+                }
+            }
             for (int i = 0; i < ids.length; i++) {
                 int tab = ids[i];
                 tap(tab);
@@ -315,6 +499,36 @@ public class WorkspaceTest {
                     tap(R.id.dashBack);
                     await("Service centers");
                 }
+                if (tab == R.id.admin_analytics && option("details")) {
+                    awaitText("Daily token counts");
+                    session.onActivity(activity -> {
+                        android.view.ViewGroup columns = activity.findViewById(R.id.admin_trend_columns);
+                        assertNotNull(columns);
+                        assertTrue(columns.getChildCount() > 0);
+                        int min = Math.round(48 * activity.getResources().getDisplayMetrics().density);
+                        for (int index = 0; index < columns.getChildCount(); index++) {
+                            View column = columns.getChildAt(index);
+                            assertTrue(column.isClickable() && column.isFocusable());
+                            assertNotNull(column.getContentDescription());
+                            assertTrue(column.getWidth() >= min && column.getHeight() >= min);
+                        }
+                    });
+                    label("Daily token counts");
+                    dialogText("Daily token counts").check(androidx.test.espresso.assertion.ViewAssertions
+                            .matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+                    capture("admina-daily");
+                    androidx.test.espresso.Espresso.pressBack();
+                    label("Save CSV");
+                    clickVisible(dialogText("Choose location"));
+                    awaitWindow(".documentsui");
+                    assertTrue(runner.getUiAutomation().performGlobalAction(
+                            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
+                    awaitWindow(app.getPackageName());
+                    // Cancelling the picker leaves the export dialog in front of the activity.
+                    clickVisible(dialogText("Cancel"));
+                    await("Insights");
+                    awaitText("Save CSV");
+                }
                 if (tab == R.id.admin_operations) {
                     for (String[] route : new String[][]{{"Appointments","visits"},{"Activity log","audit"},
                             {"Customer feedback","feedback"},{"Service history","history"}}) {
@@ -330,33 +544,36 @@ public class WorkspaceTest {
                     await("Operations");
                 }
                 if (tab == R.id.admin_more) {
-                    onView(withText("Team management")).perform(click());
+                    clickVisible(onView(withText("Team management")));
                     await("Team");
                     capture("admina-team");
-                    onView(withText("Link staff")).perform(click());
-                    dialogText("Review").perform(click());
-                    dialogText("Cancel").perform(click());
+                    clickVisible(onView(withText("Link staff")));
+                    capture("admina-link");
+                    clickVisible(dialogText("Review"));
+                    clickVisible(dialogText("Cancel"));
                     tap(R.id.dashBack);
                     await("Manage");
-                    onView(withText("Service bays")).perform(click());
+                    clickVisible(onView(withText("Service bays")));
                     await("Service bays");
                     capture("admina-bays");
                     tap(R.id.dashBack);
                     await("Manage");
-                    onView(withText("Service catalog")).perform(click());
+                    clickVisible(onView(withText("Service catalog")));
                     await("Service catalog");
                     capture("admina-services");
                     tap(R.id.dashBack);
                     await("Manage");
                 }
                 if (tab == R.id.staff_scan) {
-                    onView(withText("Scan or enter code")).perform(click());
-                    dialogText("Appointment").perform(click());
-                    dialogText("Enter pass code manually").perform(click());
-                    dialogText("Verify").perform(click());
+                    clickVisible(onView(withText("Scan or enter code")));
+                    clickVisible(dialogText("Appointment"));
+                    if (option("camera")) cameraFallback();
+                    else clickVisible(dialogText("Enter pass code manually"));
+                    capture("s1-manual");
+                    clickVisible(dialogText("Verify"));
                     dialogText("Enter pass code").check(androidx.test.espresso.assertion.ViewAssertions
                             .matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
-                    dialogText("Cancel").perform(click());
+                    clickVisible(dialogText("Cancel"));
                 }
             }
             if (!"c1".equals(user)) {
@@ -381,15 +598,22 @@ public class WorkspaceTest {
                     .check(androidx.test.espresso.assertion.ViewAssertions.matches(
                             androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
             capture(user + "-states");
-            dialogText("Done").perform(click());
+            clickVisible(dialogText("Done"));
             label("Appearance");
             capture(user + "-appearance");
-            dialogText("Cancel").perform(click());
+            clickVisible(dialogText("Cancel"));
             tap(R.id.dashNotifications);
             await("Notifications");
             capture(user + "-notifications");
             if ("c1".equals(user)) {
                 awaitText("View record");
+                if (option("details")) {
+                    label("Older messages");
+                    awaitText("Newer messages");
+                    capture("c1-older");
+                    label("Newer messages");
+                    awaitText("View record");
+                }
                 session.onActivity(activity -> {
                     View record = findLabel(activity.findViewById(R.id.dashContent), "View record");
                     assertNotNull(record);
@@ -397,7 +621,8 @@ public class WorkspaceTest {
                 });
                 runner.waitForIdleSync();
                 Thread.sleep(1300);
-                dialogText("Close").perform(click());
+                capture("c1-detail");
+                clickVisible(dialogText("Close"));
             }
             session.recreate();
             await("Notifications");
@@ -414,6 +639,17 @@ public class WorkspaceTest {
                 assertEquals(light ? 2 : 1, appearance.getInt("mode", 0));
                 await("My account");
                 capture("c1-theme-switch");
+                label("Appearance");
+                clickVisible(dialogText("System"));
+                runner.waitForIdleSync();
+                await("My account");
+                assertEquals(-1, appearance.getInt("mode", 0));
+                session.recreate();
+                await("My account");
+                session.onActivity(activity -> assertEquals(
+                        android.content.res.Resources.getSystem().getConfiguration().uiMode & 48,
+                        activity.getResources().getConfiguration().uiMode & 48));
+                capture("c1-system");
             }
         } finally {
             assertTrue(appearance.edit().putInt("mode", previous).commit());
@@ -422,7 +658,102 @@ public class WorkspaceTest {
         }
     }
 
+    // A cold system activity or a rotating scanner can briefly have no accessible root.
+    private android.view.accessibility.AccessibilityNodeInfo awaitWindow(String packageName)
+            throws InterruptedException {
+        long deadline = android.os.SystemClock.uptimeMillis() + 15000;
+        do {
+            android.view.accessibility.AccessibilityNodeInfo root =
+                    runner.getUiAutomation().getRootInActiveWindow();
+            if (root != null && root.getPackageName() != null) {
+                String current = root.getPackageName().toString();
+                if (packageName.startsWith(".") ? current.endsWith(packageName) : current.equals(packageName))
+                    return root;
+            }
+            Thread.sleep(150);
+        } while (android.os.SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("No active window for " + packageName);
+    }
+
+    private boolean denyCamera(android.view.accessibility.AccessibilityNodeInfo node) {
+        if ("com.android.permissioncontroller:id/permission_deny_button".equals(node.getViewIdResourceName())
+                && node.isVisibleToUser() && node.isEnabled())
+            return node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        for (int i = 0; i < node.getChildCount(); i++) {
+            android.view.accessibility.AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null && denyCamera(child)) return true;
+        }
+        return false;
+    }
+
+    private void cameraFallback() throws Exception {
+        assertEquals("sdk_gphone16k_x86_64", android.os.Build.MODEL);
+        assertEquals("com.ubaid.queuepilot.local", app.getPackageName());
+        boolean granted = app.checkSelfPermission(android.Manifest.permission.CAMERA)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        clickVisible(dialogText("Scan QR using camera"));
+        android.app.UiAutomation automation = runner.getUiAutomation();
+        Thread.sleep(2500);
+        if (granted) {
+            capture("scanner-virtual");
+            assertTrue(automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK));
+        } else {
+            android.view.accessibility.AccessibilityNodeInfo window = awaitWindow(".permissioncontroller");
+            capture("scanner-permission");
+            // The scanner can rotate while the system permission window is opening.
+            // Walk a fresh tree instead of retaining a stale window across capture.
+            boolean denied = false;
+            for (int i = 0; i < 30 && !denied; i++) {
+                window = automation.getRootInActiveWindow();
+                if (window != null && window.getPackageName() != null
+                        && window.getPackageName().toString().endsWith(".permissioncontroller")) {
+                    denied = denyCamera(window);
+                }
+                if (!denied) Thread.sleep(150);
+            }
+            assertTrue("Unable to locate OS camera denial action", denied);
+            Thread.sleep(1500);
+            window = awaitWindow(app.getPackageName());
+            for (android.view.accessibility.AccessibilityNodeInfo node : window.findAccessibilityNodeInfosByText("OK"))
+                if (node.isClickable() && "OK".contentEquals(node.getText()))
+                    node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        Thread.sleep(1600);
+        dialogText("Enter pass code").check(androidx.test.espresso.assertion.ViewAssertions
+                .matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
+    }
+
+    private void followQueue() throws Exception {
+        AuthRepository auth = new AuthRepository();
+        auth.signOut();
+        signInDemo(auth, "c2");
+        try (ActivityScenario<MainActivity> session = ActivityScenario.launch(MainActivity.class)) {
+            scenario = session;
+            await("Hello");
+            capture("pulse-ready");
+            for (int i = 3; i >= 0; i--) {
+                awaitText(app.getString(R.string.workspace_rank, String.valueOf(i)));
+                capture("pulse-rank" + i);
+            }
+            awaitText("Your turn has been called");
+            capture("pulse-called");
+            awaitText("Arrival verified");
+            session.onActivity(activity -> assertNull(findLabel(activity.findViewById(R.id.dashContent), "QR pass")));
+            capture("pulse-arrived");
+            awaitText("Service in progress");
+            capture("pulse-serving");
+            awaitText("Skip the waiting room.");
+            capture("pulse-finished");
+            tap(R.id.dash_bookings);
+            await("Visits");
+            label("Past");
+            awaitText("TOKEN • COMPLETED");
+            capture("pulse-past");
+        } finally { auth.signOut(); }
+    }
+
     @Test public void customer() throws Exception {
+        if (option("observeQueue")) { followQueue(); return; }
         workspace("c1", "Hello", new int[]{R.id.dash_services,R.id.dash_ai,R.id.dash_bookings,R.id.dash_garage},
                 new String[]{"Service centers","Nova","Visits","My garage"});
     }

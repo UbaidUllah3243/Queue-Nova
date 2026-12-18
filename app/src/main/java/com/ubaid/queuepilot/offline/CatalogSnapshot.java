@@ -21,6 +21,18 @@ public final class CatalogSnapshot {
     public List<CatalogEntry> getEntries() { return entries; }
     public Origin getOrigin() { return origin; }
     public long getFetchedAtMillis() { return fetchedAtMillis; }
+    public static boolean invalidateOn(com.ubaid.queuepilot.repositories.RepositoryError error) {
+        if (error == null) return false;
+        switch (error) {
+            case PERMISSION_DENIED:
+            case NOT_AUTHENTICATED:
+            case ACCOUNT_UNAVAILABLE:
+            case SESSION_CHANGED:
+                return true;
+            default: return false;
+        }
+    }
+
     public boolean isSaved() { return origin == Origin.SAVED; }
     public boolean isExpired(long nowMillis) {
         return nowMillis < fetchedAtMillis || nowMillis - fetchedAtMillis >= MAX_AGE_MILLIS;

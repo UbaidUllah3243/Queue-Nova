@@ -61,6 +61,8 @@ public final class SharedInbox {
     private static final class Session {
         final Fragment owner; final LinearLayout region; final String uid; final NotificationRepository repo; final boolean local; final Consumer<String> setFilter; final BooleanSupplier valid; final View bell;final TextView badge;
         RecordFeed.Page<NotificationModel> page;
+        private static final int VISIBLE_MESSAGES = 8;
+        private int offset;
         String filter; List<NotificationModel> cloud=new ArrayList<>(); boolean failed,busy;
         Session(Fragment owner,LinearLayout region,String uid,NotificationRepository repo,boolean local,String filter,Consumer<String> setFilter,BooleanSupplier valid,View bell,TextView badge){this.owner=owner;this.region=region;this.uid=uid;this.repo=repo;this.local=local;this.filter=filter;this.setFilter=setFilter;this.valid=valid;this.bell=bell;this.badge=badge;}
         boolean active(){return valid.getAsBoolean();}
@@ -104,7 +106,9 @@ public final class SharedInbox {
         void linked(NotificationModel link) {
             if (!active() || !uid.equals(link.getUserId())) return;
             String id = link.getRecordId();
-            if (id == null || !id.equals(link.getReferenceId()) || link.getOrganizationId() == null) {
+            if (!com.ubaid.queuepilot.notifications.AlertPolicy.linked(uid, link.getUserId(),
+                    link.getEventId(), link.getNotificationId(), link.getRecordType(),
+                    link.getOrganizationId(), id, link.getReferenceId())) {
                 unavailable();
                 return;
             }
@@ -136,10 +140,18 @@ public final class SharedInbox {
         }
 
         void details(NotificationModel notification, String title, String state, String vehicle) {
-            new MaterialAlertDialogBuilder(context()).setTitle(text(title, "Service record"))
+            androidx.appcompat.app.AlertDialog details = new MaterialAlertDialogBuilder(context())
+                    .setTitle(text(title, "Service record"))
                     .setMessage(text(notification.getTitle(), "Service") + "\n" + text(vehicle, "Vehicle unavailable")
                             + "\nCurrent status · " + text(state, "Unavailable"))
                     .setPositiveButton("Close", null).show();
+            // Logout or a revoked workspace can detach this region while the dialog has focus.
+            View.OnAttachStateChangeListener guard = new View.OnAttachStateChangeListener() {
+                @Override public void onViewDetachedFromWindow(View view) { details.dismiss(); }
+                @Override public void onViewAttachedToWindow(View view) { }
+            };
+            region.addOnAttachStateChangeListener(guard);
+            details.setOnDismissListener(ignored -> region.removeOnAttachStateChangeListener(guard));
         }
 
         void unavailable() {
@@ -148,7 +160,7 @@ public final class SharedInbox {
         void render(){if(!active())return;region.removeAllViews();List<Entry> all=rows(context(),uid,cloud,local);badge(bell,badge,all,!failed&&!more());
             int unread=0;List<Entry> read=new ArrayList<>(),unseen=new ArrayList<>();for(Entry e:all){if(e.read){if(e.actionable())read.add(e);}else{unread++;if(e.actionable())unseen.add(e);}}
             NovaWorkspaceUi.section(region,"Inbox · "+unread+" unread"+((failed||more())?" in loaded messages":""));
-            NovaWorkspaceUi.filters(region,new String[]{"All","Unread","Read"},filter,value->{if(active()&&!busy){filter=value;setFilter.accept(value);render();}});
+            NovaWorkspaceUi.filters(region,new String[]{"All","Unread","Read"},filter,value->{if(active()&&!busy){filter=value;offset=0;setFilter.accept(value);render();}});
             if(failed){ItemDashboardCardBinding error=card("INBOX","Cloud inbox unavailable","Check your connection. Device alerts may still be visible.");action(error,"Retry",this::load);}
             if(!read.isEmpty()||!unseen.isEmpty()){
                 ItemDashboardCardBinding tools=card("INBOX","Manage messages","Removal only hides messages on this device. Server records remain unchanged.");
@@ -158,7 +170,19 @@ public final class SharedInbox {
             Calendar today=Calendar.getInstance();boolean todayAdded=false,earlierAdded=false,any=false;
             Map<String, NotificationModel> links = new HashMap<>();
             for (NotificationModel n : cloud) if (uid.equals(n.getUserId())) links.put(n.getNotificationId(), n);
-            for(Entry e:all){if(("Unread".equals(filter)&&e.read)||("Read".equals(filter)&&!e.read))continue;any=true;
+            List<Entry> matching = new ArrayList<>();
+            for (Entry entry : all) {
+                if (("Unread".equals(filter) && entry.read) || ("Read".equals(filter) && !entry.read)) continue;
+                matching.add(entry);
+            }
+            // Keep the badge and bulk actions scoped to loaded messages, but inflate only one slice.
+            offset = Math.min(offset, Math.max(0, matching.size() - 1) / VISIBLE_MESSAGES * VISIBLE_MESSAGES);
+            int end = Math.min(matching.size(), offset + VISIBLE_MESSAGES);
+            if (matching.size() > VISIBLE_MESSAGES)
+                NovaWorkspaceUi.section(region, "Messages " + (offset + 1) + "–" + end + " of " + matching.size() + " loaded");
+            if (offset > 0) action(card("INBOX", "More recent messages", "Return to the previous group."),
+                    "Newer messages", () -> move(-VISIBLE_MESSAGES));
+            for(Entry e:matching.subList(offset, end)){any=true;
                 Calendar date=Calendar.getInstance();date.setTimeInMillis(e.time);boolean isToday=e.time>0&&date.get(Calendar.YEAR)==today.get(Calendar.YEAR)&&date.get(Calendar.DAY_OF_YEAR)==today.get(Calendar.DAY_OF_YEAR);
                 if(isToday&&!todayAdded){NovaWorkspaceUi.section(region,"Today");todayAdded=true;}else if(!isToday&&!earlierAdded){NovaWorkspaceUi.section(region,"Earlier");earlierAdded=true;}
                 String body=e.body+(e.body.isEmpty()?"":"\n")+(e.time>0?DateFormat.getDateTimeInstance().format(new Date(e.time)):"Date unavailable");
@@ -173,9 +197,19 @@ public final class SharedInbox {
                 } else if(e.actionable()){if(!e.read){action(b,"Mark as read",()->mark(Collections.singletonList(e)));NovaWorkspaceUi.secondary(b,"Remove",()->{if(active()&&!busy)confirmHide(Collections.singletonList(e));});}else action(b,"Remove",()->confirmHide(Collections.singletonList(e)));}
             }
             if(!any)card("INBOX",failed?"No matching loaded messages":"You're all caught up", "No messages match this filter.");
-            if (more()) action(card("INBOX", "Older updates", "Unread count covers loaded messages."),
+            if (end < matching.size()) action(card("INBOX", "Earlier messages", "Show the next group."),
+                    "Older messages", () -> move(VISIBLE_MESSAGES));
+            else if (more()) action(card("INBOX", "Older updates", "Unread count covers loaded messages."),
                     "Load more", this::next);
         }
+        private void move(int delta) {
+            offset = Math.max(0, offset + delta);
+            render();
+            region.post(() -> {
+                if (active()) region.requestRectangleOnScreen(new android.graphics.Rect(0, 0, 1, 1), true);
+            });
+        }
+
         void confirmHide(List<Entry> entries){new MaterialAlertDialogBuilder(context()).setTitle(entries.size()==1?"Remove message?":"Remove read messages?").setMessage("Hide "+entries.size()+" message(s) from this device only? Cloud records are not deleted.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{if(active()&&!busy){hide(context(),uid,entries);render();}}).show();}
         void mark(List<Entry> entries){if(!active()||busy)return;List<String> ids=new ArrayList<>();for(Entry e:entries)if(!e.device)ids.add(e.id);
             if(ids.isEmpty()){for(Entry e:entries)NovaAlerts.markRead(context(),uid,e.id);render();return;}

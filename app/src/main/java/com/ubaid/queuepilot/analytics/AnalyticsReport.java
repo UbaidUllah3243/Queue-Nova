@@ -20,6 +20,7 @@ public final class AnalyticsReport {
     public final Window window; public final Map<String,Integer> daily=new LinkedHashMap<>();
     public int currentWaiting,currentCalled,currentServing,currentVisits,expired,overdue,visitCancelled;
     public int tokensFinished,visitsFinished;
+    public int precedingIssued, precedingCompleted, excludedDurations;
     public int issued,online,walkIn,other,completed,cancelled,noShow,waiting,serving,called;
     public int visits,confirmed,checkedIn,visitCompleted,visitNoShow,otherVisit;
     public int activeBays,occupiedBays,availableBays,inactiveBays,otherBays,historyCompleted;
@@ -28,6 +29,15 @@ public final class AnalyticsReport {
     public boolean partial; public int invalid;
     public AnalyticsReport(Window w){window=w;for(String d:w.days)daily.put(d,0);}
     public void token(String source,String status,long created,long started,long finished){
+        if (status == null || "UNKNOWN".equals(status)) { invalid++; return; }
+        boolean done = "COMPLETED".equals(status);
+        if (done && (finished <= 0 || finished < created)) invalid++;
+        // A historical record can establish a completion without a measured duration.
+        // Separate missing samples from records whose outcome cannot be reconciled.
+        if (created >= window.start - (window.end - window.start) && created < window.start) {
+            precedingIssued++;
+            if (done) precedingCompleted++;
+        }
         if("WAITING".equals(status))currentWaiting++;
         if("CALLED".equals(status))currentCalled++;
         if("SERVING".equals(status))currentServing++;
@@ -37,11 +47,14 @@ public final class AnalyticsReport {
         issued++;String d=day(created);daily.put(d,daily.get(d)+1);
         if("ONLINE".equals(source))online++;else if("WALK_IN".equals(source))walkIn++;else other++;
         if("COMPLETED".equals(status))completed++;else if("CANCELLED".equals(status))cancelled++;else if("NO_SHOW".equals(status))noShow++;else if("WAITING".equals(status))waiting++;else if("CALLED".equals(status))called++;else if("SERVING".equals(status))serving++;
+        if (done && (started < created || finished < started)) excludedDurations++;
         if(started>=created){waitMinutes+=(started-created)/60000.0;waitSamples++;}
         if("COMPLETED".equals(status)&&started>=created&&finished>=started){serviceMinutes+=(finished-started)/60000.0;serviceSamples++;}
     }
     public void visit(String status,long start){visit(status,start,0);}
     public void visit(String status,long start,long finished){
+        if (status == null || "UNKNOWN".equals(status)) { invalid++; return; }
+        if ("COMPLETED".equals(status) && finished <= 0) invalid++;
         if("CHECKED_IN".equals(status))currentVisits++;
         if("COMPLETED".equals(status)&&window.contains(finished))visitsFinished++;
         if(!Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW","CANCELLED","OVERDUE").contains(status))return;
@@ -57,8 +70,13 @@ public final class AnalyticsReport {
     public String avgService(){return average(serviceMinutes,serviceSamples);}
     private static String average(double sum,int count){return count==0?"N/A":String.format(Locale.US,"%.1f",sum/count);}
     public String occupancy(){return activeBays==0?"N/A":String.format(Locale.US,"%.1f%%",100.0*occupiedBays/activeBays);}
+    public boolean exportable() { return !partial && invalid == 0; }
+
     public String csv(){StringBuilder s=new StringBuilder("Metric,Value\r\n");
         add(s,"Period start",window.days.get(0));add(s,"Period end inclusive",window.days.get(window.days.size()-1));add(s,"Time zone","Asia/Karachi");add(s,"Coverage",partial||invalid>0?"Incomplete or invalid records":"All returned pages; non-atomic snapshot");
+        add(s,"Prior period tokens issued",precedingIssued);
+        add(s,"Prior period completed cohort",precedingCompleted);
+        add(s,"Completed tokens excluded from duration",excludedDurations);
         add(s,"Waiting now",currentWaiting);add(s,"Called now",currentCalled);add(s,"Serving now",currentServing);
         add(s,"Checked in now",currentVisits);add(s,"Expired token cohort",expired);
         add(s,"Visits overdue",overdue);add(s,"Visits cancelled",visitCancelled);

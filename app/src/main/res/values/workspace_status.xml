@@ -14,4 +14,11 @@
     <string name="workspace_connection">Connection</string>
     <string name="workspace_recovery">Connection and recovery</string>
     <string name="workspace_recheck">Check again</string>
+    <string name="workspace_staff_id">Existing Staff account ID</string>
+    <string name="workspace_help_body">%1$s\n\nIf data looks out of date, refresh and check your connection. Contact the service center for booking or access issues. Never share passwords or pass codes in support requests.</string>
+    <string name="duration_default" translatable="false">30</string>
+    <string name="capacity_default" translatable="false">20</string>
+    <string name="price_default" translatable="false">0</string>
+    <string name="daily_counts">Daily token counts</string>
+    <string name="daily_count">%1$s  ·  Tokens issued %2$d</string>
 </resources>

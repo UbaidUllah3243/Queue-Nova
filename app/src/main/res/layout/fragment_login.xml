@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
-<androidx.core.widget.NestedScrollView android:id="@+id/authScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/colorBackground" android:fillViewport="true" android:clipToPadding="false">
+<androidx.core.widget.NestedScrollView android:id="@+id/authScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false">
     <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="@dimen/screen_padding">
         <LinearLayout android:id="@+id/authContent" android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="16dp" app:layout_constraintWidth_max="480dp" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -25,7 +25,7 @@
                 android:layout_marginTop="22dp" android:text="@string/auth_section"
                 android:textSize="11sp" android:fontFamily="@font/plus_jakarta_bold"
                 android:textColor="@color/nova_on_surface_variant" android:letterSpacing="0.10"/>
-            <TextView android:id="@+id/tvAuthTitle" android:fontFamily="@font/plus_jakarta_bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/auth_login_title" android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface" android:accessibilityHeading="true"/>
+            <TextView android:id="@+id/tvAuthTitle" android:fontFamily="@font/plus_jakarta_bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/auth_login_title" android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface" />
             <TextView android:id="@+id/tvAuthSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/auth_login_subtitle" android:textAppearance="@style/TextAppearance.QueueNova.Body" android:textColor="?attr/colorOnSurfaceVariant"/>
             <LinearLayout android:id="@+id/rolePicker" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" android:visibility="gone">
                 <com.google.android.material.card.MaterialCardView android:id="@+id/roleCustomer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorSurface" app:strokeColor="?attr/colorOutlineVariant" app:strokeWidth="1dp">

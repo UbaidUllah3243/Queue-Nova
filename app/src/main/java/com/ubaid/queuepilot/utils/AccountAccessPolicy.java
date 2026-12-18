@@ -6,6 +6,15 @@ public final class AccountAccessPolicy {
     public static boolean requestedRoleMatches(String requested,String actual) {
         return requested==null || (("CUSTOMER".equals(requested)||"STAFF".equals(requested)||"ADMIN".equals(requested))&&requested.equals(actual));
     }
+    /** Check a saved trail against the newly verified identity before reading any filters. */
+    public static boolean restores(String uid, String role, String org, String savedUid,
+                                   String savedRole, String savedOrg) {
+        if (uid == null || uid.isEmpty() || !uid.equals(savedUid) || role == null || !role.equals(savedRole))
+            return false;
+        if ("customer".equals(role)) return org == null && savedOrg == null;
+        return ("staff".equals(role) || "admin".equals(role)) && org != null && !org.isEmpty() && org.equals(savedOrg);
+    }
+
     public enum Route { CUSTOMER, ORGANIZATION, BLOCKED }
     public static Route route(String authUid, String profileUid, String role, String status) {
         if (authUid == null || authUid.isEmpty() || !authUid.equals(profileUid) || !"ACTIVE".equals(status)) return Route.BLOCKED;

@@ -74,9 +74,7 @@ public final class OfflineCatalogRepository extends BaseRepository {
             RepositoryResult<List<T>> result = done.getResult();
             if (!result.isSuccess()) {
                 // Do not hide authorization errors behind a cached success.
-                if (result.getError() == RepositoryError.PERMISSION_DENIED
-                        || result.getError() == RepositoryError.NOT_AUTHENTICATED
-                        || result.getError() == RepositoryError.ACCOUNT_UNAVAILABLE) cache.clear();
+                if (CatalogSnapshot.invalidateOn(result.getError())) cache.clear();
                 output.setResult(RepositoryResult.failure(result.getError(), result.getMessage())); return;
             }
             try {

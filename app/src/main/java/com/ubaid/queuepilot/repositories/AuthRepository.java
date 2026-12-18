@@ -42,6 +42,7 @@ public final class AuthRepository extends BaseRepository {
     }
     public FirebaseUser getCurrentUser() { return manager.getCurrentUser(); }
     public void signOut() {
+        com.ubaid.queuepilot.notifications.NovaAlerts.disable(manager.getFirebaseApp().getApplicationContext());
         manager.getAuth().signOut();
         new com.ubaid.queuepilot.offline.CatalogCache(
                 manager.getFirebaseApp().getApplicationContext()).clear();

@@ -37,7 +37,12 @@ final class OperationsEditor {
         form.setPadding(inset, 0, inset, 0);
         EditText uid = new EditText(context);
         uid.setSingleLine(true);
-        uid.setHint("Existing Staff account ID");
+        uid.setId(android.view.View.generateViewId());
+        uid.setMinHeight(Math.round(48 * context.getResources().getDisplayMetrics().density));
+        android.widget.TextView accountLabel = new android.widget.TextView(context);
+        accountLabel.setLabelFor(uid.getId());
+        accountLabel.setText(R.string.workspace_staff_id);
+        form.addView(accountLabel);
         uid.setSaveEnabled(false);
         if (member != null) {
             uid.setText(member.getUserId());

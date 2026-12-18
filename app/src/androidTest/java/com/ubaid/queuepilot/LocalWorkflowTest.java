@@ -108,7 +108,7 @@ public class LocalWorkflowTest {
         String vehicle=garage.newVehicleId();
         VehicleModel v=new VehicleModel();
         v.setVehicleId(vehicle);v.setUserId("c1");v.setManufacturer("Demo");v.setModel("City");
-        v.setRegistrationNumber("DEMO-42");v.setVehicleType("CAR");v.setFuelType("PETROL");
+        v.setRegistrationNumber("QA-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT));v.setVehicleType("CAR");v.setFuelType("PETROL");
         v.setManufacturingYear(2020L);v.setColor("Red");
         ok(garage.createVehicle(v));
         v=ok(garage.getVehicle(vehicle));v.setColor("Blue");ok(garage.updateVehicle(v));
@@ -160,8 +160,8 @@ public class LocalWorkflowTest {
         AnalyticsReport finished = ok(new BusinessAnalyticsRepository().load("A","wash",
                 new AnalyticsReport.Window(System.currentTimeMillis(), 1)));
         assertEquals(0, finished.currentServing);
-        assertEquals(1, finished.tokensFinished);
-        assertTrue(finished.csv().contains("Token completions by finish date,1"));
+        assertEquals(live.tokensFinished + 1, finished.tokensFinished);
+        assertTrue(finished.csv().contains("Token completions by finish date," + finished.tokensFinished + "\r\n"));
         login("c1");
         assertEquals(id,ok(new ServiceRecordRepository().listMyVehicleHistory(vehicle)).get(0).getTokenId());
         NotificationRepository inbox=new NotificationRepository();
@@ -222,13 +222,15 @@ public class LocalWorkflowTest {
         String code=ok(commands.submit("pass","kind","A","record",id));
         login("s2");
         assertFalse(ok(visits.listServiceAppointmentsForStaff("A","wash")).isEmpty());
+        assertEquals(id, ok(visits.nextForStaff("A", "wash", System.currentTimeMillis())).get(0).getAppointmentId());
         ok(commands.submit("redeem","kind","A","org","A","sid","wash","code",code,
                 "record",id,"revision",ok(visits.getAppointment(id)).getRevision()));
         assertEquals(id,ok(bays.getCounter("b2")).getOccupancy().get("recordId"));
         login("admina");
         assertEquals(id, ok(bays.getCounter("b2")).getOccupancy().get("recordId"));
-        assertEquals(1, ok(new BusinessAnalyticsRepository().load("A","wash",
-                new AnalyticsReport.Window(System.currentTimeMillis(), 1))).currentVisits);
+        AnalyticsReport beforeFinish = ok(new BusinessAnalyticsRepository().load("A","wash",
+                new AnalyticsReport.Window(System.currentTimeMillis(), 1)));
+        assertEquals(1, beforeFinish.currentVisits);
         login("s2");
         ok(reception.complete(ok(visits.getAppointment(id))));
         assertNull(ok(bays.getCounter("b2")).getOccupancy());
@@ -239,7 +241,8 @@ public class LocalWorkflowTest {
                 record.equals(message.getRecordId()) && "VISIT".equals(message.getRecordType())
                 && "COMPLETED".equals(message.getType())));
         login("admina");
-        assertEquals(1, ok(new BusinessAnalyticsRepository().load("A","wash",
-                new AnalyticsReport.Window(System.currentTimeMillis(), 1))).visitsFinished);
+        AnalyticsReport afterFinish = ok(new BusinessAnalyticsRepository().load("A","wash", beforeFinish.window));
+        assertEquals(beforeFinish.visitsFinished + 1, afterFinish.visitsFinished);
+        assertEquals(0, afterFinish.currentVisits);
     }
 }

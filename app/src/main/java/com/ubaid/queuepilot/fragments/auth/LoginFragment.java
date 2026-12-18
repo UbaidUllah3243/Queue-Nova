@@ -44,6 +44,7 @@ public final class LoginFragment extends Fragment {
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         binding = FragmentLoginBinding.bind(view);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(binding.tvAuthTitle, true);
         rendered = null;
         if(savedInstanceState!=null)pendingWorkspace=savedInstanceState.getBundle("workspace_navigation");
         model = new ViewModelProvider(this).get(AuthViewModel.class);
@@ -399,7 +400,6 @@ public final class LoginFragment extends Fragment {
         pendingWorkspace=null;
         consumeInboxRequest();
         closeCustomerDashboard(); closeStaffDashboard(); closeAdminDashboard();
-        com.ubaid.queuepilot.notifications.NovaAlerts.disable(requireContext());
         model.signOut();
     }
     private void closeCustomerDashboard() {

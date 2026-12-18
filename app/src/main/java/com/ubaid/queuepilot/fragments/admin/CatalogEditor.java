@@ -1,6 +1,7 @@
 package com.ubaid.queuepilot.fragments.admin;
 
 import android.content.DialogInterface;
+import com.ubaid.queuepilot.R;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -67,7 +68,9 @@ final class CatalogEditor {
     void service(String org,ServiceModel model,Runnable refresh){
         DialogServiceEditorBinding b=DialogServiceEditorBinding.inflate(owner.getLayoutInflater());
         CheckBox[] types={b.typeCar,b.typeMotorcycle,b.typeSuv,b.typeVan,b.typePickup,b.typeOther};
-        if(model==null){b.serviceDuration.setText(Integer.toString(30));b.serviceCapacity.setText(Integer.toString(20));b.servicePrice.setText(Integer.toString(0));b.typeCar.setChecked(true);b.allowAppointments.setChecked(true);b.allowWalkIns.setChecked(true);b.serviceActive.setChecked(true);}
+        if(model==null){b.serviceDuration.setText(R.string.duration_default);
+            b.serviceCapacity.setText(R.string.capacity_default);
+            b.servicePrice.setText(R.string.price_default);b.typeCar.setChecked(true);b.allowAppointments.setChecked(true);b.allowWalkIns.setChecked(true);b.serviceActive.setChecked(true);}
         else{
             b.serviceName.setText(model.getName());b.serviceDescription.setText(model.getDescription());b.serviceCategory.setText(model.getCategory());
             b.servicePrice.setText(model.getPriceMinorUnits()==null?"":BigDecimal.valueOf(model.getPriceMinorUnits(),2).toPlainString());

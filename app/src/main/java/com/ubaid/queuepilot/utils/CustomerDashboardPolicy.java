@@ -15,6 +15,12 @@ public final class CustomerDashboardPolicy {
     public static String text(String value, String fallback) {
         return value == null || value.trim().isEmpty() ? fallback : value.trim();
     }
+    public static boolean offers(String mode, Boolean walk, Boolean book) {
+        if ("Join queue".equals(mode)) return Boolean.TRUE.equals(walk);
+        if ("Book visit".equals(mode)) return Boolean.TRUE.equals(book);
+        return "All".equals(mode) && (Boolean.TRUE.equals(walk) || Boolean.TRUE.equals(book));
+    }
+
     public static String price(Long minorUnits, String currency) {
         if (minorUnits == null || minorUnits < 0 || currency == null || !currency.matches("[A-Z]{3}")) return "Price unavailable";
         // The pilot schema stores PKR paisa (two decimal places).

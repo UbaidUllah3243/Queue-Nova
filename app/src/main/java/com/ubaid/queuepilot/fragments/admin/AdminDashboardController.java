@@ -103,7 +103,8 @@ public final class AdminDashboardController {
         android.os.Bundle b=new android.os.Bundle();b.putString("uid",uid);b.putString("role","admin");b.putString("scope",org);b.putString("page",page.name());b.putString("queueService",queueService);b.putString("queueId",queueId);b.putString("queueDay",queueDay);b.putString("chosenQueueDay",chosenQueueDay);b.putInt("analyticsDays",analyticsDays);b.putString("analyticsService",analyticsService);b.putString("analyticsTab",analyticsTab);navigation.save(b); return b;
     }
     public void restore(android.os.Bundle b) {
-        if(b==null || uid==null || !uid.equals(b.getString("uid")) || !"admin".equals(b.getString("role")) || !org.equals(b.getString("scope")))return;
+        if (b == null || !com.ubaid.queuepilot.utils.AccountAccessPolicy.restores(uid, "admin", org,
+                b.getString("uid"), b.getString("role"), b.getString("scope"))) return;
         try { queueService=b.getString("queueService");queueId=b.getString("queueId");queueDay=b.getString("queueDay");chosenQueueDay=b.getString("chosenQueueDay");analyticsService=b.getString("analyticsService");analyticsDays=b.getInt("analyticsDays",7); if(analyticsDays!=1 && analyticsDays!=7 && analyticsDays!=30)analyticsDays=7; analyticsTab=b.getString("analyticsTab","Overview"); if(!Arrays.asList("Overview","Queues","Visits","Performance").contains(analyticsTab))analyticsTab="Overview"; navigation.restore(b); open(Page.valueOf(b.getString("page","HOME"))); } catch(IllegalArgumentException e) { open(Page.HOME); }
     }
     public void close() { observer.close(); editor.close(); bayEditor.close(); scanner.close(); walkIns.close(); passes.close(); visitDialogs.close(); queueDialogs.close(); catalogEditor.close(); closed = true; generation++; searchRows.clear(); host.removeAllViews(); }
@@ -325,13 +326,16 @@ public final class AdminDashboardController {
         ItemDashboardCardBinding loading=card("REPORT","Loading analytics…","Reading organization records from the server.",null,null);
         request(new BusinessAnalyticsRepository().load(org,analyticsService,w),r->{
             ui.dashContent.removeView(loading.getRoot());
+            note(ui.dashContent, "Previous " + analyticsDays + (analyticsDays == 1 ? " day" : " days")
+                    + " · " + r.precedingIssued + " issued · " + r.precedingCompleted + " completed from that cohort");
+            if (r.excludedDurations > 0) note(ui.dashContent, "Completed tokens without usable duration: " + r.excludedDurations);
             if(r.partial||r.invalid>0)card("COVERAGE","Incomplete report","Some records were not returned or were invalid. Invalid records: "+r.invalid+". Totals may be understated.",null,null);
             if (!r.partial && r.invalid == 0 && r.issued == 0 && r.visits == 0 && r.tokensFinished == 0 && r.visitsFinished == 0)
                 note(ui.dashContent, "No recorded activity in this date range. Current capacity is shown separately.");
             LinearLayout tabs=vertical(ui.dashContent), body=vertical(ui.dashContent);
             renderAnalyticsTabs(tabs,body,r,reportGeneration);
             note(ui.dashContent,"Server pages are read separately. Cancellations remain in the scheduled cohort.");
-            if(!r.partial&&r.invalid==0)card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
+            if(r.exportable())card("EXPORT","CSV report","Aggregate data with range and coverage notes.","Save CSV",()->{
                 if(owner.getChildFragmentManager().findFragmentByTag("analytics-export")==null&&!owner.getChildFragmentManager().isStateSaved())AnalyticsExportDialog.create(r.csv(),uid,org,analyticsService).show(owner.getChildFragmentManager(),"analytics-export");
             });
         },this::dataFailure);
@@ -482,7 +486,7 @@ public final class AdminDashboardController {
             renderList(queueOps.activeTokens(org,queueService,queueId),"TOKENS", t -> {
                 if (!AdminDashboardPolicy.inScope(org,t.getOrganizationId()) || !queueService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) return;
                 String body=text(t.getVehicleLabel(),"Vehicle unspecified") + "\nCreated: " + date(t.getCreatedAt());
-                ItemDashboardCardBinding row=card(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,queueService,queueId,t,()->open(Page.TOKENS))); searchable(row,t.getTokenNumber(),body,t.getStatus()); if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(t.getStatus()))card("GUEST PASS",text(t.getTokenNumber(),"Token"),"Show the QR reference to the guest.","Show QR",()->passes.show("T",t.getTokenId(),text(t.getTokenNumber(),"Token")));
+                ItemDashboardCardBinding row=card(text(t.getStatus(),"Unknown status"),text(t.getTokenNumber(),"Token"),body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,queueService,queueId,t,()->open(Page.TOKENS))); searchable(row,t.getTokenNumber(),body,t.getStatus()); if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.canPresentToken(t.getStatus(), t.getArrivedAt() != null))card("GUEST PASS",text(t.getTokenNumber(),"Token"),"Show the QR reference to the guest.","Show QR",()->passes.show("T",t.getTokenId(),text(t.getTokenNumber(),"Token")));
             });
         },this::dataFailure);
     }
