@@ -792,6 +792,23 @@ public class WorkspaceTest {
                     assertNull(findLabel(content, "Unassigned service bay"));
                 });
                 capture("scale-staff");
+                if (option("suspendScan")) {
+                    assertEquals(android.content.pm.PackageManager.PERMISSION_GRANTED,
+                            app.checkSelfPermission(android.Manifest.permission.CAMERA));
+                    tap(R.id.staff_scan);
+                    await("Scan pass");
+                    clickVisible(onView(withText("Scan or enter code")));
+                    clickVisible(dialogText("Appointment"));
+                    clickVisible(dialogText("Scan QR using camera"));
+                    // The host suspends this new test identity while CaptureActivity
+                    // has focus, then cancels scanning. No scan may be acted upon.
+                    awaitForm(R.string.onboard_blocked_title);
+                    capture("revoked-scanner");
+                    assertTrue(awaitWindow(app.getPackageName())
+                            .findAccessibilityNodeInfosByText("Enter pass code").isEmpty());
+                    session.onActivity(activity -> assertTrue(
+                            activity.findViewById(R.id.tvAuthTitle).hasWindowFocus()));
+                }
                 return;
             }
             await("Hello");

@@ -1,5 +1,7 @@
 # QueueNova | Midnight Nova Atelier native implementation specification
 
+**Phase 10 implementation note · 18 December 2026.** Keep the verified account and center as the boundary for dashboard state, record links and document export. Disable the chooser during revalidation. Dismiss it on loss of authorization and retain the server check before writing. A verified arrival ends the presentation of a queue pass. Analytics separates missing durations from known outcomes and provides a daily text table. See the [current acceptance register](ACCEPTANCE_CRITERIA.md) for evidence and limitations. This note records implementation behavior. The original criteria, production approvals and AI freeze remain in force.
+
 **Scope:** entire pre-AI product, proposed in Phase 0. Subsequent implementation needs owner authorization. The same Android project and identity must serve a customer, an assigned technician and a center administrator from consistent records.
 
 This document governs behavior. [Audit](ARCHITECTURE_AUDIT.md) records existing facts. [Screen mapping](SCREEN_MAPPING.md) specifies route-level Java/XML changes. [Firebase contract](FIREBASE_MIGRATION.md) defines persistence, trust and rollout. [Implementation plan](IMPLEMENTATION_PLAN.md) orders work. [Acceptance register](ACCEPTANCE_CRITERIA.md) and [test matrix](TEST_MATRIX.md) control sign-off. Follow AGENTS.md and log outcomes in PROGRESS.md.

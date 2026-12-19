@@ -1,5 +1,7 @@
 # QueueNova | Dependency and delivery plan
 
+**Phase 10 closure update · 18 December 2026.** The implementation through 2ed9e0e is available on feature/atelier-native. The [acceptance register](ACCEPTANCE_CRITERIA.md) tracks 42 local passes, four external checks and six locally incomplete evidence sets. Additional test harnesses cover a 251-service catalog and access loss during camera and document selection. Follow [the current handoff](PRE_AI_FINAL_REPORT.md) for remaining verification. No production rollout or AI work is authorized.
+
 **Execution through Phase 10, 17 December 2026.** The owner accepted the isolated Phase 1 baseline and authorized Phases 2–10. The sections below preserve the planned scope. Consult the [engineering report](PRE_AI_FINAL_REPORT.md), [acceptance results](ACCEPTANCE_CRITERIA.md) and [pilot contract](FIREBASE_MIGRATION.md) for the actual implementation.
 
 The retained Java/XML workspaces use WorkspaceNavigation and NovaWorkspaceUi. Phase 3 hardened entry and recovery, Phase 4 added Customer workflows, Phase 5 assigned Staff work and Phase 6 Administrator operations and reports. Phase 7 connected event listeners, record detail and saved catalogs. Phase 8 refined native motion, type and scaling. Phase 9 permits an unavailable visual surface only. Phase 10 checks the integrated candidate. No phase or UI approval lifts the AI freeze. Deployment, paid hosting, live migration, publication and AI remain unauthorized.

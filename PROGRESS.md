@@ -1,5 +1,11 @@
 # QueueNova · Midnight Nova Atelier
 
+## 19 December 2026 · Resume after host restart
+
+Verified local HEAD, upstream and GitHub at 2ed9e0e49faaf02bdf89a86b740753f2a4742dd6 for the access fix and large catalog checks. pulse34 confirmed live rank, QR removal at arrival and time-distinguished history on the verified binary. The previous session also completed the uncommitted scanner probe, with Staff suspension while the camera was active. scan35 passed and scale35 passed the normal variant again. The virtual camera returned to denied. The task36 process eviction completed before shutdown. The after image shows the same Services tab and Center query, with both centers. The before image suggests a keyboard layout issue. AlertLifecycleTest cleanup passed.
+
+On resume verified the rule file hash 2918f9850ea98b0ed63cf708c704aadc1f74c13ed31c6b50d9ba55788a3867e3, boot completion, 16384-byte pages and loopback ports 9299, 8085, 4200 and 8189. ready.mjs passed demo ownership, private read denials and unauthenticated command rejection. UI HTTP 200. The owner supplied the fresh seven-account seed. No additional reseed or service restart. Direct emulator access requires no reverse tunnels. The [report](PRE_AI_FINAL_REPORT.md) and [register](ACCEPTANCE_CRITERIA.md) retain all 52 gates. Next reproduce the obscured dashboard search with the keyboard open and repeat the affected Android checks.
+
 ## 18 December 2026 · Phase 10 closure · Administrator access during export
 
 Pushed the first closure milestone 87bc643b8a2a4d6176d3eaaceba6e3895770ec71 to origin/feature/atelier-native. Local HEAD, upstream and the exact GitHub branch hash matched. The prior block covers that build, 215 JVM tests, 22 distinct Android cases across runs, chart geometry, the live QR regression and frame limits. Protected refs were unchanged.

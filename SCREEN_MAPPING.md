@@ -1,5 +1,34 @@
 # Atelier → Android destination and interaction map
 
+## Closure comparison · 18 December 2026
+
+Read each of the 50 route rows below with this matrix. The reference has 49 dark PNG route comparisons plus the launch sequence from the design handoff. Its 11 light PNGs cover selected routes. Remaining Platinum states were compared against the approved light tokens, corresponding dark composition and the native pair. The 46 destinations include launch. History, More and slot aliases share their actual destination captures. No browser-only controls or invented records were added to approximate an empty state.
+
+| Width | Midnight | Platinum | Text and execution |
+|---|---|---|---|
+| 320 dp | bx320m | cx320p with dx320p for Administrator | 200%, reduced motion |
+| 360 dp | cx360m | bx360p | 100% Midnight, 130% Platinum, reduced motion |
+| 390 dp | cx390m with core20 for Administrator | ac390p | 100%, reduced motion on grid, motion enabled for core20 |
+| 412 dp | bx412m | cx412p | 100%, reduced motion |
+| 480 dp | cx480m | bx480p | 100%, reduced motion |
+
+These are samples across closure revisions. Use the same PNG basenames as the Native screen ledger. The folders contain older files from adb pull too. Use only the named journeys, dimensions and passing class results for the indicated run. For launch use spark1 and spark10 plus the final startup probe separately. Reduced-motion runs intentionally skip Formation. Only the role and destination pair is counted once for aliases.
+
+Reviewed actual native captures in pairs15, more15, wide20, small20 and light19 contact sheets, with enlarged checks of narrow-screen Help, appearance, scanner, Staff linking, error fields, the chart table and Pulse. A mapped route is not a fidelity result. The largest differences are authenticated idle states, explicit access checks, real forms and error text, operating system dialogs, the service selection step, displaced content at large text, live instead of demonstration status, and the unavailable intelligence panel. Dark hero, Spark, indigo actions, text hierarchy, licensed font and light surfaces remain identifiable. Native Back and tab behavior replace browser controls. Comparisons cover rendered states, not every data permutation or identical pixels.
+
+The toolbar now fits the wordmark separately from scaling status text. The compact search hint and persistent Staff account label avoid losing the purpose of the field. Enlarged titles, labels and dialogs can scroll. The chart preserves horizontal space for each period and exposes an individually focusable daily table. The 200% screen can show part of the next row in a scroll container. Clipped viewport fragments do not measure the full target. Core20 verified focus on the email error above an open keyboard. The 16 sampled foreground/background pairs per theme in contrast20.log gave at least 4.56 to 1 for text samples and 4.01 to 1 for sampled chart/control colors. These values use sRGB relative luminance, not a measurement of every disabled, pressed or overlaid state.
+
+
+### Final device checks
+
+core25, target26 and admin27 add the daily values, export cancellation, Staff link, IME, permission and fallback checks on the restored demo. The repeated issue date distinguishes records with the same queue number. The pulse25 called, arrived, serving and Past screenshots confirm that tracking stays available when pass issuance ends. The two notification runs add a live shade tap, scoped inbox, keyboard navigation to Profile, landscape layout and Back. The account check and splash frames in alert27 occurred before private content was drawn.
+
+TalkBack actually bound on the 16 KB emulator. tb31 showed green focus at the wordmark. Injected swipes did not advance it. tb32 highlighted the Atelier label and keyboard Tab moved focus through Get started, Sign in and back to Get started. Green focus appeared on the actual control outline. The host reported a lost playback buffer. No reliable audio or touch-exploration result can be claimed. The Android settings were restored after each run.
+
+The first geometry scan of Staff linking reported an unnamed blank EditText although the screenshot showed the persistent label and the app assigned it with setLabelFor. The audit originally only inspected descendant text and descriptions. It now follows Android's associated label too. The separate geometry check measures full clickable enabled views, while accessibility dumps include only visible nodes. The counts are repeated observations across captures, not a count of unique controls.
+
+final33 confirmed the associated label, 771 target measurements and no name flags over 61 hierarchies. scale34 supplied the six page boundaries and Staff service switch. scan35 and revoke33 show the blocked screen without the old action after the respective external activities. pulse34 repeated the call, arrival, service and Past checks on the final application.
+
 ## Native screen ledger · 17 December 2026
 
 All 50 role and route requests resolve to 46 role-specific destinations. Each row uses the matching validated route as its reference. The screenshot column is relative to `build/final10/` unless prefixed by `build/`. Open the local files in this checkout. Generated captures and private references are excluded from Git. Reviewed native/reference pairs for 49 routes using the supplied dark reference PNGs. Formation uses the handoff. Actual browser demo bars, mock data, fake actions and sample responses are excluded. A route match does not establish exact pixel parity.
