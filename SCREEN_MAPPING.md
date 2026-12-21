@@ -12,6 +12,8 @@ fix47 passed entry and Staff in 85.069 seconds. The landscape login screenshot s
 
 admin48 repeated the Midnight Administrator journey on the new build in 58.475 seconds. Its fresh admina-home capture contained seven clickable active-window nodes, with no size, boundary or label flags. Rechecking entry-invalid and s1-manual from fix47 with admina-home from admin48 accounts for 13 clickable observations. The pre-fix wide46 set reproduces the 45 dp issue and land44 also flags the missing tree.
 
+At 390 dp on the corrected APK, checked 109 active click observations across full49 Administrator Home, Analytics and Daily, retry51 invalid login and keyboard, and retry53 Staff Home, manual pass, Customer Home, keyboard search, offline and reconnected catalog. Four boundary fragments were the login action, one center action and two service actions cut by scroll edges. Full activity controls were at least 48 dp. No missing name flags. This sample excludes failed black captures. The protected manual field measured 322 × 48 dp. The search editor was 358 × 58 dp within 361 dp of visible scrolling height. The read-only warning and retry appeared offline. Published details and the two service actions returned on reconnection.
+
 ## 19 December 2026 · Process restoration and keyboard correction
 
 The task36 run from 18 December finished before shutdown. The customer entered Center in Services, went Home, lost the background process and returned via the identified QueueNova Recents card. task36after.png shows the selected Services tab, restored Center filter and both fictional centers. task36cleanup.log passed. An explicit fresh launcher entry can create another screen above the restored route. The retained task was used for this check.

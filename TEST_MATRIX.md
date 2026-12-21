@@ -22,6 +22,10 @@ After verifying the fault in system Settings too, rebooted only emulator-5554. T
 
 retry51 passed Entry in portrait, including the keyboard. Staff reached camera denial, manual input and Back from the unavailable panel before a system UI input dispatch timeout. The Android System UI ANR window took focus at 08:12:28. Staff then failed to find a focused root, Customer could not open the keyboard. Use retry51/entry-invalid and entry-keyboard for the visible Platinum login message. Treat subsequent captures behind the system dialog as invalid.
 
+retry52 attempted Staff and Customer with reduced motion. Both remained blocked when the same system dialog returned after Wait. Android replaced the unresponsive emulator System UI process through its error dialog. The verification used one guest, one installation of the corrected APK pair and no changes to Firebase services or rules.
+
+retry53 passed 2/2 in 116.484 seconds with motion restored. At 585 × 1268 pixels and density 240 use WorkspaceTest#staff and WorkspaceTest#customer with camera, details, keyboard, evidence, targets and catalogOffline set to yes. Verified camera denial, manual validation, tab and filter restoration, offline read-only Services and live return. Combine these two results with Entry from retry51 and 20 passes in full49 for 23 distinct passes on the same binary. Do not count earlier successful runs again. start54 recorded a 4,928 ms cold launch, followed by InputDispatcher and ViewRootImpl focus and 4/4 janky frames in a small sample. No second app ANR appeared after retry50. The guest retained its original size, density, font, animation, keyboard and permission settings. Direct transport had no reverse mappings.
+
 ## Final candidate checks · 19 December 2026
 
 ### Installed artifact and service recovery

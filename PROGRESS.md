@@ -1,5 +1,13 @@
 # QueueNova · Midnight Nova Atelier
 
+## 21 December 2026 · Phase 10 verification handoff
+
+Verified 75d8cbd954b4d036d38ca7332e700f98d8616d47 on origin/feature/atelier-native with identical HEAD, upstream and GitHub ref. The milestone includes form recovery, the 48 dp secure dialog input, regression assertions and the active-window checker. Prior entries and TEST_MATRIX record the JVM, instrumentation, lint, build and package results. The incomplete 20/23 run remains part of the evidence. retry52 with reduced motion still lost both windows to the same unresponsive System UI after a second Wait. Used the guest error dialog to close that failed system process. Android restarted it. No host service, project or account reset.
+
+retry53 passed Staff and Customer with normal motion. Combined with Entry from retry51 and 20 passes in full49, all 23 distinct cases passed on the identical app and test pair across runs. Kept failed attempts, including one instrumented startup ANR. start54 launched cold in 4,928 ms with confirmed input focus, one view root and four janky frames out of four sampled. Verified the restored settings, both installed hashes, loopback services, rules, readiness, 16 KB pages and empty reverse list. No reseed. No production or protected branch work. AI remains frozen.
+
+44 of 52 have local pass evidence. Next use an unloaded audio-capable target for startup, frame pacing and TalkBack traversal. Continue the per-route failure and transient-state comparisons for RE02, UX01 and UX02. E01 needs the complete upgrade and simultaneous role matrix plus owner decisions. External inventory, deployed indexes, real mail delivery and lens checks retain their own procedures. See PRE_AI_FINAL_REPORT and TEST_MATRIX.
+
 ## 21 December 2026 · Landscape validation and dialog targets
 
 Pushed 29ad1108fbe3abea0d6222820c63db788dfcc5e7 to feature/atelier-native. GitHub's exact branch ref, HEAD and upstream matched. The preceding entry covers its keyboard correction, installed hashes, observer lifecycle and 23 Android passes. Protected refs stayed unchanged.
