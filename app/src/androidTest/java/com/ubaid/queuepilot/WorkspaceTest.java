@@ -397,7 +397,15 @@ public class WorkspaceTest {
             tap(R.id.btnPrimary);
             session.onActivity(activity -> assertNotNull(((com.google.android.material.textfield.TextInputLayout)
                     activity.findViewById(R.id.emailLayout)).getError()));
+            runner.waitForIdleSync();
             capture("entry-invalid");
+            session.onActivity(activity -> {
+                View error = activity.findViewById(com.google.android.material.R.id.textinput_error);
+                assertNotNull(error);
+                android.graphics.Rect visible = new android.graphics.Rect();
+                assertTrue("Error below the fold", error.getGlobalVisibleRect(visible));
+                assertTrue("Validation message clipped", visible.height() >= error.getHeight() - 2);
+            });
             if (option("keyboard")) {
                 session.onActivity(activity -> {
                     View field = activity.findViewById(R.id.etEmail);
@@ -613,6 +621,15 @@ public class WorkspaceTest {
                     clickVisible(dialogText("Appointment"));
                     if (option("camera")) cameraFallback();
                     else clickVisible(dialogText("Enter pass code manually"));
+                    onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Full private pass code"))
+                            .inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog())
+                            .check((field, missing) -> {
+                                if (missing != null) throw missing;
+                                int target = field.getResources().getDimensionPixelSize(R.dimen.touch_target_min);
+                                android.graphics.Rect visible = new android.graphics.Rect();
+                                assertTrue(field.getGlobalVisibleRect(visible));
+                                assertTrue("Manual pass target", visible.width() >= target && visible.height() >= target);
+                            });
                     capture("s1-manual");
                     clickVisible(dialogText("Verify"));
                     dialogText("Enter pass code").check(androidx.test.espresso.assertion.ViewAssertions

@@ -46,6 +46,7 @@ public final class PassScannerDialogs {
     private void manual(Consumer<String> verify) {
         EditText field = new EditText(owner.requireContext());
         field.setSingleLine(true);
+        field.setMinHeight(field.getResources().getDimensionPixelSize(com.ubaid.queuepilot.R.dimen.touch_target_min));
         field.setHint("QN2:T:… or QN2:A:…");
         field.setContentDescription("Full private pass code");
         field.setSaveEnabled(false);

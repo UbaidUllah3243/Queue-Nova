@@ -1,5 +1,27 @@
 # QueueNova | Verification procedures and regression matrix
 
+## Landscape review · 21 December 2026
+
+Use -e evidence yes -e targets yes -e keyboard yes with WorkspaceTest entry, customer, staff and administrator. Restore default display and IME settings in finally. Select only the current run's capture names. Adb pull includes older files. Use a fresh output directory, validate timestamps and pass pixel dimensions, excluding the transient splash.
+
+Run `python scripts/Check-WorkspaceTargets.py build/land44 1272x585 entry-invalid s1-manual` to reproduce the old dialog defect. The two screens yield six clickable accessibility nodes, one flag, exit 1. Each .targets file covers laid-out activity controls even behind a dialog. The .txt file records visible active-window geometry and label presence without contents. They are different populations. Exit 2 indicates possible scroll fragments requiring review. Exit 0 only covers these measurements. Check accessible order, actual label meaning, scroll reach and spoken feedback separately. A secure editor remains hidden from screenshots.
+
+The checker also reports missing evidence and empty click sets. On fix47 the original two-screen command returned 0 with six active clicks. admin48 repeated admina-home with seven active clicks, exit 0. land44 alone had no tree for that screen.
+
+The wide46 profile includes 20 account and return cycles per role with -e frames yes -e stress yes -e platinum yes. In Administrator, Staff and Customer order the janky and total frame pairs were 260/293, 269/313 and 185/201. All 60 cycle files recorded one root. Heap ranges in MiB were 11.1–18.7, 12.5–20.5 and 12.6–22.8. A Gradle build overlapped part of the run. Retain the slow results and compare with unloaded physical hardware.
+
+build47, install47, release47, align47 and abi47 are the December 21 build records. Use the hashes in PRE_AI_FINAL_REPORT for these files. Build included the 12 static checks, 215 JVM tests in 23 suites with zero failures, errors or skips, and lint with zero errors and 123 warnings. Rebuilt the unsigned package after the debug checks. Rechecked variant separation, four ABIs and all three APK alignments after assembly. The earlier December 19 debug, test and unsigned hashes begin f41e5651, af484ad9 and de4bd0ed respectively.
+
+### Distinguish app state from a visible Android window
+
+full49 ran against the owner's fresh fictional demo. The full instrumentation command with the camera, details, keyboard, targets, evidence and catalogOffline options at 390 dp returned **20 passes and 3 failures in 208.51 seconds**. The two writing journeys, Administrator, onboarding assertions and lifecycle cases completed. Entry and Customer could not open the IME and Staff reported RootViewWithoutFocusException. Exclude the black captures from visual evidence, including onboarding. The Android input log showed SHOW_SOFT_INPUT failing at PHASE_CLIENT_VIEW_SERVED, despite the enabled AVD keyboard setting.
+
+When a resumed activity has no input, compare `adb -s emulator-5554 shell dumpsys input` with `adb -s emulator-5554 shell dumpsys window`. Check the actual FocusedWindows entry, a visible surface and input focus events. Here the guest reported no focused window and NOT_VISIBLE for both QueueNova and the system Display settings. Both surfaces were drawn but hidden. The launcher still took focus. Cold and hot app starts, no animation and a display sleep and wake did not restore input. Do not accept am start status or a hierarchy alone as proof of visibility. Do not replay the two writing journeys on the same fixture.
+
+After verifying the fault in system Settings too, rebooted only emulator-5554. The system UI, phone and other guest processes encountered startup timeouts. Resumed after the Wait action and verified FocusedWindows for MainActivity. The first cold launch after boot took 17,121 ms including guest startup contention. retry50 failed before tests. Android recorded a BIND APPLICATION ANR for the local instrumented process at 08:09:08, after process start at 08:08:39 and AndroidJUnitRunner newApplication at 08:09:05. No exception in app code was identified. The failure remains part of the run history. Treat startup on a loaded guest separately from the measured account-navigation cycles.
+
+retry51 passed Entry in portrait, including the keyboard. Staff reached camera denial, manual input and Back from the unavailable panel before a system UI input dispatch timeout. The Android System UI ANR window took focus at 08:12:28. Staff then failed to find a focused root, Customer could not open the keyboard. Use retry51/entry-invalid and entry-keyboard for the visible Platinum login message. Treat subsequent captures behind the system dialog as invalid.
+
 ## Final candidate checks · 19 December 2026
 
 ### Installed artifact and service recovery

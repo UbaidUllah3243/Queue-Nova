@@ -38,7 +38,7 @@ final class OperationsEditor {
         EditText uid = new EditText(context);
         uid.setSingleLine(true);
         uid.setId(android.view.View.generateViewId());
-        uid.setMinHeight(Math.round(48 * context.getResources().getDisplayMetrics().density));
+        uid.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.touch_target_min));
         android.widget.TextView accountLabel = new android.widget.TextView(context);
         accountLabel.setLabelFor(uid.getId());
         accountLabel.setText(R.string.workspace_staff_id);
@@ -97,6 +97,7 @@ final class OperationsEditor {
     void repair(CounterModel bay, BooleanSupplier valid, Runnable reload) {
         close();
         EditText field = new EditText(context);
+        field.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.touch_target_min));
         field.setHint("Reason for correction");
         field.setMaxLines(4);
         field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});

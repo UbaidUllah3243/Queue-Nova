@@ -1,5 +1,17 @@
 # Atelier → Android destination and interaction map
 
+## 21 December 2026 · Landscape, keyboard and dialog scope
+
+land44 covered entry and Customer, Staff and Administrator in Midnight at 848 × 390 dp (1272 × 585 pixels, density 240). The four methods passed in 221.581 seconds. There were 54 matching images, including the system keyboard and Formation. In landscape the IME used a full-screen extracted editor, so only portrait establishes simultaneous app and keyboard visibility. The native views returned to the selected route after dismissal. The staff pass window deliberately obscures its pixels during capture. Inspect its geometry through the active accessibility tree and direct dialog assertions. Never disable secure capture protection.
+
+The activity decor returned 628 clickable observations without a size flag. A separate active-window check located 300 clickable nodes. Twenty-one were smaller at scroll boundaries, which need a scroll check. The 531 × 45 dp pass editor was fully exposed and undersized. full42 had a 322 × 45 dp instance. Also compare land44/entry-invalid with the corrected login screen. The initial error icon and field outline were visible while the explanatory line was below the viewport.
+
+In Platinum, wide46 passed 4/4 in 418.441 seconds with 54 matching PNGs, 631 activity targets, 309 active clickable observations, 25 potential scroll fragments and the same pass-field issue. The Midnight admina-home image lacked a matching .txt tree. No tree result is inferred from its screenshot. In the Midnight analytics example the three visible 20 dp fragments sat exactly at the bottom of the viewport. Their full Chip heights measured 48 dp in the activity. Review scrolling separately from full layout dimensions.
+
+fix47 passed entry and Staff in 85.069 seconds. The landscape login screenshot shows the full invalid email message. On the protected dialog the editor measured 531 × 48 dp. The checker returned zero flags and zero boundary fragments across those same six active click observations. Espresso checked the real dialog bounds before testing invalid submission and cancellation.
+
+admin48 repeated the Midnight Administrator journey on the new build in 58.475 seconds. Its fresh admina-home capture contained seven clickable active-window nodes, with no size, boundary or label flags. Rechecking entry-invalid and s1-manual from fix47 with admina-home from admin48 accounts for 13 clickable observations. The pre-fix wide46 set reproduces the 45 dp issue and land44 also flags the missing tree.
+
 ## 19 December 2026 · Process restoration and keyboard correction
 
 The task36 run from 18 December finished before shutdown. The customer entered Center in Services, went Home, lost the background process and returned via the identified QueueNova Recents card. task36after.png shows the selected Services tab, restored Center filter and both fictional centers. task36cleanup.log passed. An explicit fresh launcher entry can create another screen above the restored route. The retained task was used for this check.

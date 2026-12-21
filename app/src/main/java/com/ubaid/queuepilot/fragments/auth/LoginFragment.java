@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import com.ubaid.queuepilot.R;
 import com.ubaid.queuepilot.fragments.customer.CustomerDashboardController;
 import com.ubaid.queuepilot.fragments.staff.StaffDashboardController;
@@ -94,13 +95,25 @@ public final class LoginFragment extends Fragment {
         model.initialize(args != null && args.getBoolean("registration_requested", false));
     }
 
-    private TextWatcher clearError(com.google.android.material.textfield.TextInputLayout layout) {
+    private TextWatcher clearError(TextInputLayout layout) {
         return new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { layout.setError(null); }
             @Override public void afterTextChanged(Editable s) { }
         };
     }
+    private static void showFieldError(TextInputLayout layout, String message) {
+        layout.setError(message);
+        layout.getEditText().requestFocus();
+        // Focus reveals the editor alone. Wait for Material to measure its error line too.
+        androidx.core.view.OneShotPreDrawListener.add(layout, () -> {
+            if (layout.hasFocus() && layout.getError() != null && layout.isShown()) {
+                layout.requestRectangleOnScreen(
+                        new android.graphics.Rect(0, 0, layout.getWidth(), layout.getHeight()), true);
+            }
+        });
+    }
+
     private static String value(TextInputEditText field) {
         return field.getText() == null ? "" : field.getText().toString();
     }
@@ -121,13 +134,11 @@ public final class LoginFragment extends Fragment {
                 String name = value(binding.etFullName);
                 String phone = value(binding.etPhone).trim().replace(" ", "").replace("-", "");
                 if (!InputValidator.isValidFullName(name)) {
-                    binding.nameLayout.setError("Enter a valid full name.");
-                    binding.etFullName.requestFocus();
+                    showFieldError(binding.nameLayout, "Enter a valid full name.");
                     return;
                 }
                 if (!phone.isEmpty() && !InputValidator.isValidPhoneNumber(phone)) {
-                    binding.phoneLayout.setError("Check your phone number or leave it blank.");
-                    binding.etPhone.requestFocus();
+                    showFieldError(binding.phoneLayout, "Check your phone number or leave it blank.");
                     return;
                 }
                 hideKeyboard();
@@ -144,20 +155,16 @@ public final class LoginFragment extends Fragment {
         binding.passwordLayout.setError(null);
         binding.confirmationLayout.setError(null);
         if (!InputValidator.isValidEmail(email)) {
-            binding.emailLayout.setError(getString(R.string.auth_invalid_email));
-            binding.etEmail.requestFocus(); return;
+            showFieldError(binding.emailLayout, getString(R.string.auth_invalid_email)); return;
         }
         if (mode == Mode.LOGIN && password.isEmpty()) {
-            binding.passwordLayout.setError(getString(R.string.auth_invalid_password));
-            binding.etPassword.requestFocus(); return;
+            showFieldError(binding.passwordLayout, getString(R.string.auth_invalid_password)); return;
         }
         if (mode == Mode.REGISTER && !InputValidator.isValidPassword(password)) {
-            binding.passwordLayout.setError(getString(R.string.auth_password_policy_error));
-            binding.etPassword.requestFocus(); return;
+            showFieldError(binding.passwordLayout, getString(R.string.auth_password_policy_error)); return;
         }
         if (mode == Mode.REGISTER && !InputValidator.passwordsMatch(password, confirmation)) {
-            binding.confirmationLayout.setError(getString(R.string.auth_password_mismatch));
-            binding.etConfirm.requestFocus(); return;
+            showFieldError(binding.confirmationLayout, getString(R.string.auth_password_mismatch)); return;
         }
         hideKeyboard();
         // Never retain passwords in saved state or the ViewModel.

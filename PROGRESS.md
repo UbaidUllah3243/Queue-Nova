@@ -1,5 +1,17 @@
 # QueueNova · Midnight Nova Atelier
 
+## 21 December 2026 · Landscape validation and dialog targets
+
+Pushed 29ad1108fbe3abea0d6222820c63db788dfcc5e7 to feature/atelier-native. GitHub's exact branch ref, HEAD and upstream matched. The preceding entry covers its keyboard correction, installed hashes, observer lifecycle and 23 Android passes. Protected refs stayed unchanged.
+
+After the interruption land44 passed entry and all three role journeys in Midnight. The 54 wide captures exposed two blind spots. Focus reached the email editor but left its error below the fold. The private manual pass field measured just 45 dp tall, including on the prior portrait build. Activity geometry alone missed the separate dialog window. Keep the secure flag, measure the active dialog with Espresso and check its redacted accessibility tree. Use the existing touch target dimension for programmatic inputs. On form validation reveal the full Material field including its error after layout. No policy, credential handling or AI changes.
+
+wide46 passed the four Platinum journeys and 60 account cycles, with 1 view root at each sample. Frame pacing was poor under load, with 714 of 807 cycle frames marked janky. fix47 verified visible error text and the 531 × 48 dp pass target. admin48 replaced missing Administrator accessibility evidence. Check-WorkspaceTargets.py detects the original 45 dp issue and the missing capture. Both corrected checks returned zero flags. Build47 passed 12 static and 215 JVM tests, zero lint errors, 123 warnings. Release47, abi47 and align47 cover the updated unsigned assembly, variant isolation and 16 KB checks.
+
+full49 completed 20/23 including both writing journeys. Three tests lost input focus. Android reported no focused window and a hidden surface for the local app and system Display settings even after a display sleep and wake. Rebooted only the unhealthy guest. System UI and several system processes timed out during boot. Chose Wait for System UI. The debug activity regained real input focus, and the installed SHA-256 values still matched. All four host services stayed up, demo access checks passed and no data was cleared.
+
+The Android runner timed out while binding the instrumented application after boot. retry50 did not run any test. retry51 passed Entry, including the real portrait keyboard and visible error. An Android System UI gesture timeout took input focus from Staff and Customer. Selected Wait and retained both failures in the matrix. The next checks are scoped Staff and Customer with reduced motion, restored display and permissions and a focus check. Do not replay booking and queue writes over the current demo.
+
 ## 21 December 2026 · Keyboard, lifecycle and artifact recovery
 
 Verified checkpoint c3c9468855248c96331ea39b766e5802f2eb9dc5 against upstream and GitHub. It added the scanner revocation probe and documented scan35, scale35 and task36. On resumption both installed APKs matched the December 19 artifacts. Verified demo readiness, rule hash, loopback listeners, HTTP 200, boot and 16 KB pages. The owner reported the seven-account reseed and 12 static passes. No restart or additional seed. No reverse tunnels needed in direct mode.
