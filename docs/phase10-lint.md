@@ -1,4 +1,4 @@
-# Android lint reconciliation · 18 December
+# Android lint reconciliation · 19 December
 
 Reproduced the Phase 1 tree from Git archive f50af89 in ignored build/lintPhase1. Used the same installed Gradle wrapper and SDK with lintDebug. Offline metadata yielded 112 with a different WorkManager recommendation. The comparable rerun in build/lintOnline.log reproduced 115 with the same four version notices as the pilot. Preserved the pilot XML before building. Matched a multiset of issue ID, source filename and message. This keeps repeated warnings while ignoring line shifts. Changed messages count on both sides.
 
@@ -9,13 +9,13 @@ Reproduced the Phase 1 tree from Git archive f50af89 in ignored build/lintPhase1
 | SetTextI18n |14|3|3|14|0|
 | Overdraw |3|4|1|0|0|
 | UseCompoundDrawables |2|4|2|0|4|
-| GradleDependency |3|3|0|0|3|
+| GradleDependency |3|3|0|0|4|
 | AndroidGradlePluginVersion |1|1|0|0|1|
 | UseTomlInstead |2|2|0|0|2|
 | VectorRaster |1|1|0|0|1|
-| Total |115|134|41|22|122|
+| Total |115|134|41|22|123|
 
-All are lint warnings. Zero errors. The final source has 37 additions and 30 removals relative to Phase 1 by this method. No new suppressions. None of these IDs flags a security or lifecycle violation.
+All are lint warnings. Zero errors. New and Resolved compare the pilot with Phase 1. The 19 December result has 38 additions and 30 removals relative to Phase 1 by this method. The 18 December build had 122 warnings. Comparing the new XML with the archived pilot yields 12 removals and one new dependency recommendation for androidx.activity:activity-ktx 1.13.0 to 1.13.1. This is a version notice from lint metadata. The dependency declaration is unchanged. No new suppressions. None of these IDs flags a security or lifecycle violation.
 
 * **Performance and readability.** Removed the welcome repaint and three dashboard repaints over the same window background. Login, section and workspace headings use ViewCompat on API 24+. The twelve font attributes are intentional framework equivalents of the support definitions. The overlarge orbits vector is unused, so no runtime raster cost was observed.
 * **Text.** The three pilot CatalogEditor numeric conversions replaced two literal diagnostics there. Earlier concatenations or literals also disappeared in the dashboards, appointment dialogs, login, pass dialogs and shared account. Moved editable ASCII numeric defaults and formatted Help text into resources. An intermediate plural candidate was resolved by labeling the daily value before its count.

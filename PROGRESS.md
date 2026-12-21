@@ -1,5 +1,13 @@
 # QueueNova · Midnight Nova Atelier
 
+## 21 December 2026 · Keyboard, lifecycle and artifact recovery
+
+Verified checkpoint c3c9468855248c96331ea39b766e5802f2eb9dc5 against upstream and GitHub. It added the scanner revocation probe and documented scan35, scale35 and task36. On resumption both installed APKs matched the December 19 artifacts. Verified demo readiness, rule hash, loopback listeners, HTTP 200, boot and 16 KB pages. The owner reported the seven-account reseed and 12 static passes. No restart or additional seed. No reverse tunnels needed in direct mode.
+
+The December 19 reproduction exposed double keyboard padding in Material navigation. The host already handles these insets. Removing the duplicate increased usable Services height from 61 to 361 dp. The tab and query survived recreation and task36 had already covered real eviction. After finding a stale snapshot APK, added fail-fast installed hashes to Atelier Install. The new lifecycle test exercises 20 start and stop cycles per role including Staff scope changes. Tracked registrations returned to zero each time.
+
+Build and unsigned assembly passed, 215 JVM tests passed, lint had 0 errors and 123 warnings. All three artifacts passed 16 KB alignment inspection. Outages passed 4/4, full42 passed 23/23 together, large42 passed 3/3 and pulse43 passed eight backend groups and the live Android observer. See TEST_MATRIX for limits. The interrupted landscape run left no evidence. Next verify wide layouts with the keyboard and recovery actions. AI remains frozen.
+
 ## 19 December 2026 · Resume after host restart
 
 Verified local HEAD, upstream and GitHub at 2ed9e0e49faaf02bdf89a86b740753f2a4742dd6 for the access fix and large catalog checks. pulse34 confirmed live rank, QR removal at arrival and time-distinguished history on the verified binary. The previous session also completed the uncommitted scanner probe, with Staff suspension while the camera was active. scan35 passed and scale35 passed the normal variant again. The virtual camera returned to denied. The task36 process eviction completed before shutdown. The after image shows the same Services tab and Center query, with both centers. The before image suggests a keyboard layout issue. AlertLifecycleTest cleanup passed.

@@ -31,6 +31,9 @@ public final class WorkspaceNavigation<P extends Enum<P>> {
         trail = new RouteTrail<>(home);
         this.open = open;
         bar = root.findViewById(R.id.dashNav);
+        // MainActivity pads the complete workspace for system bars and the IME.
+        // Material's default bottom inset would reserve that same space a second time.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(bar, (view, insets) -> insets);
         scroll = root.findViewById(R.id.dashScroll);
         search = root.findViewById(R.id.dashSearch);
         android.content.res.Configuration config = root.getResources().getConfiguration();

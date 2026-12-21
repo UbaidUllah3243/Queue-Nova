@@ -1,5 +1,22 @@
 # QueueNova | Verification procedures and regression matrix
 
+## Final candidate checks · 19 December 2026
+
+### Installed artifact and service recovery
+
+The existing AVD had booted with a stale installed package. The mismatched package was excluded from testing. Use Atelier Install after a snapshot restore. It now fails if either installed base.apk hash differs from its local artifact. This uses the single-APK development build. No additional reverse mapping is required in direct mode. The owner had already reseeded the emulator. No service restart or reseed occurred in this run.
+
+The rule hash was 2918f9850ea98b0ed63cf708c704aadc1f74c13ed31c6b50d9ba55788a3867e3. All four services listened on loopback. The UI returned HTTP 200 and ready.mjs checked the loaded marker, owner, private denials and unauthenticated commands. Atelier Outages temporarily rebuilt for reverse ports, removed each of Auth, Firestore and authority access in turn, and passed all three failure cases plus restored transport. It removed its own mappings, rebuilt for 10.0.2.2 and reinstalled both APKs. Use outages41.log for the installed hashes and full42hash.log for the test identity. The earlier build41 hashes precede that round trip.
+
+Use align42host.log and abi42host.log for the actual direct artifacts after restoration. The sandbox SDK lookup failed in an earlier wrapper, so discard align42.log. The host rerun used the installed SDK with fail-fast error handling. The Debug, Android test and unsigned inspection APKs all passed zipalign -c -P 16 4 and all native library LOAD alignments were 16,384 across the four packaged ABIs.
+
+### Direct candidate results
+
+* build41.log and release41.log cover the build and unsigned assembly. outages41.log records four transport passes, the restored direct install and a 2,627 ms cold start with no scoped crash or ANR.
+* full42.log passed 23/23 in 127.172 seconds, including queue and appointment writes through history, picker, denial, alerts and lifecycle. Use a fresh isolated fixture for the full writing journeys. Do not replay over existing offers. WorkspaceLifecycleTest started and stopped each role 20 times. Customer held two registrations, Staff four or eight depending on selected service and Administrator eight. Duplicate selection did not accumulate listeners. Stop and destroy cleared every tracked registration. Heap retention needs separate measurement.
+* For keyboard reproduction use WorkspaceTest#customer with -e keyboard yes -e targets yes -e evidence yes and enable the software keyboard on the AVD. ime39 failed before the fix. ime40 passed after correction. large42.log passed the three role methods in 77.064 seconds at 320 dp and 200% text in Platinum.
+* pulse43-host.log passed eight groups and pulse43.log passed the live Android observer in 57.568 seconds. Compare pulse-called, pulse-arrived and pulse-past in pulse43. The separate repeats are excluded from the 23-test total. The December 21 restart preserved both installed hashes and readiness passed again.
+
 ## Phase 10 closure evidence · 18 December 2026
 
 The action and evidence columns in the original ledgers below still apply. Results in this section supersede earlier snapshots. All log and capture paths are relative to the ignored build directory. A replayed case counts once.
@@ -66,7 +83,7 @@ revoke31 reproduced a still-visible export prompt on the blocked screen. revoke3
 
 stress32 separately exercised -e frames yes -e stress yes on the administrator account before the pending-state correction. Twenty Profile and Back round trips produced 221 janky frames of 560, one visible view root per cycle, and 11.2–19.4 MiB of managed heap in use. These are samples, without an exact subscription count.
 
-### Final app candidate
+### 18 December candidate
 
 The installed SHA-256 in revoke33hash.log was 2885c4b77d053271a2b95cf4a6415563ca42eded71b74061b76f585ba198dab8. final33.log passed 20/20 cases in 158.272 seconds including all five WorkspaceTest methods, AlertLifecycleTest, identity, session, app configuration, cached catalog and the transport, cursor and inbox tests. All 61 measured hierarchies contained 771 full clickable control observations. No undersized control or missing name was flagged. The associated Staff ID label was recognized. The seven bar sizes agreed with core25. This includes normal picker cancellation, IME, scanner denial, offline catalog and reconnect. The two state-writing LocalWorkflowTest methods had already passed in core25. Their shared bay and time-window data was preserved. They are counted only once in the 22 distinct successes across closure revisions.
 

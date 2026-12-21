@@ -406,18 +406,7 @@ public class WorkspaceTest {
                     activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
                             .showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
                 });
-                long deadline = android.os.SystemClock.uptimeMillis() + 12000;
-                java.util.concurrent.atomic.AtomicBoolean keyboard = new java.util.concurrent.atomic.AtomicBoolean();
-                do {
-                    Thread.sleep(150);
-                    session.onActivity(activity -> {
-                        View field = activity.findViewById(R.id.etEmail);
-                        androidx.core.view.WindowInsetsCompat insets =
-                                androidx.core.view.ViewCompat.getRootWindowInsets(field);
-                        keyboard.set(insets != null && insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
-                    });
-                } while (!keyboard.get() && android.os.SystemClock.uptimeMillis() < deadline);
-                assertTrue("IME not visible. Check the AVD hardware keyboard preference.", keyboard.get());
+                awaitKeyboard(R.id.etEmail);
                 capture("entry-keyboard");
                 session.onActivity(activity -> {
                     View field = activity.findViewById(R.id.etEmail);
@@ -447,6 +436,57 @@ public class WorkspaceTest {
         assertEquals("demo-queuenova", com.ubaid.queuepilot.firebase.FirebaseManager.getInstance()
                 .getFirebaseApp().getOptions().getProjectId());
         assertTrue(Tasks.await(auth.signIn(user + "@example.test", "Local-only-42!"), 30, TimeUnit.SECONDS).isSuccess());
+    }
+
+    private void awaitKeyboard(int fieldId) throws InterruptedException {
+        long deadline = android.os.SystemClock.uptimeMillis() + 12000;
+        java.util.concurrent.atomic.AtomicBoolean keyboard = new java.util.concurrent.atomic.AtomicBoolean();
+        do {
+            Thread.sleep(150);
+            scenario.onActivity(activity -> {
+                View field = activity.findViewById(fieldId);
+                androidx.core.view.WindowInsetsCompat insets =
+                        androidx.core.view.ViewCompat.getRootWindowInsets(field);
+                keyboard.set(insets != null && insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
+            });
+        } while (!keyboard.get() && android.os.SystemClock.uptimeMillis() < deadline);
+        assertTrue("IME not visible. Check the AVD hardware keyboard preference.", keyboard.get());
+    }
+
+    private void searchWithKeyboard() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger original = new java.util.concurrent.atomic.AtomicInteger();
+        scenario.onActivity(activity -> {
+            original.set(activity.findViewById(R.id.dashNav).getHeight());
+            android.widget.EditText search = activity.findViewById(R.id.dashSearch);
+            assertTrue(search.requestFocus());
+            search.setText("Center");
+            activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
+                    .showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
+        awaitKeyboard(R.id.dashSearch);
+        Thread.sleep(900);
+        capture("catalog-keyboard");
+        scenario.onActivity(activity -> {
+            View bar = activity.findViewById(R.id.dashNav);
+            View field = activity.findViewById(R.id.dashSearch);
+            android.graphics.Rect visible = new android.graphics.Rect();
+            assertTrue("Navigation grew from " + original.get() + " to " + bar.getHeight(),
+                    bar.getHeight() <= original.get() + 2);
+            assertTrue("Search hidden", field.getGlobalVisibleRect(visible));
+            assertTrue("Search clipped to " + visible.height() + " of " + field.getHeight(),
+                    visible.height() >= field.getHeight() - 2);
+        });
+        androidx.test.espresso.Espresso.closeSoftKeyboard();
+        scenario.recreate();
+        await("Service centers");
+        awaitText("View services");
+        scenario.onActivity(activity -> {
+            android.widget.EditText search = activity.findViewById(R.id.dashSearch);
+            assertEquals("Center", search.getText().toString());
+            assertEquals(R.id.dash_services,
+                    ((BottomNavigationView) activity.findViewById(R.id.dashNav)).getSelectedItemId());
+            search.setText("");
+        });
     }
 
     private void workspace(String user, String home, int[] ids, String[] pages) throws Exception {
@@ -495,6 +535,7 @@ public class WorkspaceTest {
                 if (tab == R.id.admin_analytics) awaitText("Save CSV");
                 capture(user + "-" + app.getResources().getResourceEntryName(tab));
                 if (tab == R.id.dash_services) {
+                    if (option("keyboard")) searchWithKeyboard();
                     label("View services");
                     await("Services");
                     capture(user + "-services");

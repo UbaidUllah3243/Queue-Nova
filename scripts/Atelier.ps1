@@ -22,6 +22,18 @@ function Invoke-DemoBuild {
     python scripts/Check-Atelier.py
     Assert-ProcessSuccess 'APK inspection'
 }
+function Confirm-InstalledDemoApk([string]$PackageName, [string]$Artifact) {
+    $location = @(adb -s emulator-5554 shell pm path $PackageName)
+    if ($LASTEXITCODE -or $location.Count -ne 1 -or $location[0] -notmatch '^package:(/data/app/[A-Za-z0-9.=_/~-]+/base\.apk)$') {
+        throw "Cannot identify single installed APK for $PackageName"
+    }
+    $remotePath = $Matches[1]
+    $digest = adb -s emulator-5554 shell sha256sum $remotePath
+    if ($LASTEXITCODE -or $digest -notmatch '^([a-fA-F0-9]{64})\s') { throw "Cannot hash installed $PackageName" }
+    $expected = (Get-FileHash -LiteralPath $Artifact -Algorithm SHA256).Hash
+    if ($Matches[1] -ne $expected) { throw "Installed APK differs from build for $PackageName" }
+    "Verified installed $PackageName SHA256 $expected"
+}
 function Install-DemoApp {
     $apk='app/build/outputs/apk/debug/app-debug.apk'
     $tools=Join-Path $env:LOCALAPPDATA 'Android/Sdk/build-tools/36.0.0'
@@ -35,8 +47,11 @@ function Install-DemoApp {
     adb -s emulator-5554 shell getconf PAGE_SIZE
     adb -s emulator-5554 install -r $apk
     if($LASTEXITCODE){throw 'install'}
-    adb -s emulator-5554 install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    $testApk='app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'
+    adb -s emulator-5554 install -r $testApk
     if($LASTEXITCODE){throw 'test install'}
+    Confirm-InstalledDemoApk 'com.ubaid.queuepilot.local' $apk
+    Confirm-InstalledDemoApk 'com.ubaid.queuepilot.local.test' $testApk
     if([int](adb -s emulator-5554 shell getprop ro.build.version.sdk) -ge 37){
         adb -s emulator-5554 shell pm grant com.ubaid.queuepilot.local android.permission.ACCESS_LOCAL_NETWORK
         if($LASTEXITCODE){throw 'Debug local network permission'}

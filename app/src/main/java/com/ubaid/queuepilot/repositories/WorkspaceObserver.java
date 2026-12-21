@@ -125,6 +125,11 @@ public final class WorkspaceObserver implements DefaultLifecycleObserver, AutoCl
         }
     }
 
+    @androidx.annotation.VisibleForTesting
+    int activeListenerCount() {
+        return registrations.size();
+    }
+
     private void stop() {
         epoch++;
         started = false;

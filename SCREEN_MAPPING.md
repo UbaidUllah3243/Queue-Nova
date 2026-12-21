@@ -1,5 +1,15 @@
 # Atelier → Android destination and interaction map
 
+## 19 December 2026 · Process restoration and keyboard correction
+
+The task36 run from 18 December finished before shutdown. The customer entered Center in Services, went Home, lost the background process and returned via the identified QueueNova Recents card. task36after.png shows the selected Services tab, restored Center filter and both fictional centers. task36cleanup.log passed. An explicit fresh launcher entry can create another screen above the restored route. The retained task was used for this check.
+
+task36before.png showed unexpectedly little room for the list with the keyboard up. ime39 reproduced it with the correct installed APK. The shared navigation bar grew from 156 to 569 physical pixels and the accessible scroll viewport shrank to 61 dp at 390 dp width. MainActivity had already applied system and keyboard padding. Material navigation added the bottom inset again. WorkspaceNavigation now leaves the inset to its parent. The IME remains visible to descendants, including the focused field.
+
+ime40 passed in 30.833 seconds. The accessible viewport measured 361 dp under the same keyboard, the 358 × 58 dp search control was fully visible, and the result card was reachable. The selected Services tab and query survived recreation. Compare ime39/catalog-keyboard.png with ime40/catalog-keyboard.png and their .txt dumps. These logs belong to the isolated emulator session. The screencaps are excluded from Git.
+
+The direct candidate in full42 produced 780 clickable-control measurements in 62 target files without a size or name flag. Daily chart columns measured 56 dp wide and 48, 48, 48, 48, 85, 48 and 129 dp tall, with the numeric alternative available. The large42 Platinum run at 320 dp and 200% text left 202 dp of scrolling height with search fully visible at 288 × 75 dp. The Administrator heading wraps within a word at that extreme. Review scroll reach separately from the initially visible rows. The pulse43 sequence shows QR and tracking while called, tracking alone after arrival and the matching completed record in Past.
+
 ## Closure comparison · 18 December 2026
 
 Read each of the 50 route rows below with this matrix. The reference has 49 dark PNG route comparisons plus the launch sequence from the design handoff. Its 11 light PNGs cover selected routes. Remaining Platinum states were compared against the approved light tokens, corresponding dark composition and the native pair. The 46 destinations include launch. History, More and slot aliases share their actual destination captures. No browser-only controls or invented records were added to approximate an empty state.
