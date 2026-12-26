@@ -1,12 +1,15 @@
 package com.ubaid.queuepilot.repositories;
 
 import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseUser;
 import com.ubaid.queuepilot.utils.InputValidator;
 
 public final class AuthRepository extends BaseRepository {
+    private static final String FIREBASE_NOT_CONFIGURED =
+            "Firebase is not connected yet. Add google-services.json to enable sign-in.";
+
     public Task<RepositoryResult<FirebaseUser>> register(String email, String password) {
+        if (!manager.isConfigured()) return failure(RepositoryError.PRECONDITION_FAILED, FIREBASE_NOT_CONFIGURED);
         if (!InputValidator.isValidEmail(email) || !InputValidator.isValidPassword(password)) return invalid();
         if (uid() != null) return failure(RepositoryError.CONFLICT, "Sign out before creating another account.");
         return adapt(manager.getAuth().createUserWithEmailAndPassword(email.trim(), password), result -> {
@@ -16,6 +19,7 @@ public final class AuthRepository extends BaseRepository {
         });
     }
     public Task<RepositoryResult<FirebaseUser>> signIn(String email, String password) {
+        if (!manager.isConfigured()) return failure(RepositoryError.PRECONDITION_FAILED, FIREBASE_NOT_CONFIGURED);
         if (!InputValidator.isValidEmail(email) || password == null || password.isEmpty()) return invalid();
         if (uid() != null) return failure(RepositoryError.CONFLICT, "Sign out before switching accounts.");
         return adapt(manager.getAuth().signInWithEmailAndPassword(email.trim(), password), result -> {
@@ -25,6 +29,7 @@ public final class AuthRepository extends BaseRepository {
         });
     }
     public Task<RepositoryResult<Void>> sendPasswordReset(String email) {
+        if (!manager.isConfigured()) return failure(RepositoryError.PRECONDITION_FAILED, FIREBASE_NOT_CONFIGURED);
         if (!InputValidator.isValidEmail(email)) return invalid();
         return adapt(manager.getAuth().sendPasswordResetEmail(email.trim()), ignored -> RepositoryResult.success(null));
     }
@@ -42,6 +47,7 @@ public final class AuthRepository extends BaseRepository {
     }
     public FirebaseUser getCurrentUser() { return manager.getCurrentUser(); }
     public void signOut() {
+        if (!manager.isConfigured()) return;
         manager.getAuth().signOut();
         new com.ubaid.queuepilot.offline.CatalogCache(
                 manager.getFirebaseApp().getApplicationContext()).clear();

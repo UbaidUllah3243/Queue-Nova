@@ -1,0 +1,30 @@
+{
+  "input_shape": [
+    1,
+    23409
+  ],
+  "input_dtype": "float32",
+  "output_shape": [
+    1,
+    40
+  ],
+  "output_dtype": "float32",
+  "test_sets": {
+    "historical": 240,
+    "v17": 80,
+    "human_reserved": 21,
+    "calibration": 120,
+    "human_calibration": 15,
+    "edge": 10
+  },
+  "numpy_parity": {
+    "rows": 486,
+    "max_abs_probability_error": 3.853073561321807e-07,
+    "top1_mismatches": 0,
+    "policy_decision_mismatches": 0,
+    "probability_sum_max_error": 2.384185791015625e-07
+  },
+  "tflite_exported": false,
+  "tflite_verified": false,
+  "model_sha256": "9d3a779fbf7143ecf1013fe0dfbade4a7c0a06baf77d0c001b29c2a77fb51fd6"
+}

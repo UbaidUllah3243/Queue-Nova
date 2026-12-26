@@ -24,6 +24,15 @@ public final class BayManagementRepository extends BaseRepository {
             }else{
                 DocumentSnapshot old=tx.get(ref);
                 if(!old.exists()||!id.equals(old.getString("counterId"))||!org.equals(old.getString("organizationId"))||!sid.equals(old.getString("serviceId"))||!"SERVICE_BAY".equals(old.getString("counterType"))||old.get("currentTokenId")!=null||!Objects.equals(version,old.getTimestamp("updatedAt")))throw reject("Bay changed or is busy. Refresh before editing.");
+                if (active && !Boolean.TRUE.equals(old.getBoolean("isActive"))) {
+                    DocumentSnapshot service=tx.get(collection("services").document(sid));
+                    if(!service.exists() || !org.equals(service.getString("organizationId"))
+                            || !Boolean.TRUE.equals(service.getBoolean("isActive")))
+                        throw reject("Service is unavailable");
+                    Object types=service.get("supportedVehicleTypes");
+                    if(!(types instanceof List)||((List<?>)types).isEmpty())throw reject("Service vehicle types are missing");
+                    fields.put("supportedVehicleTypes",types);
+                }
                 tx.update(ref,fields);
             }
             return null;

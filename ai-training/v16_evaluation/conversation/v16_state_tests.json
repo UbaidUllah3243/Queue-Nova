@@ -1,0 +1,555 @@
+[
+  {
+    "name": "No confirmation without draft",
+    "passed": true,
+    "trace": [
+      {
+        "text": "yes",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous service, explicit option, confirm review",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "option 3",
+        "expected_mode": "DRAFT_ACTION",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Select the relevant record and review required details before confirmation.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "expected_mode": "REVIEW_REQUIRED",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "REVIEW_REQUIRED",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Review the verified record and required details in the app before submitting. Nothing has been changed.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Draft discarded",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "book appointment",
+        "expected_mode": "DRAFT_ACTION",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Select the relevant record and review required details before confirmation.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "no",
+        "expected_mode": "DISCARD",
+        "expected_intent": null,
+        "actual": {
+          "mode": "DISCARD",
+          "intents": [],
+          "message": "Pending request discarded. No changes made.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Reset clears choices",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "start over",
+        "expected_mode": "RESET",
+        "expected_intent": null,
+        "actual": {
+          "mode": "RESET",
+          "intents": [],
+          "message": "Conversation context cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Read choice has no draft",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "option 1",
+        "expected_mode": "READ_OR_EXPLAIN",
+        "expected_intent": "SERVICE_LIST",
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "SERVICE_LIST"
+          ],
+          "message": "Use the selected feature or retrieve authorized information in the app.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Context explanation",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "option 1",
+        "expected_mode": "READ_OR_EXPLAIN",
+        "expected_intent": "SERVICE_LIST",
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "SERVICE_LIST"
+          ],
+          "message": "Use the selected feature or retrieve authorized information in the app.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "explain in detail",
+        "expected_mode": "EXPLAIN_PREVIOUS",
+        "expected_intent": "SERVICE_LIST",
+        "actual": {
+          "mode": "EXPLAIN_PREVIOUS",
+          "intents": [
+            "SERVICE_LIST"
+          ],
+          "message": "I can explain the previous feature without repeating any action.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Multi-intent read",
+    "passed": true,
+    "trace": [
+      {
+        "text": "address de do aur contact info bhi",
+        "expected_mode": "MULTI_PLAN",
+        "expected_intent": "CENTER_CONTACT",
+        "actual": {
+          "mode": "MULTI_PLAN",
+          "intents": [
+            "CENTER_ADDRESS",
+            "CENTER_CONTACT"
+          ],
+          "message": "We can handle each request separately. Any changes need review.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Multi-intent draft never executed",
+    "passed": true,
+    "trace": [
+      {
+        "text": "book appointment at 4 pm",
+        "expected_mode": "MULTI_PLAN",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "MULTI_PLAN",
+          "intents": [
+            "SLOT_AVAILABILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "We can handle each request separately. Any changes need review.",
+          "entities": {
+            "time_candidates": [
+              "16:00"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "expected_mode": "REVIEW_REQUIRED",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "REVIEW_REQUIRED",
+          "intents": [
+            "SLOT_AVAILABILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Review the verified record and required details in the app before submitting. Nothing has been changed.",
+          "entities": {
+            "time_candidates": [
+              "16:00"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Clarification cancel",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "cancel request",
+        "expected_mode": "DISCARD",
+        "expected_intent": null,
+        "actual": {
+          "mode": "DISCARD",
+          "intents": [],
+          "message": "Pending request discarded. No changes made.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Account switch resets draft",
+    "passed": true,
+    "trace": [
+      {
+        "text": "car wash",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "option 3",
+        "expected_mode": "DRAFT_ACTION",
+        "expected_intent": "BOOK_APPOINTMENT",
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Select the relevant record and review required details before confirmation.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "clear chat",
+        "expected_mode": "RESET",
+        "expected_intent": null,
+        "actual": {
+          "mode": "RESET",
+          "intents": [],
+          "message": "Conversation context cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "expected_mode": "CLARIFY",
+        "expected_intent": null,
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  }
+]

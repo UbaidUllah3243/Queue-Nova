@@ -15,6 +15,9 @@ navigation = "2.10.2"
 fragment = "1.9.1"
 recyclerview = "1.4.0"
 splashscreen = "1.2.0"
+litert = "1.4.2"
+workRuntime = "2.10.1"
+zxingEmbedded = "4.3.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -42,6 +45,11 @@ recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version
 
 # Splash screen
 core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
+
+# On-device AI, background reminders, and QR passes
+litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "workRuntime" }
+zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

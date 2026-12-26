@@ -1,0 +1,254 @@
+{
+  "calibration": {
+    "v15": {
+      "questions": 120,
+      "raw_accuracy": 0.8916666666666667,
+      "accepted_count": 83,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.7094017094017094,
+      "clarification_count": 34,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.9914529914529915
+    },
+    "v16_policy": {
+      "questions": 120,
+      "raw_accuracy": 0.8916666666666667,
+      "accepted_count": 83,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.7094017094017094,
+      "clarification_count": 36,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.3333333333333333,
+      "guided_success_upper_bound": 0.9914529914529915
+    }
+  },
+  "independent": {
+    "v15": {
+      "questions": 240,
+      "raw_accuracy": 0.8791666666666667,
+      "accepted_count": 174,
+      "accepted_accuracy": 0.9482758620689655,
+      "wrong_direct_answers": 9,
+      "in_domain_coverage": 0.7435897435897436,
+      "clarification_count": 57,
+      "false_redirects": 3,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.9316239316239316
+    },
+    "v16_policy": {
+      "questions": 240,
+      "raw_accuracy": 0.8791666666666667,
+      "accepted_count": 174,
+      "accepted_accuracy": 0.9482758620689655,
+      "wrong_direct_answers": 9,
+      "in_domain_coverage": 0.7435897435897436,
+      "clarification_count": 60,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.9444444444444444
+    }
+  },
+  "student": {
+    "v15": {
+      "questions": 11,
+      "raw_accuracy": 0.7272727272727273,
+      "accepted_count": 6,
+      "accepted_accuracy": 0.8333333333333334,
+      "wrong_direct_answers": 1,
+      "in_domain_coverage": 0.5454545454545454,
+      "clarification_count": 5,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": null,
+      "ood_redirect_recall": null,
+      "guided_success_upper_bound": 0.8181818181818182
+    },
+    "v16_policy": {
+      "questions": 11,
+      "raw_accuracy": 0.7272727272727273,
+      "accepted_count": 6,
+      "accepted_accuracy": 0.8333333333333334,
+      "wrong_direct_answers": 1,
+      "in_domain_coverage": 0.5454545454545454,
+      "clarification_count": 5,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": null,
+      "ood_redirect_recall": null,
+      "guided_success_upper_bound": 0.8181818181818182
+    }
+  },
+  "fresh": {
+    "v15": {
+      "questions": 40,
+      "raw_accuracy": 1.0,
+      "accepted_count": 36,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.9230769230769231,
+      "clarification_count": 3,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 1.0
+    },
+    "v16_policy": {
+      "questions": 40,
+      "raw_accuracy": 1.0,
+      "accepted_count": 36,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.9230769230769231,
+      "clarification_count": 4,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.0,
+      "guided_success_upper_bound": 1.0
+    }
+  },
+  "v7_synthetic": {
+    "v15": {
+      "questions": 119,
+      "raw_accuracy": 0.865546218487395,
+      "accepted_count": 83,
+      "accepted_accuracy": 0.963855421686747,
+      "wrong_direct_answers": 3,
+      "in_domain_coverage": 0.7155172413793104,
+      "clarification_count": 35,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.3333333333333333,
+      "guided_success_upper_bound": 0.9655172413793104
+    },
+    "v16_policy": {
+      "questions": 119,
+      "raw_accuracy": 0.865546218487395,
+      "accepted_count": 83,
+      "accepted_accuracy": 0.963855421686747,
+      "wrong_direct_answers": 3,
+      "in_domain_coverage": 0.7155172413793104,
+      "clarification_count": 36,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.0,
+      "guided_success_upper_bound": 0.9655172413793104
+    }
+  },
+  "v11_synthetic": {
+    "v15": {
+      "questions": 80,
+      "raw_accuracy": 0.9125,
+      "accepted_count": 64,
+      "accepted_accuracy": 0.984375,
+      "wrong_direct_answers": 1,
+      "in_domain_coverage": 0.8205128205128205,
+      "clarification_count": 15,
+      "false_redirects": 1,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.0,
+      "guided_success_upper_bound": 0.9743589743589743
+    },
+    "v16_policy": {
+      "questions": 80,
+      "raw_accuracy": 0.9125,
+      "accepted_count": 64,
+      "accepted_accuracy": 0.984375,
+      "wrong_direct_answers": 1,
+      "in_domain_coverage": 0.8205128205128205,
+      "clarification_count": 16,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.0,
+      "guided_success_upper_bound": 0.9871794871794872
+    }
+  },
+  "human_calibration": {
+    "v15": {
+      "questions": 15,
+      "raw_accuracy": 0.6,
+      "accepted_count": 7,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.5,
+      "clarification_count": 7,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.7142857142857143
+    },
+    "v16_policy": {
+      "questions": 15,
+      "raw_accuracy": 0.6,
+      "accepted_count": 7,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.5,
+      "clarification_count": 7,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.7142857142857143
+    }
+  },
+  "human_reserved": {
+    "v15": {
+      "questions": 21,
+      "raw_accuracy": 0.6190476190476191,
+      "accepted_count": 10,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.5882352941176471,
+      "clarification_count": 10,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.25,
+      "guided_success_upper_bound": 0.8823529411764706
+    },
+    "v16_policy": {
+      "questions": 21,
+      "raw_accuracy": 0.6190476190476191,
+      "accepted_count": 10,
+      "accepted_accuracy": 1.0,
+      "wrong_direct_answers": 0,
+      "in_domain_coverage": 0.5882352941176471,
+      "clarification_count": 11,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 0.0,
+      "guided_success_upper_bound": 0.8823529411764706
+    }
+  },
+  "validation": {
+    "v15": {
+      "questions": 120,
+      "raw_accuracy": 0.875,
+      "accepted_count": 93,
+      "accepted_accuracy": 0.978494623655914,
+      "wrong_direct_answers": 2,
+      "in_domain_coverage": 0.7948717948717948,
+      "clarification_count": 23,
+      "false_redirects": 1,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.9401709401709402
+    },
+    "v16_policy": {
+      "questions": 120,
+      "raw_accuracy": 0.875,
+      "accepted_count": 93,
+      "accepted_accuracy": 0.978494623655914,
+      "wrong_direct_answers": 2,
+      "in_domain_coverage": 0.7948717948717948,
+      "clarification_count": 24,
+      "false_redirects": 0,
+      "ood_direct_answer_rejection": 1.0,
+      "ood_redirect_recall": 1.0,
+      "guided_success_upper_bound": 0.9487179487179487
+    }
+  }
+}

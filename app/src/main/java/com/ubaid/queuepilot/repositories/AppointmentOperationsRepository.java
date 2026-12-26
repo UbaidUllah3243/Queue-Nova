@@ -37,10 +37,26 @@ public final class AppointmentOperationsRepository extends BaseRepository {
         String u=uid();if(u==null)return signedOut();if(!validIds(org,sid,id))return invalid();DocumentReference a=collection("scheduled_visits").document(id);
         return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot s=tx.get(a);if(!scope(s,org,sid)||!"CONFIRMED".equals(s.getString("status"))||s.getTimestamp("endTime")==null||s.getTimestamp("endTime").toDate().getTime()>System.currentTimeMillis())throw reject("No-show is available only after the appointment ends");tx.update(a,map("status","NO_SHOW","updatedAt",FieldValue.serverTimestamp()));return null;}),u);
     }
-    public Task<RepositoryResult<Void>> checkIn(String org,String sid,String id){return transition(org,sid,id,"CONFIRMED","CHECKED_IN");}
-    public Task<RepositoryResult<Void>> complete(String org,String sid,String id){return transition(org,sid,id,"CHECKED_IN","COMPLETED");}
-    private Task<RepositoryResult<Void>> transition(String org,String sid,String id,String before,String after){
+    public Task<RepositoryResult<Void>> checkIn(String org,String sid,String id){return transition(org,sid,id,"CONFIRMED","CHECKED_IN","",null);}
+    public Task<RepositoryResult<Void>> complete(String org,String sid,String id){return complete(org,sid,id,"",null);}
+    public Task<RepositoryResult<Void>> complete(String org,String sid,String id,String notes,Long odometerKm){
+        if(!com.ubaid.queuepilot.utils.JobCompletionPolicy.valid(notes,odometerKm))return invalid();
+        return transition(org,sid,id,"CHECKED_IN","COMPLETED",notes,odometerKm);
+    }
+    private Task<RepositoryResult<Void>> transition(String org,String sid,String id,String before,String after,String notes,Long odometerKm){
         String u=uid();if(u==null)return signedOut();if(!validIds(org,sid,id))return invalid();DocumentReference ref=collection("scheduled_visits").document(id);
-        return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot a=tx.get(ref);if(!scope(a,org,sid)||!before.equals(a.getString("status")))throw reject("Visit state changed");tx.update(ref,map("status",after,"updatedAt",FieldValue.serverTimestamp()));return null;}),u);
+        return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot a=tx.get(ref);if(!scope(a,org,sid)||!before.equals(a.getString("status")))throw reject("Visit state changed");Object now=FieldValue.serverTimestamp();
+            if ("COMPLETED".equals(after)) {
+                DocumentSnapshot service=tx.get(collection("services").document(sid));
+                if(!scope(service,org,sid)||service.getString("name")==null||a.getTimestamp("updatedAt")==null)
+                    throw reject("Service or check-in information unavailable");
+                tx.set(collection("service_records").document(id),map("recordId",id,
+                    "userId",a.getString("userId"),"vehicleId",a.getString("vehicleId"),
+                    "organizationId",org,"serviceId",sid,"tokenId",null,"appointmentId",id,
+                    "staffId",u,"counterId",a.getString("counterId"),"serviceName",service.getString("name"),
+                    "vehicleLabel",a.getString("vehicleLabel"),"serviceNotes",notes,"odometerKm",odometerKm,
+                    "startedAt",a.getTimestamp("updatedAt"),"completedAt",now,"createdAt",now));
+            }
+            tx.update(ref,map("status",after,"updatedAt",now));return null;}),u);
     }
 }

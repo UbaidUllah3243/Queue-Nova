@@ -26,7 +26,7 @@ public final class NovaPassDialogs {
             Bitmap bitmap=Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);
             View view=owner.getLayoutInflater().inflate(R.layout.dialog_nova_pass,null,false);
             ((ImageView)view.findViewById(R.id.pass_image)).setImageBitmap(bitmap);
-            ((TextView)view.findViewById(R.id.pass_description)).setText(description+"\nShow this pass only to service center staff. The server verifies current status.");
+            ((TextView)view.findViewById(R.id.pass_description)).setText(owner.getString(R.string.pass_show_staff_note,description));
             ((TextView)view.findViewById(R.id.pass_code)).setText(payload);
             AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("QueueNova pass").setView(view).setPositiveButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();
         }catch(Exception e){Toast.makeText(owner.requireContext(),"Unable to create QR pass",Toast.LENGTH_SHORT).show();}

@@ -54,6 +54,8 @@ try {
       'organizations/orgA/memberships/admin':membership('admin','ADMIN'),
       'organizations/orgA/memberships/inactiveStaff':membership('inactiveStaff','STAFF',false),
       'services/serviceA':{serviceId:'serviceA',organizationId:'orgA',isActive:true,name:'Test Oil Change'},
+      'services/serviceAssign':{serviceId:'serviceAssign',organizationId:'orgA',isActive:true,name:'Additional service'},
+      'services/serviceForeign':{serviceId:'serviceForeign',organizationId:'orgB',isActive:true,name:'Foreign service'},
       'services/serviceClosed':{serviceId:'serviceClosed',organizationId:'orgA',isActive:false,name:'Closed Service'},
       'vehicles/carA':vehicle('carA','alice'), 'vehicles/carB':vehicle('carB','bob'),
       'vehicles/carSuspended':vehicle('carSuspended','suspended'),
@@ -187,6 +189,18 @@ try {
   await check('Admin cannot list foreign appointments',false,()=>list(admin,'appointments',where('organizationId','==','orgB'),limit(50)));
   await check('Staff cannot list organization-wide bays',false,()=>list(s,'counters',where('organizationId','==','orgA'),limit(50)));
   await check('Admin cannot change existing membership role',false,()=>edit(admin,'organizations/orgA/memberships/staff',{role:'ADMIN'}));
+  const staffMembership='organizations/orgA/memberships/staff';
+  await check('Staff cannot self assign',false,()=>edit(s,staffMembership,{assignedServiceIds:['serviceA','serviceAssign']}));
+  await check('Customer cannot assign staff service',false,()=>edit(a,staffMembership,{assignedServiceIds:['serviceA','serviceAssign']}));
+  await check('Admin cannot assign missing service',false,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA','missing']}));
+  await check('Admin cannot assign foreign service',false,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA','serviceForeign']}));
+  await check('Admin cannot assign inactive service',false,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA','serviceClosed']}));
+  await check('Admin cannot assign duplicate service',false,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA','serviceA']}));
+  await check('Admin cannot modify inactive staff',false,()=>edit(admin,'organizations/orgA/memberships/inactiveStaff',{assignedServiceIds:['serviceA','serviceAssign']}));
+  await check('Admin cannot change role while assigning',false,()=>edit(admin,staffMembership,{role:'ADMIN',assignedServiceIds:['serviceA','serviceAssign']}));
+  await check('Admin assigns active same-org service',true,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA','serviceAssign']}));
+  await check('Staff sees assigned service permissions',true,()=>op(s,staffMembership));
+  await check('Admin can revoke added service only',true,()=>edit(admin,staffMembership,{assignedServiceIds:['serviceA']}));
   // Catalog management regression: only verified active matching admins can write.
   const freshService=(id,org='orgA')=>({serviceId:id,organizationId:org,name:'Test Brake Service',description:'Fictional service',category:'Maintenance',currencyCode:'PKR',estimatedDurationMinutes:45,priceMinorUnits:250000,maximumDailyTokens:20,supportedVehicleTypes:['CAR','SUV'],supportsAppointments:true,supportsWalkIns:true,isActive:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   const details={name:'Test Service Center',description:'Fictional center',address:'Test Road',contactNumber:'+92 300 1234567'};
@@ -376,8 +390,15 @@ try {
   await check('Completion without record denied',false,()=>staffMove(s,calledId,'COMPLETED','noRecord'));
   await check('Completion without lock deletion denied',false,()=>staffMove(s,calledId,'COMPLETED','noLock'));
   await check('Forged history owner denied',false,()=>staffMove(s,calledId,'COMPLETED','all',{userId:'forged'}));
-  await check('Valid completion creates service history',true,()=>staffMove(s,calledId,'COMPLETED'));
+  await check('Negative odometer denied',false,()=>staffMove(s,calledId,'COMPLETED','all',{odometerKm:-1}));
+  await check('Valid completion creates service history',true,()=>staffMove(s,calledId,'COMPLETED','all',{odometerKm:85000}));
   await check('Completed record is customer readable',true,()=>op(calledId===tid(32)?a:b,'service_records/'+calledId));
+  const completedOwner=calledId===tid(32)?'alice':'bob', completedDb=calledId===tid(32)?a:b, otherDb=calledId===tid(32)?b:a;
+  const review={feedbackId:calledId,referenceId:calledId,userId:completedOwner,organizationId:'orgA',serviceId:'serviceQueue',rating:5,comment:'Good service',createdAt:serverTimestamp()};
+  await check('Feedback cross-owner denied',false,()=>put(otherDb,'feedback/'+calledId,review));
+  await check('Feedback invalid rating denied',false,()=>put(completedDb,'feedback/'+calledId,{...review,rating:6}));
+  await check('Feedback valid owner may review completed record',true,()=>put(completedDb,'feedback/'+calledId,review));
+  await check('Feedback duplicate overwrite denied',false,()=>put(completedDb,'feedback/'+calledId,review));
   await check('Completed record cannot be edited',false,()=>edit(admin,'service_records/'+calledId,{serviceNotes:'Tampered'}));
   await check('Repeated completion denied',false,()=>staffMove(s,calledId,'COMPLETED'));
   await check('Next waiting token can be called',true,()=>staffMove(admin,waitingId,'CALLED'));
@@ -442,7 +463,15 @@ try {
   await check('Recovery failed reschedule retains original booking',true,async()=>{const r=(await op(admin,visitPath(futureHour))).data();const db=r.userId==='alice'?a:b;const batch=writeBatch(db);batch.update(doc(db,visitPath(futureHour)),release);batch.update(doc(db,visitPath(futureHour+h)),{...booking(futureHour+h,r.userId,r.vehicleId),vehicleLabel:'forged'});await assertFails(batch.commit());const after=(await op(db,visitPath(futureHour))).data();if(after.userId!==r.userId||after.status!=='CONFIRMED')throw Error('Original booking lost');});
   // Use a long-lived synthetic fixture for completion; check-in window tested independently.
   await env.withSecurityRulesDisabled(async context=>{const db=context.firestore();const n=futureHour-10*h;await put(db,visitPath(n),{...slot(n),...booking(n),status:'CHECKED_IN',createdAt:stamp,updatedAt:stamp});});
-  await check('Recovery staff completes checked-in visit',true,()=>edit(s,visitPath(futureHour-10*h),{status:'COMPLETED',updatedAt:serverTimestamp()}));
+  const completeVisitId=visitId(futureHour-10*h),completeVisitPath='scheduled_visits/'+completeVisitId;
+  await check('Recovery completion without service record denied',false,()=>edit(s,completeVisitPath,{status:'COMPLETED',updatedAt:serverTimestamp()}));
+  await check('Recovery staff completes checked-in visit',true,async()=>{
+    const visit=(await op(s,completeVisitPath)).data(),service=(await op(s,'services/serviceA')).data(),batch=writeBatch(s),now=serverTimestamp();
+    batch.update(doc(s,completeVisitPath),{status:'COMPLETED',updatedAt:now});
+    batch.set(doc(s,'service_records',completeVisitId),{recordId:completeVisitId,userId:visit.userId,vehicleId:visit.vehicleId,organizationId:visit.organizationId,serviceId:visit.serviceId,tokenId:null,appointmentId:completeVisitId,staffId:'staff',counterId:visit.counterId,serviceName:service.name,serviceNotes:'',odometerKm:null,startedAt:visit.updatedAt,completedAt:now,createdAt:now});
+    await batch.commit();
+  });
+  await check('Appointment owner can read service history',true,()=>op(a,'service_records/'+completeVisitId));
   await check('Recovery completed record cannot be reopened',false,()=>edit(s,visitPath(futureHour-10*h),{status:'CHECKED_IN',updatedAt:serverTimestamp()}));
   await check('Recovery no-show after end',true,()=>edit(s,visitPath(futureHour-5*h),{status:'NO_SHOW',updatedAt:serverTimestamp()}));
   // Phase 9: walk-in registration and processing, no fabricated customer/vehicle profile.
@@ -490,7 +519,7 @@ try {
     else if(state==='NO_SHOW'){qn.processingTokenId=null;field='cancelledAt';}
     else{qn.waitingCount--;field='cancelledAt';}
     batch.update(qr,qn);batch.update(tr,{status:state,[field]:now});
-    if(mode==='fakeRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:'alice',vehicleId:'carA',organizationId:'orgA',serviceId:'serviceGuest',tokenId:id,appointmentId:null,staffId:'staff',counterId:null,serviceName:'Guest service',serviceNotes:'',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
+    if(state==='COMPLETED'&&mode!=='noRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:mode==='fakeRecord'?'alice':null,vehicleId:mode==='fakeRecord'?'carA':null,organizationId:'orgA',serviceId:'serviceGuest',tokenId:id,appointmentId:null,staffId:'staff',counterId:null,serviceName:'Guest service',serviceNotes:'',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
     return batch.commit();
   }
   await check('9 guest skip call denied',false,()=>moveGuest(s,tid(101),'SERVING'));
@@ -498,7 +527,8 @@ try {
   await check('9 second guest cannot acquire occupied lane',false,()=>moveGuest(s,tid(102),'CALLED'));
   await check('9 staff starts guest service',true,()=>moveGuest(s,tid(101),'SERVING'));
   await check('9 guest cannot forge registered service history',false,()=>moveGuest(s,tid(101),'COMPLETED','fakeRecord'));
-  await check('9 guest completes without fabricated lock or history',true,()=>moveGuest(s,tid(101),'COMPLETED'));
+  await check('9 guest completion without history denied',false,()=>moveGuest(s,tid(101),'COMPLETED','noRecord'));
+  await check('9 guest completes with anonymous operational history',true,()=>moveGuest(s,tid(101),'COMPLETED'));
   await check('9 staff cancels waiting guest',true,()=>moveGuest(s,tid(102),'CANCELLED'));
   await check('9 staff issues third guest',true,()=>walkIn(s,tid(103)));
   await check('9 guest daily capacity enforced even after completion',false,()=>walkIn(s,tid(104)));
@@ -534,7 +564,12 @@ try {
   await check('10A admin clears assignment',true,()=>edit(admin,bayPath,{assignedStaffId:null,updatedAt:serverTimestamp()}));
   await check('10A admin restores assignment',true,()=>edit(admin,bayPath,{assignedStaffId:'staff',updatedAt:serverTimestamp()}));
   await check('10A admin deactivates idle bay',true,()=>edit(admin,bayPath,{isActive:false,status:'INACTIVE',updatedAt:serverTimestamp()}));
-  await check('10A admin reactivates idle bay',true,()=>edit(admin,bayPath,{isActive:true,status:'AVAILABLE',updatedAt:serverTimestamp()}));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'services/serviceGuest',{supportedVehicleTypes:['CAR','SUV']});});
+  await check('10A stale bay compatibility rejects reactivation',false,()=>edit(admin,bayPath,{isActive:true,status:'AVAILABLE',updatedAt:serverTimestamp()}));
+  await check('10A forged reactivation types denied',false,()=>edit(admin,bayPath,{isActive:true,status:'AVAILABLE',supportedVehicleTypes:['SUV'],updatedAt:serverTimestamp()}));
+  await check('10A admin reactivates idle bay with synchronized compatibility',true,()=>edit(admin,bayPath,{isActive:true,status:'AVAILABLE',supportedVehicleTypes:['CAR','SUV'],updatedAt:serverTimestamp()}));
+  await check('10A active bay cannot arbitrarily change compatibility',false,()=>edit(admin,bayPath,{supportedVehicleTypes:['SUV'],updatedAt:serverTimestamp()}));
+  await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),'services/serviceGuest',{supportedVehicleTypes:['CAR']});});
   await check('10A hard delete denied',false,()=>deleteDoc(doc(admin,bayPath)));
   await env.withSecurityRulesDisabled(async ctx=>{await edit(ctx.firestore(),bayPath,{currentTokenId:'tokenA',status:'BUSY'});});
   await check('10A busy bay cannot be deactivated',false,()=>edit(admin,bayPath,{isActive:false,status:'INACTIVE',updatedAt:serverTimestamp()}));
@@ -571,7 +606,7 @@ try {
     if(mode!=='noBay'&&state==='CALLED')batch.update(br,{status:'BUSY',currentTokenId:id,updatedAt:now});
     if(mode!=='noBay'&&['COMPLETED','NO_SHOW'].includes(state))batch.update(br,{status:'AVAILABLE',currentTokenId:null,updatedAt:now});
     if(t.source==='ONLINE'&&['COMPLETED','NO_SHOW'].includes(state)&&mode!=='noLock')batch.delete(doc(db,'queues',mixedQ,'active_tokens',t.userId));
-    if(t.source==='ONLINE'&&state==='COMPLETED'&&mode!=='noRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:t.userId,vehicleId:t.vehicleId,organizationId:t.organizationId,serviceId:t.serviceId,tokenId:id,appointmentId:null,staffId:db===admin?'admin':'staff',counterId:bid,serviceName:'Guest service',serviceNotes:'Parallel completion',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
+    if(state==='COMPLETED'&&mode!=='noRecord')batch.set(doc(db,'service_records',id),{recordId:id,userId:t.userId,vehicleId:t.vehicleId,organizationId:t.organizationId,serviceId:t.serviceId,tokenId:id,appointmentId:null,staffId:db===admin?'admin':'staff',counterId:bid,serviceName:'Guest service',serviceNotes:'Parallel completion',odometerKm:null,startedAt:t.serviceStartedAt,completedAt:now,createdAt:now});
     return batch.commit();
   }
   await check('Parallel cross service bay denied',false,()=>bayMove(s,tid(105),'CALLED',scheduledBay));

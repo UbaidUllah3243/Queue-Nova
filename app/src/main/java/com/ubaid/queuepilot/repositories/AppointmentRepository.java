@@ -18,6 +18,14 @@ public final class AppointmentRepository extends BaseRepository {
         if (user == null) return signedOut();
         return list(collection("scheduled_visits").whereEqualTo("userId", user).orderBy("startTime", Query.Direction.DESCENDING), AppointmentModel.class, user);
     }
+    public Task<RepositoryResult<List<AppointmentModel>>> listMyUpcomingAppointments() {
+        String user = uid();
+        if (user == null) return signedOut();
+        return list(collection("scheduled_visits").whereEqualTo("userId", user)
+                .whereEqualTo("status", "CONFIRMED")
+                .whereGreaterThanOrEqualTo("startTime", com.google.firebase.Timestamp.now())
+                .orderBy("startTime"), AppointmentModel.class, user);
+    }
     public Task<RepositoryResult<List<AppointmentModel>>> listServiceAppointmentsForStaff(String organizationId, String serviceId) {
         String user = uid();
         if (user == null) return signedOut();

@@ -23,7 +23,7 @@ public final class SharedAccount {
             b.cardProgress.setVisibility(View.GONE);
             if(!t.isSuccessful()||t.getResult()==null||!t.getResult().isSuccess()||t.getResult().getData()==null||!uid.equals(t.getResult().getData().getUid())){b.cardBody.setText(com.ubaid.queuepilot.R.string.qa_message_account_details_unavailable_refresh_to_retry);return;}
             com.ubaid.queuepilot.models.UserModel u=t.getResult().getData();
-            b.cardBody.setText("Name: "+text(u.getFullName())+"\nEmail: "+text(u.getEmail())+"\nPhone: "+text(u.getPhoneNumber())+"\nRole: "+text(u.getRole()));
+            b.cardBody.setText(owner.getString(com.ubaid.queuepilot.R.string.account_details_summary,text(u.getFullName()),text(u.getEmail()),text(u.getPhoneNumber()),text(u.getRole())));
         });
     }
     public static void resetPassword(Fragment owner,String uid,BooleanSupplier valid){

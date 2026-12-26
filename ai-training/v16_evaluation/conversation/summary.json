@@ -1,0 +1,6 @@
+{
+  "design_fixtures": 23,
+  "passed": 23,
+  "failed": 0,
+  "note": "Rule-based planning prototype on known examples; not model accuracy, not blind conversational evaluation, no Firebase or Android integration."
+}

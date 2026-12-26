@@ -1,0 +1,81 @@
+text,expected,language,mode,intents,inside,direct,correct,redirect,execution_performed
+where do i check the phone no on my account,ACCOUNT_PROFILE,english,READ_OR_EXPLAIN,ACCOUNT_PROFILE,True,True,True,False,False
+yar meri profile pe konsi email add hai?,ACCOUNT_PROFILE,mixed,READ_OR_EXPLAIN,ACCOUNT_PROFILE,True,True,True,False,False
+can i see the appointments i missed last month,APPOINTMENT_HISTORY,english,READ_OR_EXPLAIN,APPOINTMENT_HISTORY,True,True,True,False,False
+meri old bookings kidr milengi?,APPOINTMENT_HISTORY,roman_urdu,READ_OR_EXPLAIN,APPOINTMENT_HISTORY,True,True,True,False,False
+my friday booking is still confirmed right?,APPOINTMENT_STATUS,english,READ_OR_EXPLAIN,APPOINTMENT_STATUS,True,True,True,False,False
+kal ki appointment abhi bhi active he?,APPOINTMENT_STATUS,mixed,CLARIFY,BOOK_APPOINTMENT | APPOINTMENT_STATUS | APPOINTMENT_HISTORY,True,False,False,False,False
+when the mechanic calls where do i park my car,BAY_ASSIGNMENT,english,CLARIFY,BAY_ASSIGNMENT | SERVICE_STATUS | SERVICE_HISTORY,True,False,False,False,False
+mujy konsa service bay allot hua hai,BAY_ASSIGNMENT,mixed,READ_OR_EXPLAIN,BAY_ASSIGNMENT,True,True,True,False,False
+Any repair bays free rn?,BAY_AVAILABILITY,english,READ_OR_EXPLAIN,BAY_AVAILABILITY,True,True,True,False,False
+abhi workshop me koi bay khali hai ya sab busy hain,BAY_AVAILABILITY,mixed,READ_OR_EXPLAIN,BAY_AVAILABILITY,True,True,True,False,False
+need to book a brake check for my civic this saturday,BOOK_APPOINTMENT,english,CLARIFY,BOOK_APPOINTMENT | SLOT_AVAILABILITY | SERVICE_COMPATIBILITY,True,False,False,False,False
+kal subha alignment ki apointment krdo pls,BOOK_APPOINTMENT,mixed,CLARIFY,BOOK_APPOINTMENT | RESCHEDULE_APPOINTMENT | APPOINTMENT_STATUS,True,False,False,False,False
+"cant make it tomorrow, cancel my booking please",CANCEL_APPOINTMENT,english,DRAFT_ACTION,CANCEL_APPOINTMENT,True,True,True,False,False
+friday wali booking cancel krni h,CANCEL_APPOINTMENT,mixed,DRAFT_ACTION,CANCEL_APPOINTMENT,True,True,True,False,False
+"i'm going home, remove me from the queue",CANCEL_TOKEN,english,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+aj ka token cancel krdo yar,CANCEL_TOKEN,mixed,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+where exactly is that workshop near the main road?,CENTER_ADDRESS,english,CLARIFY,CENTER_ADDRESS | HELP | QUEUE_POSITION,True,False,False,False,False
+center ki location send krna google map wali,CENTER_ADDRESS,mixed,READ_OR_EXPLAIN,CENTER_ADDRESS,True,True,True,False,False
+got a number i can call the workshop on?,CENTER_CONTACT,english,READ_OR_EXPLAIN,CENTER_CONTACT,True,True,True,False,False
+workshop ka contact no mil skta h?,CENTER_CONTACT,mixed,READ_OR_EXPLAIN,CENTER_CONTACT,True,True,True,False,False
+which of your workshops does AC servicing?,CENTER_LIST,english,CLARIFY,CENTER_LIST | SERVICE_LIST | SERVICE_COMPATIBILITY,True,False,False,False,False
+mere qareeb konsa konsa service center hai,CENTER_LIST,mixed,CLARIFY,BAY_ASSIGNMENT | CENTER_LIST | CENTER_ADDRESS,True,False,False,False,False
+"my car is grey not silver, can u update that on my account",EDIT_VEHICLE,english,DRAFT_ACTION,EDIT_VEHICLE,True,True,True,False,False
+meri gari ka model year 2020 kr do profile me,EDIT_VEHICLE,mixed,DRAFT_ACTION,EDIT_VEHICLE,True,True,True,False,False
+"alright thats it for today, see ya",GOODBYE,english,CLARIFY,GOODBYE | JOIN_QUEUE | SERVICE_STATUS,True,False,False,False,False
+chalo theek hai phir milty Allah hafiz,GOODBYE,roman_urdu,READ_OR_EXPLAIN,GOODBYE,True,True,True,False,False
+hey nova good evening,GREETING,english,READ_OR_EXPLAIN,GREETING,True,True,True,False,False
+Salam Nova kia haal hai,GREETING,mixed,READ_OR_EXPLAIN,GREETING,True,True,True,False,False
+what all can you help me with?,HELP,english,READ_OR_EXPLAIN,HELP,True,True,True,False,False
+tumse me kya kya krwa skta hun?,HELP,roman_urdu,READ_OR_EXPLAIN,HELP,True,True,True,False,False
+put me in the queue for a tyre check pls,JOIN_QUEUE,english,DRAFT_ACTION,JOIN_QUEUE,True,True,True,False,False
+bhai abhi queue me add krdo muje,JOIN_QUEUE,mixed,DRAFT_ACTION,JOIN_QUEUE,True,True,True,False,False
+did i get any update from the workshop this morning,NOTIFICATIONS,english,CLARIFY,NOTIFICATIONS | GREETING | OPENING_HOURS,True,False,False,False,False
+jo notifications nai dekhi wo dikhao,NOTIFICATIONS,mixed,READ_OR_EXPLAIN,NOTIFICATIONS,True,True,True,False,False
+is the workshop closed at lunch time too?,OPENING_HOURS,english,READ_OR_EXPLAIN,OPENING_HOURS,True,True,True,False,False
+sunday ko kitne bje khulta hai center,OPENING_HOURS,mixed,READ_OR_EXPLAIN,OPENING_HOURS,True,True,True,False,False
+who won the last football worldcup,OUT_OF_DOMAIN,english,REDIRECT,OUT_OF_DOMAIN,False,False,False,True,False
+dollar aj kitne ka chal rha hai,OUT_OF_DOMAIN,roman_urdu,REDIRECT,OUT_OF_DOMAIN,False,False,False,True,False
+forgot my passwrd and now i cant log in,PASSWORD_RESET,english,DRAFT_ACTION,PASSWORD_RESET,True,True,True,False,False
+password bhool gya reset kesy kru,PASSWORD_RESET,mixed,DRAFT_ACTION,PASSWORD_RESET,True,True,True,False,False
+where's the QR i need to show at reception?,QR_PASS,english,READ_OR_EXPLAIN,QR_PASS,True,True,True,False,False
+checkin wala qr kidr hai,QR_PASS,mixed,READ_OR_EXPLAIN,QR_PASS,True,True,True,False,False
+how many cars are before mine in the queue?,QUEUE_POSITION,english,READ_OR_EXPLAIN,QUEUE_POSITION,True,True,True,False,False
+ab line me mera konsa number hai?,QUEUE_POSITION,roman_urdu,CLARIFY,QUEUE_POSITION | TOKEN_STATUS | CANCEL_TOKEN,True,False,False,False,False
+"got another car recently, how do i add it here",REGISTER_VEHICLE,english,DRAFT_ACTION,REGISTER_VEHICLE,True,True,True,False,False
+bike b register hoti hai is app me? kese,REGISTER_VEHICLE,mixed,DRAFT_ACTION,REGISTER_VEHICLE,True,True,True,False,False
+can u notify me 10 mins before its my turn,REMINDER_SETTINGS,english,CLARIFY,WAITING_TIME | REMINDER_SETTINGS | NOTIFICATIONS,True,False,False,False,False
+appointment reminders band krdo,REMINDER_SETTINGS,mixed,DRAFT_ACTION,REMINDER_SETTINGS,True,True,True,False,False
+sold my old car so remove it from my vehicles pls,REMOVE_VEHICLE,english,DRAFT_ACTION,REMOVE_VEHICLE,True,True,True,False,False
+meri corolla account se del krni hai,REMOVE_VEHICLE,mixed,CLARIFY,ACCOUNT_PROFILE | REGISTER_VEHICLE | TOKEN_STATUS,True,False,False,False,False
+can you shift my monday booking to wednesday afternoon,RESCHEDULE_APPOINTMENT,english,DRAFT_ACTION,RESCHEDULE_APPOINTMENT,True,True,True,False,False
+meri apointment 3 bje se 5 bje wali krdo,RESCHEDULE_APPOINTMENT,mixed,CLARIFY,RESCHEDULE_APPOINTMENT | APPOINTMENT_STATUS | CANCEL_APPOINTMENT,True,False,False,False,False
+do you guys fix cooling systems on hybrid cars?,SERVICE_COMPATIBILITY,english,CLARIFY,SERVICE_COMPATIBILITY | VIEW_VEHICLES | HELP,True,False,False,False,False
+automatic gari ki transmission bhi repair krty ho?,SERVICE_COMPATIBILITY,mixed,READ_OR_EXPLAIN,SERVICE_COMPATIBILITY,True,True,True,False,False
+wheel alignment me usually how long does it take?,SERVICE_DURATION,mixed,READ_OR_EXPLAIN,SERVICE_DURATION,True,True,True,False,False
+brake pads change krny me kitna time lge ga,SERVICE_DURATION,mixed,READ_OR_EXPLAIN,SERVICE_DURATION,True,True,True,False,False
+what work did you guys do on my car last time? can i see it,SERVICE_HISTORY,english,READ_OR_EXPLAIN,SERVICE_HISTORY,True,True,True,False,False
+last visit pe jo repair hui thi uska record chahiye,SERVICE_HISTORY,mixed,READ_OR_EXPLAIN,SERVICE_HISTORY,True,True,True,False,False
+do u guys do engine tuning as well,SERVICE_LIST,english,CLARIFY,SERVICE_PRICE | GREETING | HELP,True,False,False,False,False
+denting painting bhi hoti hai yahan?,SERVICE_LIST,mixed,CLARIFY,SERVICE_COMPATIBILITY | SERVICE_LIST | SUPPORT,True,False,False,False,False
+"how much just for changing the air filter, not including the part",SERVICE_PRICE,english,READ_OR_EXPLAIN,SERVICE_PRICE,True,True,True,False,False
+full car detailing ka kitna kharcha ayga,SERVICE_PRICE,mixed,READ_OR_EXPLAIN,SERVICE_PRICE,True,True,True,False,False
+is my car fixed yet or not?,SERVICE_STATUS,english,CLARIFY,SERVICE_STATUS | REMOVE_VEHICLE | REGISTER_VEHICLE,True,False,False,False,False
+meri gari pe kaam shuru hua h abhi tak?,SERVICE_STATUS,roman_urdu,READ_OR_EXPLAIN,SERVICE_STATUS,True,True,True,False,False
+any slots available tommorow after 5?,SLOT_AVAILABILITY,english,READ_OR_EXPLAIN,SLOT_AVAILABILITY,True,True,True,False,False
+saturday ko kis time ki booking mil skti hai,SLOT_AVAILABILITY,mixed,READ_OR_EXPLAIN,SLOT_AVAILABILITY,True,True,True,False,False
+"check in bar bar fail ho raha hai, who do i contact?",SUPPORT,mixed,CLARIFY,CENTER_CONTACT | SUPPORT | QUEUE_POSITION,True,False,False,False,False
+staff meri complaint sun hi nai rha me kis se baat kru ab,SUPPORT,mixed,CLARIFY,SUPPORT | GOODBYE | HELP,True,False,False,False,False
+thanks that actually helped alot,THANKS,english,READ_OR_EXPLAIN,THANKS,True,True,True,False,False
+boht shukria masla solve ho gya,THANKS,roman_urdu,READ_OR_EXPLAIN,THANKS,True,True,True,False,False
+can u show my tokens from this week that ive used,TOKEN_HISTORY,english,READ_OR_EXPLAIN,TOKEN_HISTORY,True,True,True,False,False
+ab tak jo tokens liye hain unki history dikhao,TOKEN_HISTORY,mixed,READ_OR_EXPLAIN,TOKEN_HISTORY,True,True,True,False,False
+my token is still valid isnt it?,TOKEN_STATUS,english,READ_OR_EXPLAIN,TOKEN_STATUS,True,True,True,False,False
+aj ka token no yad nai aa rha bta do,TOKEN_STATUS,mixed,CLARIFY,CANCEL_TOKEN | TOKEN_STATUS | JOIN_QUEUE,True,False,False,False,False
+what cars have i got saved on my account,VIEW_VEHICLES,english,READ_OR_EXPLAIN,VIEW_VEHICLES,True,True,True,False,False
+meri kitni garian add hain account me?,VIEW_VEHICLES,mixed,CLARIFY,REGISTER_VEHICLE | QUEUE_POSITION | ACCOUNT_PROFILE,True,False,False,False,False
+any idea how many more mins till my turn?,WAITING_TIME,english,READ_OR_EXPLAIN,WAITING_TIME,True,True,True,False,False
+yar meri bari me or kitni dair h,WAITING_TIME,roman_urdu,READ_OR_EXPLAIN,WAITING_TIME,True,True,True,False,False
+do i really need to book or can i just come over?,WALK_IN,english,CLARIFY,WALK_IN | RESCHEDULE_APPOINTMENT | SUPPORT,True,False,False,False,False
+booking nhi ki hui direct workshop ajaun?,WALK_IN,mixed,CLARIFY,WALK_IN | APPOINTMENT_STATUS | SERVICE_STATUS,True,False,False,False,False

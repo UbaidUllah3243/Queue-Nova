@@ -45,6 +45,10 @@ public final class QueueOperationsRepository extends BaseRepository {
         return move(org,sid,id,token,next,notes,null);
     }
     public Task<RepositoryResult<Void>> move(String org,String sid,String id,String token,String next,String notes,String selectedBay){
+        return move(org,sid,id,token,next,notes,selectedBay,null);
+    }
+    public Task<RepositoryResult<Void>> move(String org,String sid,String id,String token,String next,String notes,String selectedBay,Long odometerKm){
+        if(!com.ubaid.queuepilot.utils.JobCompletionPolicy.valid(notes,odometerKm) || odometerKm!=null && !"COMPLETED".equals(next))return invalid();
         String u=uid();if(u==null)return signedOut();if(selectedBay!=null&&!validIds(selectedBay))return invalid();if(!validIds(org,sid,id,token)||notes==null||notes.length()>1000)return invalid();
         DocumentReference q=collection("queues").document(id), t=collection("tokens").document(token);
         return write(db.<Void>runTransaction(tx->{session(u);DocumentSnapshot qs=tx.get(q),ts=tx.get(t);
@@ -78,7 +82,7 @@ public final class QueueOperationsRepository extends BaseRepository {
             if(br!=null&&"CALLED".equals(next))tx.update(br,map("status","BUSY","currentTokenId",token,"updatedAt",now));
             if(br!=null&&("COMPLETED".equals(next)||"NO_SHOW".equals(next)))tx.update(br,map("status","AVAILABLE","currentTokenId",null,"updatedAt",now));
             if(!guest&&QueueOperatorPolicy.terminal(next))tx.delete(q.collection("active_tokens").document(customer));
-            if(!guest&&"COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",bay,"serviceName",service.getString("name"),"serviceNotes",notes,"odometerKm",null,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
+            if("COMPLETED".equals(next))tx.set(collection("service_records").document(token),map("recordId",token,"userId",customer,"vehicleId",vehicle,"organizationId",org,"serviceId",sid,"tokenId",token,"appointmentId",null,"staffId",u,"counterId",bay,"serviceName",service.getString("name"),"serviceNotes",notes,"vehicleLabel",ts.getString("vehicleLabel"),"odometerKm",odometerKm,"startedAt",ts.getTimestamp("serviceStartedAt"),"completedAt",now,"createdAt",now));
             return null;
         }),u);
     }

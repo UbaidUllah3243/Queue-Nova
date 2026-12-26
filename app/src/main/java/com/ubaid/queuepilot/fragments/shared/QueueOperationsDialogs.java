@@ -58,7 +58,9 @@ public final class QueueOperationsDialogs {
             RepositoryResult<List<CounterModel>> r=done.isSuccessful()?done.getResult():null;loading.dismiss();
             if(r==null||!r.isSuccess()||r.getData()==null){Toast.makeText(owner.requireContext(),"Unable to load bays. Refresh before retrying.",Toast.LENGTH_LONG).show();return;}
             String uid=com.google.firebase.auth.FirebaseAuth.getInstance().getUid();
-            List<CounterModel> available=new ArrayList<>();for(CounterModel b:r.getData())if(Boolean.TRUE.equals(b.getIsActive())&&"AVAILABLE".equals(b.getStatus())&&b.getCurrentTokenId()==null)available.add(b);
+            String guestType="WALK_IN".equals(t.getSource())&&t.getVehicleLabel()!=null?t.getVehicleLabel().split(" • ",2)[0]:null;
+            List<CounterModel> available=new ArrayList<>();for(CounterModel b:r.getData())if(Boolean.TRUE.equals(b.getIsActive())&&"AVAILABLE".equals(b.getStatus())&&b.getCurrentTokenId()==null
+                    &&(guestType==null||b.getSupportedVehicleTypes()!=null&&b.getSupportedVehicleTypes().contains(guestType)))available.add(b);
             available.sort(Comparator.comparingInt((CounterModel b)->Objects.equals(uid,b.getAssignedStaffId())?0:b.getAssignedStaffId()==null?1:2).thenComparing(b->String.valueOf(b.getCounterName())));
             List<String> names=new ArrayList<>();for(CounterModel b:available)names.add(String.valueOf(b.getCounterName())+(Objects.equals(uid,b.getAssignedStaffId())?" • Your bay":b.getAssignedStaffId()==null?" • Unassigned":" • Assigned"));
             names.add("Legacy single lane (no bay)");
@@ -72,7 +74,7 @@ public final class QueueOperationsDialogs {
         String[] labels,states;switch(t.getStatus()){
             case "WAITING":labels=new String[]{"Cancel waiting token"};states=new String[]{"CANCELLED"};break;
             case "CALLED":labels=new String[]{"Start service","Mark no-show"};states=new String[]{"SERVING","NO_SHOW"};break;
-            case "SERVING":labels=new String[]{"Complete service"};states=new String[]{"COMPLETED"};break;
+            case "SERVING": close(); dialog=JobCompletionDialog.show(owner,String.valueOf(t.getVehicleLabel()),(notes,km)->repo.move(org,service,queue,t.getTokenId(),"COMPLETED",notes,null,km),refresh); return;
             default:return;
         }
         close();AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle(t.getTokenNumber()+(t.getCounterId()==null?"":" • Assigned bay")).setItems(labels,(x,i)->confirm(labels[i]+"?",String.valueOf(t.getVehicleLabel()),"COMPLETED".equals(states[i]),n->repo.move(org,service,queue,t.getTokenId(),states[i],n),refresh)).setNegativeButton("Close",null).create();dialog=d;d.setOnDismissListener(x->{if(dialog==d)dialog=null;});d.show();

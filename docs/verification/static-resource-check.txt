@@ -1,0 +1,1 @@
+139 XML files parsed successfully; five project JSON files parsed successfully. Not Android resource linking.

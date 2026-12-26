@@ -1,0 +1,348 @@
+{
+  "provenance": "V19 fixed weights. Policy chosen after inspecting historical errors (development data), not blind validation. New scenarios developer-authored before execution; no independent human evidence. No transactions or TFLite export.",
+  "model_sha256": "9d3a779fbf7143ecf1013fe0dfbade4a7c0a06baf77d0c001b29c2a77fb51fd6",
+  "policy": {
+    "v18": {
+      "threshold": 0.4,
+      "margin": 0.0,
+      "ood_threshold": 0.4,
+      "ood_margin": 0.15
+    },
+    "v19": {
+      "threshold": 0.55,
+      "margin": 0.25,
+      "ood_threshold": 0.4,
+      "ood_margin": 0.15
+    }
+  },
+  "classifier": {
+    "calibration": {
+      "v18": {
+        "questions": 120,
+        "raw_accuracy": 0.8916666666666667,
+        "accepted_count": 83,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.7094017094017094,
+        "clarification_count": 36,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.3333333333333333,
+        "guided_success_upper_bound": 0.9914529914529915
+      },
+      "v19": {
+        "questions": 120,
+        "raw_accuracy": 0.8916666666666667,
+        "accepted_count": 64,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.5470085470085471,
+        "clarification_count": 55,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.3333333333333333,
+        "guided_success_upper_bound": 0.9914529914529915
+      }
+    },
+    "human_calibration": {
+      "v18": {
+        "questions": 15,
+        "raw_accuracy": 0.6,
+        "accepted_count": 7,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.5,
+        "clarification_count": 7,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 1.0,
+        "guided_success_upper_bound": 0.7142857142857143
+      },
+      "v19": {
+        "questions": 15,
+        "raw_accuracy": 0.6,
+        "accepted_count": 5,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.35714285714285715,
+        "clarification_count": 9,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 1.0,
+        "guided_success_upper_bound": 0.7142857142857143
+      }
+    },
+    "historical": {
+      "v18": {
+        "questions": 240,
+        "raw_accuracy": 0.8791666666666667,
+        "accepted_count": 174,
+        "accepted_accuracy": 0.9482758620689655,
+        "wrong_direct_answers": 9,
+        "in_domain_coverage": 0.7435897435897436,
+        "clarification_count": 60,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 1.0,
+        "guided_success_upper_bound": 0.9444444444444444
+      },
+      "v19": {
+        "questions": 240,
+        "raw_accuracy": 0.8791666666666667,
+        "accepted_count": 135,
+        "accepted_accuracy": 0.9851851851851852,
+        "wrong_direct_answers": 2,
+        "in_domain_coverage": 0.5769230769230769,
+        "clarification_count": 99,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 1.0,
+        "guided_success_upper_bound": 0.9700854700854701
+      }
+    },
+    "human_reserved": {
+      "v18": {
+        "questions": 21,
+        "raw_accuracy": 0.6190476190476191,
+        "accepted_count": 10,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.5882352941176471,
+        "clarification_count": 11,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.0,
+        "guided_success_upper_bound": 0.8823529411764706
+      },
+      "v19": {
+        "questions": 21,
+        "raw_accuracy": 0.6190476190476191,
+        "accepted_count": 8,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.47058823529411764,
+        "clarification_count": 13,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.0,
+        "guided_success_upper_bound": 0.8823529411764706
+      }
+    },
+    "v17": {
+      "v18": {
+        "questions": 80,
+        "raw_accuracy": 0.85,
+        "accepted_count": 54,
+        "accepted_accuracy": 0.9629629629629629,
+        "wrong_direct_answers": 2,
+        "in_domain_coverage": 0.6923076923076923,
+        "clarification_count": 25,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.5,
+        "guided_success_upper_bound": 0.9358974358974359
+      },
+      "v19": {
+        "questions": 80,
+        "raw_accuracy": 0.85,
+        "accepted_count": 44,
+        "accepted_accuracy": 1.0,
+        "wrong_direct_answers": 0,
+        "in_domain_coverage": 0.5641025641025641,
+        "clarification_count": 35,
+        "false_redirects": 0,
+        "ood_direct_answer_rejection": 1.0,
+        "ood_redirect_recall": 0.5,
+        "guided_success_upper_bound": 0.9615384615384616
+      }
+    }
+  },
+  "routing": {
+    "calibration": {
+      "v18": {
+        "questions": 120,
+        "direct_count": 82,
+        "correct_direct_count": 82,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.7008547008547008,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      },
+      "v19": {
+        "questions": 120,
+        "direct_count": 64,
+        "correct_direct_count": 64,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.5470085470085471,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      }
+    },
+    "human_calibration": {
+      "v18": {
+        "questions": 15,
+        "direct_count": 7,
+        "correct_direct_count": 7,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.5,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      },
+      "v19": {
+        "questions": 15,
+        "direct_count": 5,
+        "correct_direct_count": 5,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.35714285714285715,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      }
+    },
+    "historical": {
+      "v18": {
+        "questions": 240,
+        "direct_count": 171,
+        "correct_direct_count": 162,
+        "direct_precision": 0.9473684210526315,
+        "wrong_direct": 9,
+        "in_domain_direct_coverage": 0.7307692307692307,
+        "correct_scope_redirects": 5,
+        "false_redirects": 0,
+        "executed_actions": 0
+      },
+      "v19": {
+        "questions": 240,
+        "direct_count": 132,
+        "correct_direct_count": 132,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.5641025641025641,
+        "correct_scope_redirects": 5,
+        "false_redirects": 0,
+        "executed_actions": 0
+      }
+    },
+    "human_reserved": {
+      "v18": {
+        "questions": 21,
+        "direct_count": 9,
+        "correct_direct_count": 9,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.5294117647058824,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      },
+      "v19": {
+        "questions": 21,
+        "direct_count": 8,
+        "correct_direct_count": 8,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.47058823529411764,
+        "correct_scope_redirects": 1,
+        "false_redirects": 0,
+        "executed_actions": 0
+      }
+    },
+    "v17": {
+      "v18": {
+        "questions": 80,
+        "direct_count": 55,
+        "correct_direct_count": 55,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.7051282051282052,
+        "correct_scope_redirects": 2,
+        "false_redirects": 0,
+        "executed_actions": 0
+      },
+      "v19": {
+        "questions": 80,
+        "direct_count": 47,
+        "correct_direct_count": 47,
+        "direct_precision": 1.0,
+        "wrong_direct": 0,
+        "in_domain_direct_coverage": 0.6025641025641025,
+        "correct_scope_redirects": 2,
+        "false_redirects": 0,
+        "executed_actions": 0
+      }
+    }
+  },
+  "dialogue": {
+    "v17": {
+      "v18": {
+        "scenarios": 5,
+        "scenarios_passed": 5,
+        "turns": 20,
+        "turns_passed": 20,
+        "executed_actions": 0
+      },
+      "v19": {
+        "scenarios": 5,
+        "scenarios_passed": 5,
+        "turns": 20,
+        "turns_passed": 20,
+        "executed_actions": 0
+      }
+    },
+    "v16_state": {
+      "v18": {
+        "scenarios": 10,
+        "scenarios_passed": 10,
+        "turns": 29,
+        "turns_passed": 29,
+        "executed_actions": 0
+      },
+      "v19": {
+        "scenarios": 10,
+        "scenarios_passed": 10,
+        "turns": 29,
+        "turns_passed": 29,
+        "executed_actions": 0
+      }
+    },
+    "additional": {
+      "v18": {
+        "scenarios": 7,
+        "scenarios_passed": 7,
+        "turns": 34,
+        "turns_passed": 34,
+        "executed_actions": 0
+      },
+      "v19": {
+        "scenarios": 7,
+        "scenarios_passed": 7,
+        "turns": 34,
+        "turns_passed": 34,
+        "executed_actions": 0
+      }
+    },
+    "new_v19": {
+      "v18": {
+        "scenarios": 11,
+        "scenarios_passed": 8,
+        "turns": 30,
+        "turns_passed": 27,
+        "executed_actions": 0
+      },
+      "v19": {
+        "scenarios": 11,
+        "scenarios_passed": 9,
+        "turns": 30,
+        "turns_passed": 28,
+        "executed_actions": 0
+      }
+    }
+  }
+}

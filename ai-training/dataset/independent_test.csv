@@ -1,0 +1,241 @@
+text,intent,language,split,family,provenance
+scan pass show karo,QR_PASS,mixed,independent,QR_PASS:mixed:4,AI-assisted separately authored held-out phrase
+account password yaad nahi,PASSWORD_RESET,mixed,independent,PASSWORD_RESET:mixed:5,AI-assisted separately authored held-out phrase
+maine kaunsi gaari shamil ki thi,VIEW_VEHICLES,roman_urdu,independent,VIEW_VEHICLES:roman_urdu:4,AI-assisted separately authored held-out phrase
+mujhe kis jagah kaam ke liye jana hai,BAY_ASSIGNMENT,roman_urdu,independent,BAY_ASSIGNMENT:roman_urdu:4,AI-assisted separately authored held-out phrase
+later baat karte hain,GOODBYE,mixed,independent,GOODBYE:mixed:5,AI-assisted separately authored held-out phrase
+how much longer should i wait,WAITING_TIME,english,independent,WAITING_TIME:english:4,AI-assisted separately authored held-out phrase
+oil change service milti hai kya,SERVICE_LIST,mixed,independent,SERVICE_LIST:mixed:4,AI-assisted separately authored held-out phrase
+kaun se garage ja sakta hun,CENTER_LIST,roman_urdu,independent,CENTER_LIST:roman_urdu:4,AI-assisted separately authored held-out phrase
+baad mein baat hogi,GOODBYE,roman_urdu,independent,GOODBYE:roman_urdu:4,AI-assisted separately authored held-out phrase
+visit ke liye openings dikhao,SLOT_AVAILABILITY,mixed,independent,SLOT_AVAILABILITY:mixed:5,AI-assisted separately authored held-out phrase
+mere khate mein kya likha hai,ACCOUNT_PROFILE,roman_urdu,independent,ACCOUNT_PROFILE:roman_urdu:5,AI-assisted separately authored held-out phrase
+how do i reach the center by phone,CENTER_CONTACT,english,independent,CENTER_CONTACT:english:5,AI-assisted separately authored held-out phrase
+reservation postpone kar do,RESCHEDULE_APPOINTMENT,mixed,independent,RESCHEDULE_APPOINTMENT:mixed:4,AI-assisted separately authored held-out phrase
+tel badalne ki sahulat hai kya,SERVICE_LIST,roman_urdu,independent,SERVICE_LIST:roman_urdu:4,AI-assisted separately authored held-out phrase
+next week visit reserve karo,BOOK_APPOINTMENT,mixed,independent,BOOK_APPOINTMENT:mixed:5,AI-assisted separately authored held-out phrase
+app sahi nahi chal rahi,SUPPORT,roman_urdu,independent,SUPPORT:roman_urdu:5,AI-assisted separately authored held-out phrase
+pehle liye hue waqt dikhao,APPOINTMENT_HISTORY,roman_urdu,independent,APPOINTMENT_HISTORY:roman_urdu:5,AI-assisted separately authored held-out phrase
+find my scannable booking code,QR_PASS,english,independent,QR_PASS:english:5,AI-assisted separately authored held-out phrase
+aakhri ittila kya thi,NOTIFICATIONS,roman_urdu,independent,NOTIFICATIONS:roman_urdu:4,AI-assisted separately authored held-out phrase
+i cannot remember my login secret,PASSWORD_RESET,english,independent,PASSWORD_RESET:english:4,AI-assisted separately authored held-out phrase
+service markaz ki jagah batao,CENTER_ADDRESS,roman_urdu,independent,CENTER_ADDRESS:roman_urdu:5,AI-assisted separately authored held-out phrase
+aaj shaam khula hoga kya,OPENING_HOURS,roman_urdu,independent,OPENING_HOURS:roman_urdu:5,AI-assisted separately authored held-out phrase
+modify my vehicle profile,EDIT_VEHICLE,english,independent,EDIT_VEHICLE:english:4,AI-assisted separately authored held-out phrase
+purane token records kholo,TOKEN_HISTORY,mixed,independent,TOKEN_HISTORY:mixed:5,AI-assisted separately authored held-out phrase
+queue booking nahi chahiye,CANCEL_TOKEN,mixed,independent,CANCEL_TOKEN:mixed:4,AI-assisted separately authored held-out phrase
+how do i scan my visit pass,QR_PASS,english,independent,QR_PASS:english:4,AI-assisted separately authored held-out phrase
+last month ki reservations,APPOINTMENT_HISTORY,mixed,independent,APPOINTMENT_HISTORY:mixed:4,AI-assisted separately authored held-out phrase
+ticket issue hua ya nahi,TOKEN_STATUS,mixed,independent,TOKEN_STATUS:mixed:5,AI-assisted separately authored held-out phrase
+ap ne madad ki shukria,THANKS,roman_urdu,independent,THANKS:roman_urdu:5,AI-assisted separately authored held-out phrase
+is a reservation required to visit,WALK_IN,english,independent,WALK_IN:english:5,AI-assisted separately authored held-out phrase
+poday khana kaise banate hain,OUT_OF_DOMAIN,roman_urdu,independent,OUT_OF_DOMAIN:roman_urdu:4,AI-assisted separately authored held-out phrase
+application not working hai,SUPPORT,mixed,independent,SUPPORT:mixed:5,AI-assisted separately authored held-out phrase
+yaad dehani ki ijazat badlo,REMINDER_SETTINGS,roman_urdu,independent,REMINDER_SETTINGS:roman_urdu:5,AI-assisted separately authored held-out phrase
+meri gaari pehle kab theek hui,SERVICE_HISTORY,roman_urdu,independent,SERVICE_HISTORY:roman_urdu:4,AI-assisted separately authored held-out phrase
+pehle waqt lena zaroori hai kya,WALK_IN,roman_urdu,independent,WALK_IN:roman_urdu:5,AI-assisted separately authored held-out phrase
+center ki helpline kya hai,CENTER_CONTACT,mixed,independent,CENTER_CONTACT:mixed:5,AI-assisted separately authored held-out phrase
+how many minutes to perform the service,SERVICE_DURATION,english,independent,SERVICE_DURATION:english:4,AI-assisted separately authored held-out phrase
+mera muqarrar marammat wala khana kya hai,BAY_ASSIGNMENT,roman_urdu,independent,BAY_ASSIGNMENT:roman_urdu:5,AI-assisted separately authored held-out phrase
+subah bakhair,GREETING,roman_urdu,independent,GREETING:roman_urdu:5,AI-assisted separately authored held-out phrase
+mujhe bari ke liye darj karo,JOIN_QUEUE,roman_urdu,independent,JOIN_QUEUE:roman_urdu:4,AI-assisted separately authored held-out phrase
+aoa,GREETING,roman_urdu,independent,GREETING:roman_urdu:4,AI-assisted separately authored held-out phrase
+until next time,GOODBYE,english,independent,GOODBYE:english:4,AI-assisted separately authored held-out phrase
+what service providers can i choose,CENTER_LIST,english,independent,CENTER_LIST:english:5,AI-assisted separately authored held-out phrase
+darj gaari ki maloomat badalni hai,EDIT_VEHICLE,roman_urdu,independent,EDIT_VEHICLE:roman_urdu:4,AI-assisted separately authored held-out phrase
+garage mein plate number change karo,EDIT_VEHICLE,mixed,independent,EDIT_VEHICLE:mixed:4,AI-assisted separately authored held-out phrase
+has my queue ticket been issued,TOKEN_STATUS,english,independent,TOKEN_STATUS:english:5,AI-assisted separately authored held-out phrase
+kaam ke liye markaz ki fehrist do,CENTER_LIST,roman_urdu,independent,CENTER_LIST:roman_urdu:5,AI-assisted separately authored held-out phrase
+daal pakane ka tareeqa batao,OUT_OF_DOMAIN,roman_urdu,independent,OUT_OF_DOMAIN:roman_urdu:5,AI-assisted separately authored held-out phrase
+kaam ke auqat batao,OPENING_HOURS,roman_urdu,independent,OPENING_HOURS:roman_urdu:4,AI-assisted separately authored held-out phrase
+give me the center location,CENTER_ADDRESS,english,independent,CENTER_ADDRESS:english:5,AI-assisted separately authored held-out phrase
+mulaqat ke baghair aa sakte hain,WALK_IN,roman_urdu,independent,WALK_IN:roman_urdu:4,AI-assisted separately authored held-out phrase
+pichle hafte ke token dekho,TOKEN_HISTORY,roman_urdu,independent,TOKEN_HISTORY:roman_urdu:4,AI-assisted separately authored held-out phrase
+queue pass ka number kya hai,TOKEN_STATUS,mixed,independent,TOKEN_STATUS:mixed:4,AI-assisted separately authored held-out phrase
+jazakallah,THANKS,roman_urdu,independent,THANKS:roman_urdu:4,AI-assisted separately authored held-out phrase
+garage ki car list kholo,VIEW_VEHICLES,mixed,independent,VIEW_VEHICLES:mixed:5,AI-assisted separately authored held-out phrase
+mere se pehle kitne customer bache,QUEUE_POSITION,roman_urdu,independent,QUEUE_POSITION:roman_urdu:5,AI-assisted separately authored held-out phrase
+make a recipe for soup,OUT_OF_DOMAIN,english,independent,OUT_OF_DOMAIN:english:5,AI-assisted separately authored held-out phrase
+brake ke kaam ka rate kya hai,SERVICE_PRICE,roman_urdu,independent,SERVICE_PRICE:roman_urdu:4,AI-assisted separately authored held-out phrase
+old scheduled visits kholo,APPOINTMENT_HISTORY,mixed,independent,APPOINTMENT_HISTORY:mixed:5,AI-assisted separately authored held-out phrase
+where can i report a bug,SUPPORT,english,independent,SUPPORT:english:4,AI-assisted separately authored held-out phrase
+mera waqt aage karna hai,RESCHEDULE_APPOINTMENT,roman_urdu,independent,RESCHEDULE_APPOINTMENT:roman_urdu:4,AI-assisted separately authored held-out phrase
+parchi ka qr kahan milega,QR_PASS,roman_urdu,independent,QR_PASS:roman_urdu:4,AI-assisted separately authored held-out phrase
+what cars have i added,VIEW_VEHICLES,english,independent,VIEW_VEHICLES:english:4,AI-assisted separately authored held-out phrase
+hiya,GREETING,english,independent,GREETING:english:5,AI-assisted separately authored held-out phrase
+gaari lene aa sakta hun kya,SERVICE_STATUS,roman_urdu,independent,SERVICE_STATUS:roman_urdu:5,AI-assisted separately authored held-out phrase
+nova bye ab chalta hun,GOODBYE,mixed,independent,GOODBYE:mixed:4,AI-assisted separately authored held-out phrase
+last week ke queue tickets,TOKEN_HISTORY,mixed,independent,TOKEN_HISTORY:mixed:4,AI-assisted separately authored held-out phrase
+find the earliest available appointment,SLOT_AVAILABILITY,english,independent,SLOT_AVAILABILITY:english:5,AI-assisted separately authored held-out phrase
+mera liya hua waqt wapas karo,CANCEL_APPOINTMENT,roman_urdu,independent,CANCEL_APPOINTMENT:roman_urdu:5,AI-assisted separately authored held-out phrase
+what repairs were done previously,SERVICE_HISTORY,english,independent,SERVICE_HISTORY:english:4,AI-assisted separately authored held-out phrase
+meri gaari par kaam shuru hua kya,SERVICE_STATUS,roman_urdu,independent,SERVICE_STATUS:roman_urdu:4,AI-assisted separately authored held-out phrase
+main mulaqat par nahi aa sakta radd karo,CANCEL_APPOINTMENT,roman_urdu,independent,CANCEL_APPOINTMENT:roman_urdu:4,AI-assisted separately authored held-out phrase
+intezar wali line mein shamil karo,JOIN_QUEUE,roman_urdu,independent,JOIN_QUEUE:roman_urdu:5,AI-assisted separately authored held-out phrase
+repair stall ka number kya hai,BAY_ASSIGNMENT,mixed,independent,BAY_ASSIGNMENT:mixed:5,AI-assisted separately authored held-out phrase
+check open service bays,BAY_AVAILABILITY,english,independent,BAY_AVAILABILITY:english:5,AI-assisted separately authored held-out phrase
+app ki ghalati kahan bataun,SUPPORT,roman_urdu,independent,SUPPORT:roman_urdu:4,AI-assisted separately authored held-out phrase
+gaari le kar kahan jana hai,CENTER_ADDRESS,roman_urdu,independent,CENTER_ADDRESS:roman_urdu:4,AI-assisted separately authored held-out phrase
+meri gaariyon ka khata kholo,VIEW_VEHICLES,roman_urdu,independent,VIEW_VEHICLES:roman_urdu:5,AI-assisted separately authored held-out phrase
+apna password yaad nahi,PASSWORD_RESET,roman_urdu,independent,PASSWORD_RESET:roman_urdu:4,AI-assisted separately authored held-out phrase
+meri mulaqat darj hui hai,APPOINTMENT_STATUS,roman_urdu,independent,APPOINTMENT_STATUS:roman_urdu:5,AI-assisted separately authored held-out phrase
+booking required hai ya direct aaun,WALK_IN,mixed,independent,WALK_IN:mixed:5,AI-assisted separately authored held-out phrase
+bohat thanks,THANKS,mixed,independent,THANKS:mixed:4,AI-assisted separately authored held-out phrase
+repair rates dikhao,SERVICE_PRICE,mixed,independent,SERVICE_PRICE:mixed:4,AI-assisted separately authored held-out phrase
+show the details saved on my account,ACCOUNT_PROFILE,english,independent,ACCOUNT_PROFILE:english:5,AI-assisted separately authored held-out phrase
+mera token khatam kar do,CANCEL_TOKEN,roman_urdu,independent,CANCEL_TOKEN:roman_urdu:4,AI-assisted separately authored held-out phrase
+gaari theek karne ki qeemat batao,SERVICE_PRICE,roman_urdu,independent,SERVICE_PRICE:roman_urdu:5,AI-assisted separately authored held-out phrase
+do you offer oil changes and repairs,SERVICE_LIST,english,independent,SERVICE_LIST:english:4,AI-assisted separately authored held-out phrase
+scheduled visit kab hai,APPOINTMENT_STATUS,mixed,independent,APPOINTMENT_STATUS:mixed:4,AI-assisted separately authored held-out phrase
+car ka maintenance log chahiye,SERVICE_HISTORY,mixed,independent,SERVICE_HISTORY:mixed:4,AI-assisted separately authored held-out phrase
+support se issue share karna hai,SUPPORT,mixed,independent,SUPPORT:mixed:4,AI-assisted separately authored held-out phrase
+are all service workstations busy,BAY_AVAILABILITY,english,independent,BAY_AVAILABILITY:english:4,AI-assisted separately authored held-out phrase
+automobile centers show karo,CENTER_LIST,mixed,independent,CENTER_LIST:mixed:5,AI-assisted separately authored held-out phrase
+can i collect my serviced car yet,SERVICE_STATUS,english,independent,SERVICE_STATUS:english:5,AI-assisted separately authored held-out phrase
+kal ki appointment nahi chahiye,CANCEL_APPOINTMENT,mixed,independent,CANCEL_APPOINTMENT:mixed:4,AI-assisted separately authored held-out phrase
+may i come directly to the workshop,WALK_IN,english,independent,WALK_IN:english:4,AI-assisted separately authored held-out phrase
+reservation accept hui kya,APPOINTMENT_STATUS,mixed,independent,APPOINTMENT_STATUS:mixed:5,AI-assisted separately authored held-out phrase
+can i postpone the appointment,RESCHEDULE_APPOINTMENT,english,independent,RESCHEDULE_APPOINTMENT:english:4,AI-assisted separately authored held-out phrase
+visit withdraw karna hai,CANCEL_APPOINTMENT,mixed,independent,CANCEL_APPOINTMENT:mixed:5,AI-assisted separately authored held-out phrase
+how do i change a forgotten password,PASSWORD_RESET,english,independent,PASSWORD_RESET:english:5,AI-assisted separately authored held-out phrase
+retire my registered vehicle,REMOVE_VEHICLE,english,independent,REMOVE_VEHICLE:english:5,AI-assisted separately authored held-out phrase
+open my vehicle list,VIEW_VEHICLES,english,independent,VIEW_VEHICLES:english:5,AI-assisted separately authored held-out phrase
+scheduled visit kal move karo,RESCHEDULE_APPOINTMENT,mixed,independent,RESCHEDULE_APPOINTMENT:mixed:5,AI-assisted separately authored held-out phrase
+show the service catalog,SERVICE_LIST,english,independent,SERVICE_LIST:english:5,AI-assisted separately authored held-out phrase
+the application is not working correctly,SUPPORT,english,independent,SUPPORT:english:5,AI-assisted separately authored held-out phrase
+koi khali marammat wali jagah hai,BAY_AVAILABILITY,roman_urdu,independent,BAY_AVAILABILITY:roman_urdu:4,AI-assisted separately authored held-out phrase
+mulaqat ke liye jagah kab hai,SLOT_AVAILABILITY,roman_urdu,independent,SLOT_AVAILABILITY:roman_urdu:5,AI-assisted separately authored held-out phrase
+am i next in line,QUEUE_POSITION,english,independent,QUEUE_POSITION:english:4,AI-assisted separately authored held-out phrase
+add my motorcycle to the garage,REGISTER_VEHICLE,english,independent,REGISTER_VEHICLE:english:4,AI-assisted separately authored held-out phrase
+purane kaamon ka hisaab dikhao,SERVICE_HISTORY,roman_urdu,independent,SERVICE_HISTORY:roman_urdu:5,AI-assisted separately authored held-out phrase
+mujhe rehnumai chahiye,HELP,roman_urdu,independent,HELP:roman_urdu:5,AI-assisted separately authored held-out phrase
+mera muqarrar waqt kya hai,APPOINTMENT_STATUS,roman_urdu,independent,APPOINTMENT_STATUS:roman_urdu:4,AI-assisted separately authored held-out phrase
+release my reserved visit time,CANCEL_APPOINTMENT,english,independent,CANCEL_APPOINTMENT:english:5,AI-assisted separately authored held-out phrase
+did my appointment get accepted,APPOINTMENT_STATUS,english,independent,APPOINTMENT_STATUS:english:5,AI-assisted separately authored held-out phrase
+i need an appointment next week,BOOK_APPOINTMENT,english,independent,BOOK_APPOINTMENT:english:4,AI-assisted separately authored held-out phrase
+kya agla number mera hai,QUEUE_POSITION,roman_urdu,independent,QUEUE_POSITION:roman_urdu:4,AI-assisted separately authored held-out phrase
+when should i arrive for my turn,WAITING_TIME,english,independent,WAITING_TIME:english:5,AI-assisted separately authored held-out phrase
+aaj line mein nahi rehna,CANCEL_TOKEN,roman_urdu,independent,CANCEL_TOKEN:roman_urdu:5,AI-assisted separately authored held-out phrase
+mujhe kaunsa token mila,TOKEN_STATUS,roman_urdu,independent,TOKEN_STATUS:roman_urdu:5,AI-assisted separately authored held-out phrase
+can a truck use this maintenance service,SERVICE_COMPATIBILITY,english,independent,SERVICE_COMPATIBILITY:english:4,AI-assisted separately authored held-out phrase
+mera allocated workstation batao,BAY_ASSIGNMENT,mixed,independent,BAY_ASSIGNMENT:mixed:4,AI-assisted separately authored held-out phrase
+evening mein garage open hoga,OPENING_HOURS,mixed,independent,OPENING_HOURS:mixed:5,AI-assisted separately authored held-out phrase
+markaz ka telephone batao,CENTER_CONTACT,roman_urdu,independent,CENTER_CONTACT:roman_urdu:4,AI-assisted separately authored held-out phrase
+mulaqat doosre waqt par rakh do,RESCHEDULE_APPOINTMENT,roman_urdu,independent,RESCHEDULE_APPOINTMENT:roman_urdu:5,AI-assisted separately authored held-out phrase
+next token mera hai kya,QUEUE_POSITION,mixed,independent,QUEUE_POSITION:mixed:4,AI-assisted separately authored held-out phrase
+car repair services batao,SERVICE_LIST,mixed,independent,SERVICE_LIST:mixed:5,AI-assisted separately authored held-out phrase
+workshop telephone find karo,CENTER_CONTACT,mixed,independent,CENTER_CONTACT:mixed:4,AI-assisted separately authored held-out phrase
+drop my place in the queue,CANCEL_TOKEN,english,independent,CANCEL_TOKEN:english:4,AI-assisted separately authored held-out phrase
+call off tomorrow's appointment,CANCEL_APPOINTMENT,english,independent,CANCEL_APPOINTMENT:english:4,AI-assisted separately authored held-out phrase
+brake service kitne minutes ki hai,SERVICE_DURATION,mixed,independent,SERVICE_DURATION:mixed:4,AI-assisted separately authored held-out phrase
+car ki service booking karni hai,BOOK_APPOINTMENT,mixed,independent,BOOK_APPOINTMENT:mixed:4,AI-assisted separately authored held-out phrase
+explain how this assistant works,HELP,english,independent,HELP:english:5,AI-assisted separately authored held-out phrase
+walk in customers accept karte hain,WALK_IN,mixed,independent,WALK_IN:mixed:4,AI-assisted separately authored held-out phrase
+pizza recipe batao,OUT_OF_DOMAIN,mixed,independent,OUT_OF_DOMAIN:mixed:4,AI-assisted separately authored held-out phrase
+truck ka kaam karte ho,SERVICE_COMPATIBILITY,roman_urdu,independent,SERVICE_COMPATIBILITY:roman_urdu:4,AI-assisted separately authored held-out phrase
+ai se kya ask karun,HELP,mixed,independent,HELP:mixed:4,AI-assisted separately authored held-out phrase
+stop sending device notifications,REMINDER_SETTINGS,english,independent,REMINDER_SETTINGS:english:4,AI-assisted separately authored held-out phrase
+show me garages i can visit,CENTER_LIST,english,independent,CENTER_LIST:english:4,AI-assisted separately authored held-out phrase
+bike record retire karo,REMOVE_VEHICLE,mixed,independent,REMOVE_VEHICLE:mixed:4,AI-assisted separately authored held-out phrase
+truck maintenance compatible hai kya,SERVICE_COMPATIBILITY,mixed,independent,SERVICE_COMPATIBILITY:mixed:4,AI-assisted separately authored held-out phrase
+bike ko my garage mein add karo,REGISTER_VEHICLE,mixed,independent,REGISTER_VEHICLE:mixed:4,AI-assisted separately authored held-out phrase
+which vehicle types are supported,SERVICE_COMPATIBILITY,english,independent,SERVICE_COMPATIBILITY:english:5,AI-assisted separately authored held-out phrase
+workshop ka street address kya hai,CENTER_ADDRESS,mixed,independent,CENTER_ADDRESS:mixed:5,AI-assisted separately authored held-out phrase
+nayi mulaqat darj karo,BOOK_APPOINTMENT,roman_urdu,independent,BOOK_APPOINTMENT:roman_urdu:5,AI-assisted separately authored held-out phrase
+agle hafte gaari le jana hai waqt do,BOOK_APPOINTMENT,roman_urdu,independent,BOOK_APPOINTMENT:roman_urdu:4,AI-assisted separately authored held-out phrase
+have i received any new messages,NOTIFICATIONS,english,independent,NOTIFICATIONS:english:5,AI-assisted separately authored held-out phrase
+new messages aaye hain kya,NOTIFICATIONS,mixed,independent,NOTIFICATIONS:mixed:5,AI-assisted separately authored held-out phrase
+fix the plate number on my car,EDIT_VEHICLE,english,independent,EDIT_VEHICLE:english:5,AI-assisted separately authored held-out phrase
+shift my reservation to a later slot,RESCHEDULE_APPOINTMENT,english,independent,RESCHEDULE_APPOINTMENT:english:5,AI-assisted separately authored held-out phrase
+khate ki maloomat durust karo,ACCOUNT_PROFILE,roman_urdu,independent,ACCOUNT_PROFILE:roman_urdu:4,AI-assisted separately authored held-out phrase
+add me to the waiting list,JOIN_QUEUE,english,independent,JOIN_QUEUE:english:4,AI-assisted separately authored held-out phrase
+mujhe kab bulaya jayega,WAITING_TIME,roman_urdu,independent,WAITING_TIME:roman_urdu:4,AI-assisted separately authored held-out phrase
+what is the typical repair time,SERVICE_DURATION,english,independent,SERVICE_DURATION:english:5,AI-assisted separately authored held-out phrase
+nayi gaari kahan likhun,REGISTER_VEHICLE,roman_urdu,independent,REGISTER_VEHICLE:roman_urdu:5,AI-assisted separately authored held-out phrase
+list my latest service alerts,NOTIFICATIONS,english,independent,NOTIFICATIONS:english:4,AI-assisted separately authored held-out phrase
+booking ka scannable code dikhao,QR_PASS,mixed,independent,QR_PASS:mixed:5,AI-assisted separately authored held-out phrase
+i am leaving now,GOODBYE,english,independent,GOODBYE:english:5,AI-assisted separately authored held-out phrase
+account mein kaunsi vehicles hain,VIEW_VEHICLES,mixed,independent,VIEW_VEHICLES:mixed:4,AI-assisted separately authored held-out phrase
+repair stall available hai,BAY_AVAILABILITY,mixed,independent,BAY_AVAILABILITY:mixed:4,AI-assisted separately authored held-out phrase
+vehicle ka color update kar do,EDIT_VEHICLE,mixed,independent,EDIT_VEHICLE:mixed:5,AI-assisted separately authored held-out phrase
+visit ke liye location batao,CENTER_ADDRESS,mixed,independent,CENTER_ADDRESS:mixed:4,AI-assisted separately authored held-out phrase
+kaamon ki fehrist dikhao,SERVICE_LIST,roman_urdu,independent,SERVICE_LIST:roman_urdu:5,AI-assisted separately authored held-out phrase
+take my motorcycle off my account,REMOVE_VEHICLE,english,independent,REMOVE_VEHICLE:english:4,AI-assisted separately authored held-out phrase
+service charges kitne hain,SERVICE_PRICE,mixed,independent,SERVICE_PRICE:mixed:5,AI-assisted separately authored held-out phrase
+meri ho chuki mulaqaten kahan hain,APPOINTMENT_HISTORY,roman_urdu,independent,APPOINTMENT_HISTORY:roman_urdu:4,AI-assisted separately authored held-out phrase
+delete today's waiting ticket,CANCEL_TOKEN,english,independent,CANCEL_TOKEN:english:5,AI-assisted separately authored held-out phrase
+gaari par kaam kitni dair chalega,SERVICE_DURATION,roman_urdu,independent,SERVICE_DURATION:roman_urdu:4,AI-assisted separately authored held-out phrase
+what questions can i ask,HELP,english,independent,HELP:english:4,AI-assisted separately authored held-out phrase
+supported vehicle types batao,SERVICE_COMPATIBILITY,mixed,independent,SERVICE_COMPATIBILITY:mixed:5,AI-assisted separately authored held-out phrase
+show earlier ticket records,TOKEN_HISTORY,english,independent,TOKEN_HISTORY:english:5,AI-assisted separately authored held-out phrase
+reset email bhejne ka tareeqa,PASSWORD_RESET,mixed,independent,PASSWORD_RESET:mixed:4,AI-assisted separately authored held-out phrase
+what are your business hours,OPENING_HOURS,english,independent,OPENING_HOURS:english:4,AI-assisted separately authored held-out phrase
+thank you apki help ke liye,THANKS,mixed,independent,THANKS:mixed:5,AI-assisted separately authored held-out phrase
+visit ke liye workshop options,CENTER_LIST,mixed,independent,CENTER_LIST:mixed:4,AI-assisted separately authored held-out phrase
+meri booking ka code dikhao,QR_PASS,roman_urdu,independent,QR_PASS:roman_urdu:5,AI-assisted separately authored held-out phrase
+which workstation should i report to,BAY_ASSIGNMENT,english,independent,BAY_ASSIGNMENT:english:4,AI-assisted separately authored held-out phrase
+service alerts list karo,NOTIFICATIONS,mixed,independent,NOTIFICATIONS:mixed:4,AI-assisted separately authored held-out phrase
+phone par ittila band kar do,REMINDER_SETTINGS,roman_urdu,independent,REMINDER_SETTINGS:roman_urdu:4,AI-assisted separately authored held-out phrase
+ijazat chahta hun,GOODBYE,roman_urdu,independent,GOODBYE:roman_urdu:5,AI-assisted separately authored held-out phrase
+find my car maintenance log,SERVICE_HISTORY,english,independent,SERVICE_HISTORY:english:5,AI-assisted separately authored held-out phrase
+bhoola hua password tabdeel karna hai,PASSWORD_RESET,roman_urdu,independent,PASSWORD_RESET:roman_urdu:5,AI-assisted separately authored held-out phrase
+hello janaab,GREETING,mixed,independent,GREETING:mixed:4,AI-assisted separately authored held-out phrase
+what appointment times are open,SLOT_AVAILABILITY,english,independent,SLOT_AVAILABILITY:english:4,AI-assisted separately authored held-out phrase
+service karne mein kitne minute lagte hain,SERVICE_DURATION,roman_urdu,independent,SERVICE_DURATION:roman_urdu:5,AI-assisted separately authored held-out phrase
+service start hui kya,SERVICE_STATUS,mixed,independent,SERVICE_STATUS:mixed:4,AI-assisted separately authored held-out phrase
+tell me the price of brake service,SERVICE_PRICE,english,independent,SERVICE_PRICE:english:4,AI-assisted separately authored held-out phrase
+stock market prediction do,OUT_OF_DOMAIN,mixed,independent,OUT_OF_DOMAIN:mixed:5,AI-assisted separately authored held-out phrase
+purani gaari band karni hai,REMOVE_VEHICLE,roman_urdu,independent,REMOVE_VEHICLE:roman_urdu:5,AI-assisted separately authored held-out phrase
+are you open this evening,OPENING_HOURS,english,independent,OPENING_HOURS:english:5,AI-assisted separately authored held-out phrase
+that was helpful,THANKS,english,independent,THANKS:english:4,AI-assisted separately authored held-out phrase
+account ki saved details batao,ACCOUNT_PROFILE,mixed,independent,ACCOUNT_PROFILE:mixed:5,AI-assisted separately authored held-out phrase
+where can i register a new car,REGISTER_VEHICLE,english,independent,REGISTER_VEHICLE:english:5,AI-assisted separately authored held-out phrase
+explain photosynthesis,OUT_OF_DOMAIN,english,independent,OUT_OF_DOMAIN:english:4,AI-assisted separately authored held-out phrase
+my account settings dikhao,ACCOUNT_PROFILE,mixed,independent,ACCOUNT_PROFILE:mixed:4,AI-assisted separately authored held-out phrase
+queue mein main kis position par hun,QUEUE_POSITION,mixed,independent,QUEUE_POSITION:mixed:5,AI-assisted separately authored held-out phrase
+kitne khane farigh hain,BAY_AVAILABILITY,roman_urdu,independent,BAY_AVAILABILITY:roman_urdu:5,AI-assisted separately authored held-out phrase
+manage notification permission,REMINDER_SETTINGS,english,independent,REMINDER_SETTINGS:english:5,AI-assisted separately authored held-out phrase
+queue ka estimated wait kya hai,WAITING_TIME,mixed,independent,WAITING_TIME:mixed:4,AI-assisted separately authored held-out phrase
+mujhe user guide chahiye,HELP,mixed,independent,HELP:mixed:5,AI-assisted separately authored held-out phrase
+service bays mein kitni capacity khali hai,BAY_AVAILABILITY,mixed,independent,BAY_AVAILABILITY:mixed:5,AI-assisted separately authored held-out phrase
+kaunsi qisam ki gaariyan lete hain,SERVICE_COMPATIBILITY,roman_urdu,independent,SERVICE_COMPATIBILITY:roman_urdu:5,AI-assisted separately authored held-out phrase
+device alerts off karo,REMINDER_SETTINGS,mixed,independent,REMINDER_SETTINGS:mixed:4,AI-assisted separately authored held-out phrase
+new car registration app mein kaise ho,REGISTER_VEHICLE,mixed,independent,REGISTER_VEHICLE:mixed:5,AI-assisted separately authored held-out phrase
+motor cycle mere khate se hatao,REMOVE_VEHICLE,roman_urdu,independent,REMOVE_VEHICLE:roman_urdu:4,AI-assisted separately authored held-out phrase
+car pickup ke liye ready hai,SERVICE_STATUS,mixed,independent,SERVICE_STATUS:mixed:5,AI-assisted separately authored held-out phrase
+has work on my vehicle started,SERVICE_STATUS,english,independent,SERVICE_STATUS:english:4,AI-assisted separately authored held-out phrase
+intezar mein kitne minute reh gaye,WAITING_TIME,roman_urdu,independent,WAITING_TIME:roman_urdu:5,AI-assisted separately authored held-out phrase
+tum se kya pooch sakta hun,HELP,roman_urdu,independent,HELP:roman_urdu:4,AI-assisted separately authored held-out phrase
+how many customers before me,QUEUE_POSITION,english,independent,QUEUE_POSITION:english:5,AI-assisted separately authored held-out phrase
+token withdraw kar do,CANCEL_TOKEN,mixed,independent,CANCEL_TOKEN:mixed:5,AI-assisted separately authored held-out phrase
+earliest appointment slot kya hai,SLOT_AVAILABILITY,mixed,independent,SLOT_AVAILABILITY:mixed:4,AI-assisted separately authored held-out phrase
+pehle line mein kab laga tha,TOKEN_HISTORY,roman_urdu,independent,TOKEN_HISTORY:roman_urdu:5,AI-assisted separately authored held-out phrase
+meri parchi ki halat kya hai,TOKEN_STATUS,roman_urdu,independent,TOKEN_STATUS:roman_urdu:4,AI-assisted separately authored held-out phrase
+service markaz se baat kaise hogi,CENTER_CONTACT,roman_urdu,independent,CENTER_CONTACT:roman_urdu:5,AI-assisted separately authored held-out phrase
+where should i drive to,CENTER_ADDRESS,english,independent,CENTER_ADDRESS:english:4,AI-assisted separately authored held-out phrase
+koi naya paigham aaya hai kya,NOTIFICATIONS,roman_urdu,independent,NOTIFICATIONS:roman_urdu:5,AI-assisted separately authored held-out phrase
+my garage se purani car nikaalo,REMOVE_VEHICLE,mixed,independent,REMOVE_VEHICLE:mixed:5,AI-assisted separately authored held-out phrase
+hi yaar,GREETING,mixed,independent,GREETING:mixed:5,AI-assisted separately authored held-out phrase
+aaj ka queue ticket bana do,JOIN_QUEUE,mixed,independent,JOIN_QUEUE:mixed:4,AI-assisted separately authored held-out phrase
+meri motor cycle darj karni hai,REGISTER_VEHICLE,roman_urdu,independent,REGISTER_VEHICLE:roman_urdu:4,AI-assisted separately authored held-out phrase
+which tokens did i have last week,TOKEN_HISTORY,english,independent,TOKEN_HISTORY:english:4,AI-assisted separately authored held-out phrase
+give me a fresh queue ticket,JOIN_QUEUE,english,independent,JOIN_QUEUE:english:5,AI-assisted separately authored held-out phrase
+what appointments did i have last month,APPOINTMENT_HISTORY,english,independent,APPOINTMENT_HISTORY:english:4,AI-assisted separately authored held-out phrase
+business hours dikhao,OPENING_HOURS,mixed,independent,OPENING_HOURS:mixed:4,AI-assisted separately authored held-out phrase
+where is my reserved repair stall,BAY_ASSIGNMENT,english,independent,BAY_ASSIGNMENT:english:5,AI-assisted separately authored held-out phrase
+arrange a visit for my car,BOOK_APPOINTMENT,english,independent,BOOK_APPOINTMENT:english:5,AI-assisted separately authored held-out phrase
+find the service center telephone,CENTER_CONTACT,english,independent,CENTER_CONTACT:english:4,AI-assisted separately authored held-out phrase
+my turn mein kitni dair hai,WAITING_TIME,mixed,independent,WAITING_TIME:mixed:5,AI-assisted separately authored held-out phrase
+cheers for the help,THANKS,english,independent,THANKS:english:5,AI-assisted separately authored held-out phrase
+actual service time estimate karo,SERVICE_DURATION,mixed,independent,SERVICE_DURATION:mixed:5,AI-assisted separately authored held-out phrase
+update my account information,ACCOUNT_PROFILE,english,independent,ACCOUNT_PROFILE:english:4,AI-assisted separately authored held-out phrase
+what time is my reservation,APPOINTMENT_STATUS,english,independent,APPOINTMENT_STATUS:english:4,AI-assisted separately authored held-out phrase
+which ticket am i holding,TOKEN_STATUS,english,independent,TOKEN_STATUS:english:4,AI-assisted separately authored held-out phrase
+what are the repair rates,SERVICE_PRICE,english,independent,SERVICE_PRICE:english:5,AI-assisted separately authored held-out phrase
+notification permission manage karo,REMINDER_SETTINGS,mixed,independent,REMINDER_SETTINGS:mixed:5,AI-assisted separately authored held-out phrase
+show earlier reservations,APPOINTMENT_HISTORY,english,independent,APPOINTMENT_HISTORY:english:5,AI-assisted separately authored held-out phrase
+mujhe online token lena hai,JOIN_QUEUE,mixed,independent,JOIN_QUEUE:mixed:5,AI-assisted separately authored held-out phrase
+sab se pehla khali waqt batao,SLOT_AVAILABILITY,roman_urdu,independent,SLOT_AVAILABILITY:roman_urdu:4,AI-assisted separately authored held-out phrase
+completed service records dikhao,SERVICE_HISTORY,mixed,independent,SERVICE_HISTORY:mixed:5,AI-assisted separately authored held-out phrase
+gaari ka number ghalat hai durust karo,EDIT_VEHICLE,roman_urdu,independent,EDIT_VEHICLE:roman_urdu:5,AI-assisted separately authored held-out phrase
+good evening,GREETING,english,independent,GREETING:english:4,AI-assisted separately authored held-out phrase

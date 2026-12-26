@@ -15,6 +15,7 @@ public class ServiceRecordModel {
     private String staffId;
     private String counterId;
     private String serviceName;
+    private String vehicleLabel;
     private String serviceNotes;
     private Long odometerKm;
     private Timestamp startedAt;
@@ -138,6 +139,9 @@ public class ServiceRecordModel {
     public void setServiceName(String serviceName) {
         this.serviceName = serviceName;
     }
+
+    public String getVehicleLabel() { return vehicleLabel; }
+    public void setVehicleLabel(String vehicleLabel) { this.vehicleLabel = vehicleLabel; }
 
     public String getServiceNotes() {
         return serviceNotes;

@@ -1,0 +1,298 @@
+[
+  {
+    "name": "Service symptom and booking",
+    "turns": [
+      {
+        "id": 81,
+        "text": "yar gari ka ac theek nai chal rha",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "any_intent": [
+          "SERVICE_COMPATIBILITY",
+          "SERVICE_LIST",
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "id": 82,
+        "text": "hawa ati hai lekin cooling bilkul ni",
+        "modes": [
+          "CLARIFY",
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [],
+        "any_intent": [
+          "SERVICE_COMPATIBILITY",
+          "SERVICE_LIST",
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "id": 83,
+        "text": "kal dopahar me koi slot free hai?",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 84,
+        "text": "book krna hai but abhi confirm mat krna",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "any_intent": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Queue context and cancellation",
+    "turns": [
+      {
+        "id": 85,
+        "text": "token zra check krna mera",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "TOKEN_STATUS"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 86,
+        "text": "ab kitne log agay hain?",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "QUEUE_POSITION"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 87,
+        "text": "acha or kitni dair",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 88,
+        "text": "choro yar queue se nikal do muje",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "CANCEL_TOKEN"
+        ],
+        "any_intent": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Vehicle editing and recall",
+    "turns": [
+      {
+        "id": 89,
+        "text": "meri saved gari dikhao zra",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 90,
+        "text": "uska colour white krdo",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "any_intent": [],
+        "entities": {
+          "requested_color": "white"
+        }
+      },
+      {
+        "id": 91,
+        "text": "model year b 2019 krna hai",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "any_intent": [],
+        "entities": {
+          "requested_model_year": 2019
+        }
+      },
+      {
+        "id": 92,
+        "text": "konsa colour btaya tha mene?",
+        "modes": [
+          "RECALL_REQUEST"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "any_intent": [],
+        "entities": {
+          "previously_requested_color": "white"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Multiple requests and changed plan",
+    "turns": [
+      {
+        "id": 93,
+        "text": "tyre service ka rate kya hai aur center ka number b send krna",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "SERVICE_PRICE",
+          "CENTER_CONTACT"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 94,
+        "text": "saturday ko kya kya slots free hain",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 95,
+        "text": "subha ka chahiye mujy",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY",
+          "CLARIFY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 96,
+        "text": "actually rehne do abhi book na krna",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "any_intent": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Scope and return to service",
+    "turns": [
+      {
+        "id": 97,
+        "text": "whats a good laptop for gaming",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 98,
+        "text": "gaming k liye processor konsa best rhega",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "any_intent": [],
+        "entities": {}
+      },
+      {
+        "id": 99,
+        "text": "acha choro meri car ki booking pe wapis ao",
+        "modes": [
+          "READ_OR_EXPLAIN",
+          "CONTEXT_QUERY",
+          "CLARIFY",
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [],
+        "any_intent": [
+          "BOOK_APPOINTMENT",
+          "APPOINTMENT_STATUS",
+          "APPOINTMENT_HISTORY",
+          "RESCHEDULE_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "id": 100,
+        "text": "booking ka status btao aur workshop ki location bhi send krdo",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "APPOINTMENT_STATUS",
+          "CENTER_ADDRESS"
+        ],
+        "any_intent": [],
+        "entities": {}
+      }
+    ]
+  }
+]

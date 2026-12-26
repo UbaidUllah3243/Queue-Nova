@@ -19,6 +19,10 @@ public final class ServiceRepository extends BaseRepository {
         if (!validIds(organizationId)) return invalid();
         return list(collection(FirestoreCollections.SERVICES).whereEqualTo("organizationId", organizationId).whereEqualTo("isActive", true), ServiceModel.class, user);
     }
+    public Task<RepositoryResult<List<ServiceModel>>> listAllActiveServices() {
+        String user=uid();if(user==null)return signedOut();
+        return list(collection(FirestoreCollections.SERVICES).whereEqualTo("isActive",true),ServiceModel.class,user);
+    }
     public Task<RepositoryResult<List<ServiceModel>>> listOrganizationServices(String organizationId) {
         String user = uid();
         if (user == null) return signedOut();

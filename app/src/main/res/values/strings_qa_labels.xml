@@ -50,7 +50,7 @@
     <string name="qa_label_show_my_appointments">Show my appointments</string>
     <string name="qa_label_staff">Staff</string>
     <string name="qa_label_supported_vehicle_types">Supported vehicle types</string>
-    <string name="qa_label_suv">Suv</string>
+    <string name="qa_label_suv">SUV</string>
     <string name="qa_label_the_custom_trained_model_has_not_been_connected_yet_conversa">The custom-trained model has not been connected yet. Conversations will be available after integration.</string>
     <string name="qa_label_uncheck_active_to_retire_this_service_without_deleting_its_r">Uncheck Active to retire this service without deleting its records. Existing queues and visits are not cancelled.</string>
     <string name="qa_label_update_the_public_service_center_details_id_industry_time_zo">Update the public service center details. ID, industry, time zone and account permissions remain unchanged.</string>

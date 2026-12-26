@@ -1,0 +1,121 @@
+text,intent,language,split,family,provenance
+evening nova,GREETING,english,calibration,V7:GREETING:english:5,AI-assisted V7 direct phrase
+assalamualaikum ji,GREETING,roman_urdu,calibration,V7:GREETING:roman_urdu:5,AI-assisted V7 direct phrase
+hello nova jee,GREETING,mixed,calibration,V7:GREETING:mixed:5,AI-assisted V7 direct phrase
+grateful for the information,THANKS,english,calibration,V7:THANKS:english:5,AI-assisted V7 direct phrase
+dil se shukriya,THANKS,roman_urdu,calibration,V7:THANKS:roman_urdu:5,AI-assisted V7 direct phrase
+really appreciate it bhai,THANKS,mixed,calibration,V7:THANKS:mixed:5,AI-assisted V7 direct phrase
+how do I get started using Nova,HELP,english,calibration,V7:HELP:english:5,AI-assisted V7 direct phrase
+ye sab options kis liye hain,HELP,roman_urdu,calibration,V7:HELP:roman_urdu:5,AI-assisted V7 direct phrase
+app use karne ki guide kidhar hai,HELP,mixed,calibration,V7:HELP:mixed:5,AI-assisted V7 direct phrase
+we can continue another day bye,GOODBYE,english,calibration,V7:GOODBYE:english:5,AI-assisted V7 direct phrase
+acha ji Allah hafiz,GOODBYE,roman_urdu,calibration,V7:GOODBYE:roman_urdu:5,AI-assisted V7 direct phrase
+good night Allah hafiz,GOODBYE,mixed,calibration,V7:GOODBYE:mixed:5,AI-assisted V7 direct phrase
+is the ticket on my account still active,TOKEN_STATUS,english,calibration,V7:TOKEN_STATUS:english:5,AI-assisted V7 direct phrase
+meri aaj ki parchi ka haal batao,TOKEN_STATUS,roman_urdu,calibration,V7:TOKEN_STATUS:roman_urdu:5,AI-assisted V7 direct phrase
+token ka current stage bata dein,TOKEN_STATUS,mixed,calibration,V7:TOKEN_STATUS:mixed:5,AI-assisted V7 direct phrase
+number of customers before my ticket please,QUEUE_POSITION,english,calibration,V7:QUEUE_POSITION:english:5,AI-assisted V7 direct phrase
+mujh se aagay kitne bache hain,QUEUE_POSITION,roman_urdu,calibration,V7:QUEUE_POSITION:roman_urdu:5,AI-assisted V7 direct phrase
+pending log ahead kitne,QUEUE_POSITION,mixed,calibration,V7:QUEUE_POSITION:mixed:5,AI-assisted V7 direct phrase
+is there much waiting left for my ticket,WAITING_TIME,english,calibration,V7:WAITING_TIME:english:5,AI-assisted V7 direct phrase
+mujhe bulane mein kitni dair aur hai,WAITING_TIME,roman_urdu,calibration,V7:WAITING_TIME:roman_urdu:5,AI-assisted V7 direct phrase
+approx waiting minutes chahiye,WAITING_TIME,mixed,calibration,V7:WAITING_TIME:mixed:5,AI-assisted V7 direct phrase
+issue me a ticket for today's queue rather than a future booking,JOIN_QUEUE,english,calibration,V7:JOIN_QUEUE:english:5,AI-assisted V7 direct phrase
+abhi gaari ke liye number le do,JOIN_QUEUE,roman_urdu,calibration,V7:JOIN_QUEUE:roman_urdu:5,AI-assisted V7 direct phrase
+current service line mein add karo,JOIN_QUEUE,mixed,calibration,V7:JOIN_QUEUE:mixed:5,AI-assisted V7 direct phrase
+the ticket I took is no longer needed,CANCEL_TOKEN,english,calibration,V7:CANCEL_TOKEN:english:5,AI-assisted V7 direct phrase
+jo bari abhi li thi wapas karni hai,CANCEL_TOKEN,roman_urdu,calibration,V7:CANCEL_TOKEN:roman_urdu:5,AI-assisted V7 direct phrase
+active ticket withdraw kardo,CANCEL_TOKEN,mixed,calibration,V7:CANCEL_TOKEN:mixed:5,AI-assisted V7 direct phrase
+let me see my earlier issued numbers,TOKEN_HISTORY,english,calibration,V7:TOKEN_HISTORY:english:5,AI-assisted V7 direct phrase
+jo bariyan guzar chuki unki fehrist,TOKEN_HISTORY,roman_urdu,calibration,V7:TOKEN_HISTORY:roman_urdu:5,AI-assisted V7 direct phrase
+meri queue visit history open karo,TOKEN_HISTORY,mixed,calibration,V7:TOKEN_HISTORY:mixed:5,AI-assisted V7 direct phrase
+I want to secure a time before arriving,BOOK_APPOINTMENT,english,calibration,V7:BOOK_APPOINTMENT:english:5,AI-assisted V7 direct phrase
+aglay pir gaari dikhane ki mulaqat chahiye,BOOK_APPOINTMENT,roman_urdu,calibration,V7:BOOK_APPOINTMENT:roman_urdu:5,AI-assisted V7 direct phrase
+prebook my service for kal,BOOK_APPOINTMENT,mixed,calibration,V7:BOOK_APPOINTMENT:mixed:5,AI-assisted V7 direct phrase
+check whether my reservation is pending or confirmed,APPOINTMENT_STATUS,english,calibration,V7:APPOINTMENT_STATUS:english:5,AI-assisted V7 direct phrase
+meri muqarrar mulaqat kab aur kahan hai,APPOINTMENT_STATUS,roman_urdu,calibration,V7:APPOINTMENT_STATUS:roman_urdu:5,AI-assisted V7 direct phrase
+appointment status check kardo,APPOINTMENT_STATUS,mixed,calibration,V7:APPOINTMENT_STATUS:mixed:5,AI-assisted V7 direct phrase
+the day I reserved no longer works change it,RESCHEDULE_APPOINTMENT,english,calibration,V7:RESCHEDULE_APPOINTMENT:english:5,AI-assisted V7 direct phrase
+budh ka tay waqt jumay kar dein,RESCHEDULE_APPOINTMENT,roman_urdu,calibration,V7:RESCHEDULE_APPOINTMENT:roman_urdu:5,AI-assisted V7 direct phrase
+appointment time revise kardo,RESCHEDULE_APPOINTMENT,mixed,calibration,V7:RESCHEDULE_APPOINTMENT:mixed:5,AI-assisted V7 direct phrase
+please release the time I booked,CANCEL_APPOINTMENT,english,calibration,V7:CANCEL_APPOINTMENT:english:5,AI-assisted V7 direct phrase
+meri purani tay mulaqat ab nahi hogi,CANCEL_APPOINTMENT,roman_urdu,calibration,V7:CANCEL_APPOINTMENT:roman_urdu:5,AI-assisted V7 direct phrase
+appointment reservation withdraw krni,CANCEL_APPOINTMENT,mixed,calibration,V7:CANCEL_APPOINTMENT:mixed:5,AI-assisted V7 direct phrase
+are morning reservations fully booked tomorrow,SLOT_AVAILABILITY,english,calibration,V7:SLOT_AVAILABILITY:english:5,AI-assisted V7 direct phrase
+gaari lane ke liye sab se pehla khali waqt,SLOT_AVAILABILITY,roman_urdu,calibration,V7:SLOT_AVAILABILITY:roman_urdu:5,AI-assisted V7 direct phrase
+3 pm ke aas paas slot mil sakta hai,SLOT_AVAILABILITY,mixed,calibration,V7:SLOT_AVAILABILITY:mixed:5,AI-assisted V7 direct phrase
+find the appointment I made last summer,APPOINTMENT_HISTORY,english,calibration,V7:APPOINTMENT_HISTORY:english:5,AI-assisted V7 direct phrase
+pichlay saal ki mulaqaton ki fehrist,APPOINTMENT_HISTORY,roman_urdu,calibration,V7:APPOINTMENT_HISTORY:roman_urdu:5,AI-assisted V7 direct phrase
+meri previous scheduled visits show karo,APPOINTMENT_HISTORY,mixed,calibration,V7:APPOINTMENT_HISTORY:mixed:5,AI-assisted V7 direct phrase
+save my first vehicle profile,REGISTER_VEHICLE,english,calibration,V7:REGISTER_VEHICLE:english:5,AI-assisted V7 direct phrase
+nayi motorcycle ki maloomat jama karo,REGISTER_VEHICLE,roman_urdu,calibration,V7:REGISTER_VEHICLE:roman_urdu:5,AI-assisted V7 direct phrase
+add my newly purchased SUV,REGISTER_VEHICLE,mixed,calibration,V7:REGISTER_VEHICLE:mixed:5,AI-assisted V7 direct phrase
+display all my existing vehicle profiles,VIEW_VEHICLES,english,calibration,V7:VIEW_VEHICLES:english:5,AI-assisted V7 direct phrase
+meri pehle se darj sari gadian samne lao,VIEW_VEHICLES,roman_urdu,calibration,V7:VIEW_VEHICLES:roman_urdu:5,AI-assisted V7 direct phrase
+my saved sedan details nikaalo,VIEW_VEHICLES,mixed,calibration,V7:VIEW_VEHICLES:mixed:5,AI-assisted V7 direct phrase
+revise details for the car already in my garage,EDIT_VEHICLE,english,calibration,V7:EDIT_VEHICLE:english:5,AI-assisted V7 direct phrase
+khate mein sawari ki purani maloomat tabdeel karo,EDIT_VEHICLE,roman_urdu,calibration,V7:EDIT_VEHICLE:roman_urdu:5,AI-assisted V7 direct phrase
+meri registered car info modify karo,EDIT_VEHICLE,mixed,calibration,V7:EDIT_VEHICLE:mixed:5,AI-assisted V7 direct phrase
+clear a sold car from my active vehicles,REMOVE_VEHICLE,english,calibration,V7:REMOVE_VEHICLE:english:5,AI-assisted V7 direct phrase
+ye purani sawari ab darj nahi chahiye,REMOVE_VEHICLE,roman_urdu,calibration,V7:REMOVE_VEHICLE:roman_urdu:5,AI-assisted V7 direct phrase
+retired car profile deactivate karo,REMOVE_VEHICLE,mixed,calibration,V7:REMOVE_VEHICLE:mixed:5,AI-assisted V7 direct phrase
+review the service log for my registered sedan,SERVICE_HISTORY,english,calibration,V7:SERVICE_HISTORY:english:5,AI-assisted V7 direct phrase
+pehle wali marammat ke kagaz dekho,SERVICE_HISTORY,roman_urdu,calibration,V7:SERVICE_HISTORY:roman_urdu:5,AI-assisted V7 direct phrase
+earlier completed work ki details batao,SERVICE_HISTORY,mixed,calibration,V7:SERVICE_HISTORY:mixed:5,AI-assisted V7 direct phrase
+has today's work been completed yet,SERVICE_STATUS,english,calibration,V7:SERVICE_STATUS:english:5,AI-assisted V7 direct phrase
+meri sawari ab le ja sakta hun,SERVICE_STATUS,roman_urdu,calibration,V7:SERVICE_STATUS:roman_urdu:5,AI-assisted V7 direct phrase
+service complete hui hai ab tak,SERVICE_STATUS,mixed,calibration,V7:SERVICE_STATUS:mixed:5,AI-assisted V7 direct phrase
+what automotive work is provided by this center,SERVICE_LIST,english,calibration,V7:SERVICE_LIST:english:5,AI-assisted V7 direct phrase
+gaariyon ke liye muhayya kaamon ki fehrist,SERVICE_LIST,roman_urdu,calibration,V7:SERVICE_LIST:roman_urdu:5,AI-assisted V7 direct phrase
+services menu chahiye center ka,SERVICE_LIST,mixed,calibration,V7:SERVICE_LIST:mixed:5,AI-assisted V7 direct phrase
+tell me the quoted price of a brake job,SERVICE_PRICE,english,calibration,V7:SERVICE_PRICE:english:5,AI-assisted V7 direct phrase
+gaari ki jaanch ki fees kitni banti,SERVICE_PRICE,roman_urdu,calibration,V7:SERVICE_PRICE:roman_urdu:5,AI-assisted V7 direct phrase
+oil filter replacement fee batao,SERVICE_PRICE,mixed,calibration,V7:SERVICE_PRICE:mixed:5,AI-assisted V7 direct phrase
+how long will actual brake work take,SERVICE_DURATION,english,calibration,V7:SERVICE_DURATION:english:5,AI-assisted V7 direct phrase
+marammat ki muddat kya hoti hai,SERVICE_DURATION,roman_urdu,calibration,V7:SERVICE_DURATION:roman_urdu:5,AI-assisted V7 direct phrase
+mechanic ki service time kya hai,SERVICE_DURATION,mixed,calibration,V7:SERVICE_DURATION:mixed:5,AI-assisted V7 direct phrase
+is this maintenance package limited to passenger cars,SERVICE_COMPATIBILITY,english,calibration,V7:SERVICE_COMPATIBILITY:english:5,AI-assisted V7 direct phrase
+hybrid sawari ke liye kaam ho jayega,SERVICE_COMPATIBILITY,roman_urdu,calibration,V7:SERVICE_COMPATIBILITY:roman_urdu:5,AI-assisted V7 direct phrase
+motorbike tyre service available for this vehicle,SERVICE_COMPATIBILITY,mixed,calibration,V7:SERVICE_COMPATIBILITY:mixed:5,AI-assisted V7 direct phrase
+my service is assigned to which work area,BAY_ASSIGNMENT,english,calibration,V7:BAY_ASSIGNMENT:english:5,AI-assisted V7 direct phrase
+mera kaam kis khanay mein hoga,BAY_ASSIGNMENT,roman_urdu,calibration,V7:BAY_ASSIGNMENT:roman_urdu:5,AI-assisted V7 direct phrase
+current service ka assigned bay check,BAY_ASSIGNMENT,mixed,calibration,V7:BAY_ASSIGNMENT:mixed:5,AI-assisted V7 direct phrase
+can any workshop station accept another vehicle,BAY_AVAILABILITY,english,calibration,V7:BAY_AVAILABILITY:english:5,AI-assisted V7 direct phrase
+abhi kitni gaariyon ki gunjaish hai,BAY_AVAILABILITY,roman_urdu,calibration,V7:BAY_AVAILABILITY:roman_urdu:5,AI-assisted V7 direct phrase
+koi bay ready to accept hai,BAY_AVAILABILITY,mixed,calibration,V7:BAY_AVAILABILITY:mixed:5,AI-assisted V7 direct phrase
+are spontaneous visits permitted,WALK_IN,english,calibration,V7:WALK_IN:english:5,AI-assisted V7 direct phrase
+pehle se bari na li ho tab bhi aa sakta hun,WALK_IN,roman_urdu,calibration,V7:WALK_IN:roman_urdu:5,AI-assisted V7 direct phrase
+without reservation vehicle accept karoge,WALK_IN,mixed,calibration,V7:WALK_IN:mixed:5,AI-assisted V7 direct phrase
+open my electronic admission pass,QR_PASS,english,calibration,V7:QR_PASS:english:5,AI-assisted V7 direct phrase
+mulaqat sabit karne wali nishani kahan hai,QR_PASS,roman_urdu,calibration,V7:QR_PASS:roman_urdu:5,AI-assisted V7 direct phrase
+booking ka scannable pass nikalo,QR_PASS,mixed,calibration,V7:QR_PASS:mixed:5,AI-assisted V7 direct phrase
+list unread appointment messages,NOTIFICATIONS,english,calibration,V7:NOTIFICATIONS:english:5,AI-assisted V7 direct phrase
+gaari ki nayi ittila kahan milegi,NOTIFICATIONS,roman_urdu,calibration,V7:NOTIFICATIONS:roman_urdu:5,AI-assisted V7 direct phrase
+queue notification aaya hai kya,NOTIFICATIONS,mixed,calibration,V7:NOTIFICATIONS:mixed:5,AI-assisted V7 direct phrase
+stop sending queue reminders to me,REMINDER_SETTINGS,english,calibration,V7:REMINDER_SETTINGS:english:5,AI-assisted V7 direct phrase
+bari ka yaad dilana band karna hai,REMINDER_SETTINGS,roman_urdu,calibration,V7:REMINDER_SETTINGS:roman_urdu:5,AI-assisted V7 direct phrase
+service reminders mute karni hain,REMINDER_SETTINGS,mixed,calibration,V7:REMINDER_SETTINGS:mixed:5,AI-assisted V7 direct phrase
+browse the network of participating workshops,CENTER_LIST,english,calibration,V7:CENTER_LIST:english:5,AI-assisted V7 direct phrase
+dusre markaz bhi dikhao,CENTER_LIST,roman_urdu,calibration,V7:CENTER_LIST:roman_urdu:5,AI-assisted V7 direct phrase
+auto care outlets ki list chahiye,CENTER_LIST,mixed,calibration,V7:CENTER_LIST:mixed:5,AI-assisted V7 direct phrase
+how do I get in touch with the business,CENTER_CONTACT,english,calibration,V7:CENTER_CONTACT:english:5,AI-assisted V7 direct phrase
+un se seedha rabta kahan karun,CENTER_CONTACT,roman_urdu,calibration,V7:CENTER_CONTACT:roman_urdu:5,AI-assisted V7 direct phrase
+business contact info check karo,CENTER_CONTACT,mixed,calibration,V7:CENTER_CONTACT:mixed:5,AI-assisted V7 direct phrase
+show the full physical address of the service center,CENTER_ADDRESS,english,calibration,V7:CENTER_ADDRESS:english:5,AI-assisted V7 direct phrase
+yeh markaz kahan bana hua hai,CENTER_ADDRESS,roman_urdu,calibration,V7:CENTER_ADDRESS:roman_urdu:5,AI-assisted V7 direct phrase
+branch ki exact location batao,CENTER_ADDRESS,mixed,calibration,V7:CENTER_ADDRESS:mixed:5,AI-assisted V7 direct phrase
+what time does reception stop taking visitors,OPENING_HOURS,english,calibration,V7:OPENING_HOURS:english:5,AI-assisted V7 direct phrase
+subah gaari kitne baje le ja sakte hain,OPENING_HOURS,roman_urdu,calibration,V7:OPENING_HOURS:roman_urdu:5,AI-assisted V7 direct phrase
+Sunday ko branch open hogi kya,OPENING_HOURS,mixed,calibration,V7:OPENING_HOURS:mixed:5,AI-assisted V7 direct phrase
+my name is spelled incorrectly in the account,ACCOUNT_PROFILE,english,calibration,V7:ACCOUNT_PROFILE:english:5,AI-assisted V7 direct phrase
+khate ki maloomat kahan milti hai,ACCOUNT_PROFILE,roman_urdu,calibration,V7:ACCOUNT_PROFILE:roman_urdu:5,AI-assisted V7 direct phrase
+profile name change karna hai,ACCOUNT_PROFILE,mixed,calibration,V7:ACCOUNT_PROFILE:mixed:5,AI-assisted V7 direct phrase
+where is the forgotten password option,PASSWORD_RESET,english,calibration,V7:PASSWORD_RESET:english:5,AI-assisted V7 direct phrase
+mera dakhle wala lafz gum ho gaya,PASSWORD_RESET,roman_urdu,calibration,V7:PASSWORD_RESET:roman_urdu:5,AI-assisted V7 direct phrase
+reset link for login chahiye,PASSWORD_RESET,mixed,calibration,V7:PASSWORD_RESET:mixed:5,AI-assisted V7 direct phrase
+send my issue to a human representative,SUPPORT,english,calibration,V7:SUPPORT:english:5,AI-assisted V7 direct phrase
+app mein kharabi ki khabar deni hai,SUPPORT,roman_urdu,calibration,V7:SUPPORT:roman_urdu:5,AI-assisted V7 direct phrase
+app error ke liye helpdesk kahan hai,SUPPORT,mixed,calibration,V7:SUPPORT:mixed:5,AI-assisted V7 direct phrase
+translate a sentence into French,OUT_OF_DOMAIN,english,calibration,V7:OUT_OF_DOMAIN:english:5,AI-assisted V7 direct phrase
+aaj ka mausam kaisa hai,OUT_OF_DOMAIN,roman_urdu,calibration,V7:OUT_OF_DOMAIN:roman_urdu:5,AI-assisted V7 direct phrase
+movie ki story summarize karo,OUT_OF_DOMAIN,mixed,calibration,V7:OUT_OF_DOMAIN:mixed:5,AI-assisted V7 direct phrase

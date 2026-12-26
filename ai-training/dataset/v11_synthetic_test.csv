@@ -1,0 +1,81 @@
+text,intent,language,split,family,provenance
+good morning assistant are you online,GREETING,english,v11_synthetic,V11:GREETING:v11_synthetic:english:0,AI-assisted V11 direct phrase
+salam nova hazir ho,GREETING,roman_urdu,v11_synthetic,V11:GREETING:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+thanks for clearing that up,THANKS,english,v11_synthetic,V11:THANKS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+ap ki rehnumai ka dil se shukria,THANKS,roman_urdu,v11_synthetic,V11:THANKS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+where is the guide to using QueueNova,HELP,english,v11_synthetic,V11:HELP:v11_synthetic:english:0,AI-assisted V11 direct phrase
+is nizam se faida uthane ka tareeqa batao,HELP,roman_urdu,v11_synthetic,V11:HELP:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+I am leaving the conversation now,GOODBYE,english,v11_synthetic,V11:GOODBYE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+ab rukhsat chahta hun phir milenge,GOODBYE,roman_urdu,v11_synthetic,V11:GOODBYE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+did reception already announce the number on my ticket,TOKEN_STATUS,english,v11_synthetic,V11:TOKEN_STATUS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+kya ustad ne meri bari ka elan kar diya,TOKEN_STATUS,roman_urdu,v11_synthetic,V11:TOKEN_STATUS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+how many other tickets are in front of mine,QUEUE_POSITION,english,v11_synthetic,V11:QUEUE_POSITION:v11_synthetic:english:0,AI-assisted V11 direct phrase
+mujh se agay bari walon ki tadaad batao,QUEUE_POSITION,roman_urdu,v11_synthetic,V11:QUEUE_POSITION:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+should I leave and return later or is my turn soon,WAITING_TIME,english,v11_synthetic,V11:WAITING_TIME:v11_synthetic:english:0,AI-assisted V11 direct phrase
+main kafi der se bari ka muntazir hun aur kab tak,WAITING_TIME,roman_urdu,v11_synthetic,V11:WAITING_TIME:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+add a waiting ticket for my car right now,JOIN_QUEUE,english,v11_synthetic,V11:JOIN_QUEUE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+gaari ki aaj wali bari darj kar do,JOIN_QUEUE,roman_urdu,v11_synthetic,V11:JOIN_QUEUE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+please remove the number I am waiting under,CANCEL_TOKEN,english,v11_synthetic,V11:CANCEL_TOKEN:v11_synthetic:english:0,AI-assisted V11 direct phrase
+mera intezar wala naam ab qatar se nikal dein,CANCEL_TOKEN,roman_urdu,v11_synthetic,V11:CANCEL_TOKEN:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+can I retrieve the queue ticket from a previous visit,TOKEN_HISTORY,english,v11_synthetic,V11:TOKEN_HISTORY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+pichlay mahine jo bariyan li thin unki tafseel chahiye,TOKEN_HISTORY,roman_urdu,v11_synthetic,V11:TOKEN_HISTORY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+put me down for a maintenance visit on a later date,BOOK_APPOINTMENT,english,v11_synthetic,V11:BOOK_APPOINTMENT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+aglay mahine aane ke liye mere naam waqt muqarrar karo,BOOK_APPOINTMENT,roman_urdu,v11_synthetic,V11:BOOK_APPOINTMENT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+check the date and time of my existing reservation,APPOINTMENT_STATUS,english,v11_synthetic,V11:APPOINTMENT_STATUS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri aane ki tay shuda tareekh aur ghari batao,APPOINTMENT_STATUS,roman_urdu,v11_synthetic,V11:APPOINTMENT_STATUS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+change the time of the visit I have already arranged,RESCHEDULE_APPOINTMENT,english,v11_synthetic,V11:RESCHEDULE_APPOINTMENT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri muqarrar mulaqat ko kisi aglay din par le jao,RESCHEDULE_APPOINTMENT,roman_urdu,v11_synthetic,V11:RESCHEDULE_APPOINTMENT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+remove the visit that is booked for later this month,CANCEL_APPOINTMENT,english,v11_synthetic,V11:CANCEL_APPOINTMENT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri aglay pir ki pakki mulaqat mansookh kar dein,CANCEL_APPOINTMENT,roman_urdu,v11_synthetic,V11:CANCEL_APPOINTMENT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+can a vehicle inspection be reserved at half past two,SLOT_AVAILABILITY,english,v11_synthetic,V11:SLOT_AVAILABILITY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+kal nashtay ke baad koi muqarrar karne wala waqt khali hai,SLOT_AVAILABILITY,roman_urdu,v11_synthetic,V11:SLOT_AVAILABILITY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+where is the list of my past scheduled appointments,APPOINTMENT_HISTORY,english,v11_synthetic,V11:APPOINTMENT_HISTORY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+pichli dafa jo mulaqat tay ki thi uski tareekh chahiye,APPOINTMENT_HISTORY,roman_urdu,v11_synthetic,V11:APPOINTMENT_HISTORY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+I have purchased a second car and need to record it,REGISTER_VEHICLE,english,v11_synthetic,V11:REGISTER_VEHICLE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri nai sawari abhi khate mein nahi usay shamil karein,REGISTER_VEHICLE,roman_urdu,v11_synthetic,V11:REGISTER_VEHICLE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+find the information for all the vehicles in my account,VIEW_VEHICLES,english,v11_synthetic,V11:VIEW_VEHICLES:v11_synthetic:english:0,AI-assisted V11 direct phrase
+pehle se mere naam par likhi hui sawariyan samne lao,VIEW_VEHICLES,roman_urdu,v11_synthetic,V11:VIEW_VEHICLES:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+the model of my registered van needs correcting,EDIT_VEHICLE,english,v11_synthetic,V11:EDIT_VEHICLE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+mere khate mein likhi hui gaari ka rang tabdeel kar do,EDIT_VEHICLE,roman_urdu,v11_synthetic,V11:EDIT_VEHICLE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+retire the car that is no longer registered with me,REMOVE_VEHICLE,english,v11_synthetic,V11:REMOVE_VEHICLE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+jo sawari mein kisi aur ko de chuka hun usay fehrist se nikalo,REMOVE_VEHICLE,roman_urdu,v11_synthetic,V11:REMOVE_VEHICLE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+retrieve the details of work finished on my vehicle last winter,SERVICE_HISTORY,english,v11_synthetic,V11:SERVICE_HISTORY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri sawari ki pehle ho chuki marammat ki tafseel do,SERVICE_HISTORY,roman_urdu,v11_synthetic,V11:SERVICE_HISTORY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+is the technician still working on my vehicle or can I collect it,SERVICE_STATUS,english,v11_synthetic,V11:SERVICE_STATUS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri gaari wapas lene ke liye tayyar ho chuki hai kya,SERVICE_STATUS,roman_urdu,v11_synthetic,V11:SERVICE_STATUS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+what maintenance and repair options are listed in your catalogue,SERVICE_LIST,english,v11_synthetic,V11:SERVICE_LIST:v11_synthetic:english:0,AI-assisted V11 direct phrase
+markaz par gaariyon ke liye tamam muhayya kaam bata dein,SERVICE_LIST,roman_urdu,v11_synthetic,V11:SERVICE_LIST:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+what is the listed charge for replacing a battery,SERVICE_PRICE,english,v11_synthetic,V11:SERVICE_PRICE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+pahiye ki jaanch karwane ka kitna kharcha ayega,SERVICE_PRICE,roman_urdu,v11_synthetic,V11:SERVICE_PRICE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+once the vehicle enters a bay how long does tyre balancing take,SERVICE_DURATION,english,v11_synthetic,V11:SERVICE_DURATION:v11_synthetic:english:0,AI-assisted V11 direct phrase
+gaari ki marammat shuru ho jaye to kitne waqt mein mukammal hogi,SERVICE_DURATION,roman_urdu,v11_synthetic,V11:SERVICE_DURATION:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+will you be able to carry out this particular service on a pickup,SERVICE_COMPATIBILITY,english,v11_synthetic,V11:SERVICE_COMPATIBILITY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+kya is kaam ke liye choti tijarati gaari munasib hai,SERVICE_COMPATIBILITY,roman_urdu,v11_synthetic,V11:SERVICE_COMPATIBILITY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+which service bay is designated for my current appointment,BAY_ASSIGNMENT,english,v11_synthetic,V11:BAY_ASSIGNMENT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri bari ke kaam ki jagah ka number bata dein,BAY_ASSIGNMENT,roman_urdu,v11_synthetic,V11:BAY_ASSIGNMENT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+does the workshop currently have an unoccupied repair bay,BAY_AVAILABILITY,english,v11_synthetic,V11:BAY_AVAILABILITY:v11_synthetic:english:0,AI-assisted V11 direct phrase
+is waqt kaam ke liye kitne khanay khaali paray hain,BAY_AVAILABILITY,roman_urdu,v11_synthetic,V11:BAY_AVAILABILITY:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+will I be turned away if I visit without reserving a slot,WALK_IN,english,v11_synthetic,V11:WALK_IN:v11_synthetic:english:0,AI-assisted V11 direct phrase
+agar pehle se waqt na liya ho to bhi markaz ja sakta hun,WALK_IN,roman_urdu,v11_synthetic,V11:WALK_IN:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+bring up the code that proves my appointment at reception,QR_PASS,english,v11_synthetic,V11:QR_PASS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+aane par tasdeeq ke liye dikhane wali parchi chahiye,QR_PASS,roman_urdu,v11_synthetic,V11:QR_PASS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+have I missed any updates sent by the service center,NOTIFICATIONS,english,v11_synthetic,V11:NOTIFICATIONS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+mere naam par bheji gayi tamam nayi ittilaat dekhao,NOTIFICATIONS,roman_urdu,v11_synthetic,V11:NOTIFICATIONS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+disable the automatic reminder for my upcoming visit,REMINDER_SETTINGS,english,v11_synthetic,V11:REMINDER_SETTINGS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri bari se pehle yaad dilane ki pasand tabdeel karein,REMINDER_SETTINGS,roman_urdu,v11_synthetic,V11:REMINDER_SETTINGS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+which other garages can I select in this app,CENTER_LIST,english,v11_synthetic,V11:CENTER_LIST:v11_synthetic:english:0,AI-assisted V11 direct phrase
+is sahulat se juray huay tamam markazon ke naam batao,CENTER_LIST,roman_urdu,v11_synthetic,V11:CENTER_LIST:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+how do I ring the reception of my selected service center,CENTER_CONTACT,english,v11_synthetic,V11:CENTER_CONTACT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+is markaz ke zimmedar se rabta karne ka number dein,CENTER_CONTACT,roman_urdu,v11_synthetic,V11:CENTER_CONTACT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+give me the street and area of the service center I chose,CENTER_ADDRESS,english,v11_synthetic,V11:CENTER_ADDRESS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+mujhe is markaz tak jane ke liye sahi jagah bata dein,CENTER_ADDRESS,roman_urdu,v11_synthetic,V11:CENTER_ADDRESS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+until what hour is the service desk open today,OPENING_HOURS,english,v11_synthetic,V11:OPENING_HOURS:v11_synthetic:english:0,AI-assisted V11 direct phrase
+markaz shaam ko kis ghari band ho jata hai,OPENING_HOURS,roman_urdu,v11_synthetic,V11:OPENING_HOURS:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+where can I check the name and phone saved on my account,ACCOUNT_PROFILE,english,v11_synthetic,V11:ACCOUNT_PROFILE:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri zaati tafseel mein jo naam likha hai usay durust karo,ACCOUNT_PROFILE,roman_urdu,v11_synthetic,V11:ACCOUNT_PROFILE:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+I forgot the secret used to sign into my account,PASSWORD_RESET,english,v11_synthetic,V11:PASSWORD_RESET:v11_synthetic:english:0,AI-assisted V11 direct phrase
+dakhil hone ke liye naya khufia lafz kis tarah banaun,PASSWORD_RESET,roman_urdu,v11_synthetic,V11:PASSWORD_RESET:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+who can investigate a technical problem with my account,SUPPORT,english,v11_synthetic,V11:SUPPORT:v11_synthetic:english:0,AI-assisted V11 direct phrase
+meri shikayat sunne wala zimmedar kaun hai,SUPPORT,roman_urdu,v11_synthetic,V11:SUPPORT:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase
+teach me how to make a paper airplane,OUT_OF_DOMAIN,english,v11_synthetic,V11:OUT_OF_DOMAIN:v11_synthetic:english:0,AI-assisted V11 direct phrase
+sardiyon mein poday kis tarah ugaye jate hain,OUT_OF_DOMAIN,roman_urdu,v11_synthetic,V11:OUT_OF_DOMAIN:v11_synthetic:roman_urdu:0,AI-assisted V11 direct phrase

@@ -1,0 +1,41 @@
+intent,text,language
+ACCOUNT_PROFILE,The surname on my profile is wrong. Where do I correct it?,english
+APPOINTMENT_HISTORY,pichlay jumay se pehle jo waqt liye thay unka record chahiye,roman_urdu
+APPOINTMENT_STATUS,I forgot the date of my next reserved visit. Could you check it?,english
+BAY_ASSIGNMENT,meri gaari ko workshop mein station konsa allot hua,mixed
+BAY_AVAILABILITY,How many workstations are currently empty at this center?,english
+BOOK_APPOINTMENT,Monday ko tyre check ka appointment reserve karwana hai,mixed
+CANCEL_APPOINTMENT,budh ko gaari dikhane ka jo waqt liya tha usay radd kar dein,roman_urdu
+CANCEL_TOKEN,I need to leave the line before my number is called.,english
+CENTER_ADDRESS,workshop ka location pin ya poora address send karo,mixed
+CENTER_CONTACT,markaz se seedhi baat karne ke liye kis number par milaoon,roman_urdu
+CENTER_LIST,Can I see a directory of participating garages rather than individual repair jobs?,english
+EDIT_VEHICLE,garage mein purani vehicle entry ka model year update karna hai,mixed
+GOODBYE,"I'll leave the conversation here, see you next time.",english
+GREETING,"Hello there, nice to meet you!",english
+HELP,is cheez ko istemal karne ka tareeqa shuru se samjha dein,roman_urdu
+JOIN_QUEUE,aaj gaari ki bari ke liye parchi bana dein,roman_urdu
+NOTIFICATIONS,Where can I read the alerts that arrived while I was away?,english
+OPENING_HOURS,dukan shaam mein kis baje tak khuli rehti hai,roman_urdu
+OUT_OF_DOMAIN,mere physics exam ke liye electricity ke numericals solve karo,mixed
+PASSWORD_RESET,login ka password bhool gaya reset email chahiye,mixed
+QR_PASS,Bring up the machine-readable check-in code for my reservation.,english
+QUEUE_POSITION,mere aagay ab kitni bariyan reh gayi hain,roman_urdu
+REGISTER_VEHICLE,my second bike ko garage mein register karwa do,mixed
+REMINDER_SETTINGS,How do I change which booking reminders are sent to me?,english
+REMOVE_VEHICLE,jo gaari ab meri nahi usay meri fehrist se hata dein,roman_urdu
+RESCHEDULE_APPOINTMENT,meri existing booking ko Thursday afternoon shift karo,mixed
+SERVICE_COMPATIBILITY,Does the workshop accept small commercial vans for this particular repair?,english
+SERVICE_DURATION,gaari ki jaanch shuru ho jaye to mukammal hone mein kitna waqt lagta hai,roman_urdu
+SERVICE_HISTORY,meri Civic ke completed maintenance records dekhne hain,mixed
+SERVICE_LIST,I'd like to browse the kinds of maintenance work this garage provides.,english
+SERVICE_PRICE,wheel balancing ki fees rupees mein kitni hai,mixed
+SERVICE_STATUS,"Can I collect my car yet, or is the repair still underway?",english
+SLOT_AVAILABILITY,Are there any unreserved inspection times between 2 and 4 tomorrow?,english
+SUPPORT,app ki technical complaint kisi support agent ko bhejni hai,mixed
+THANKS,thanks nova kaafi useful info thi,mixed
+TOKEN_HISTORY,Can I retrieve the ticket numbers from my earlier trips to the garage?,english
+TOKEN_STATUS,meri aaj wali parchi ki mojooda halat kya hai,roman_urdu
+VIEW_VEHICLES,registered vehicle profiles ki list open kar do,mixed
+WAITING_TIME,Should I come back in twenty minutes or is the delay expected to be longer?,english
+WALK_IN,bina pehle waqt liye seedha gaari lekar aaon to kaam ho sakta hai,roman_urdu

@@ -67,7 +67,7 @@ final class CatalogEditor {
     void service(String org,ServiceModel model,Runnable refresh){
         DialogServiceEditorBinding b=DialogServiceEditorBinding.inflate(owner.getLayoutInflater());
         CheckBox[] types={b.typeCar,b.typeMotorcycle,b.typeSuv,b.typeVan,b.typePickup,b.typeOther};
-        if(model==null){b.serviceDuration.setText("30");b.serviceCapacity.setText("20");b.servicePrice.setText("0");b.typeCar.setChecked(true);b.allowAppointments.setChecked(true);b.allowWalkIns.setChecked(true);b.serviceActive.setChecked(true);}
+        if(model==null){b.serviceDuration.setText(com.ubaid.queuepilot.R.string.default_service_duration);b.serviceCapacity.setText(com.ubaid.queuepilot.R.string.default_service_capacity);b.servicePrice.setText(com.ubaid.queuepilot.R.string.default_service_price);b.typeCar.setChecked(true);b.allowAppointments.setChecked(true);b.allowWalkIns.setChecked(true);b.serviceActive.setChecked(true);}
         else{
             b.serviceName.setText(model.getName());b.serviceDescription.setText(model.getDescription());b.serviceCategory.setText(model.getCategory());
             b.servicePrice.setText(model.getPriceMinorUnits()==null?"":BigDecimal.valueOf(model.getPriceMinorUnits(),2).toPlainString());
@@ -81,6 +81,7 @@ final class CatalogEditor {
             String name=value(b.serviceName),desc=value(b.serviceDescription),category=value(b.serviceCategory);
             Long price=CatalogManagementPolicy.price(value(b.servicePrice)),duration=CatalogManagementPolicy.integer(value(b.serviceDuration),5,480),capacity=CatalogManagementPolicy.integer(value(b.serviceCapacity),1,1000);
             boolean ap=b.allowAppointments.isChecked(),walk=b.allowWalkIns.isChecked(),active=b.serviceActive.isChecked();
+            if(ap&&duration!=null&&duration>60){error(b.formError,"Online appointments currently support services up to 60 minutes. Use walk-ins for longer jobs until scheduling is upgraded.");return null;}
             if(!CatalogManagementPolicy.service(name,desc,category,price,duration,capacity,selected,ap,walk,active)){error(b.formError,"Check name/category, price (0–1,000,000 PKR), duration, daily limit and vehicle types. Active services must accept at least one booking method.");return null;}
             return repository.saveService(org,model==null?null:model.getServiceId(),model==null?null:model.getUpdatedAt(),name,desc,category,price,duration,capacity,selected,ap,walk,active);
         },refresh);

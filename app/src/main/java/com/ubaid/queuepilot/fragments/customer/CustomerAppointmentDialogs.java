@@ -56,7 +56,7 @@ final class CustomerAppointmentDialogs {
             selected[0]=null;times.removeAllViews();summary.setText(com.ubaid.queuepilot.R.string.qa_message_choose_an_available_time);picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(false);
             for(AppointmentSlotModel slot:rows){
                 Chip chip=choice(times,format(slot.getStartTime(),"h:mm a")+" – "+format(slot.getEndTime(),"h:mm a"));
-                chip.setOnClickListener(v->{if(!valid(picker))return;selected[0]=slot;times.check(chip.getId());summary.setText(time(slot.getStartTime())+"\nEnds: "+time(slot.getEndTime()));picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(true);});
+                chip.setOnClickListener(v->{if(!valid(picker))return;selected[0]=slot;times.check(chip.getId());summary.setText(owner.getString(R.string.slot_summary_format,time(slot.getStartTime()),time(slot.getEndTime())));picker.getButton(DialogInterface.BUTTON_POSITIVE).setEnabled(true);});
             }
         };
         boolean first=true;

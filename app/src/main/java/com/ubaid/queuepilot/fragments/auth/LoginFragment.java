@@ -287,7 +287,7 @@ public final class LoginFragment extends Fragment {
         }
         visible(binding.rolePicker, picker);
         if (picker) { binding.tvAuthTitle.setText(com.ubaid.queuepilot.R.string.qa_message_choose_your_workspace); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_select_the_role_for_your_authorized_account); }
-        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText("Sign in • " + ("ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_use_the_credentials_for_this_workspace); }
+        else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText(getString(R.string.auth_sign_in_role, "ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_use_the_credentials_for_this_workspace); }
         visible(binding.btnPrimary,!picker);
         visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);

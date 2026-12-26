@@ -1,0 +1,582 @@
+[
+  {
+    "id": 29,
+    "text": "address de do aur contact info bhi",
+    "input_state": {},
+    "expected_mode": "MULTI_PLAN",
+    "required_intents": [
+      "CENTER_ADDRESS",
+      "CENTER_CONTACT"
+    ],
+    "actual": {
+      "mode": "MULTI_PLAN",
+      "intents": [
+        "CENTER_ADDRESS",
+        "CENTER_CONTACT"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Read both fields for selected authorized center; never invent values.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 51,
+    "text": "datail main batao",
+    "input_state": {
+      "last_intent": "PASSWORD_RESET"
+    },
+    "expected_mode": "EXPLAIN_PREVIOUS",
+    "required_intents": [
+      "PASSWORD_RESET"
+    ],
+    "actual": {
+      "mode": "EXPLAIN_PREVIOUS",
+      "intents": [
+        "PASSWORD_RESET"
+      ],
+      "entities": {},
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Explain prior intent without replaying actions.",
+      "state": {
+        "last_intent": "PASSWORD_RESET"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 53,
+    "text": "especially sports cars",
+    "input_state": {
+      "last_intent": "OUT_OF_DOMAIN"
+    },
+    "expected_mode": "REDIRECT",
+    "required_intents": [
+      "OUT_OF_DOMAIN"
+    ],
+    "actual": {
+      "mode": "REDIRECT",
+      "intents": [
+        "OUT_OF_DOMAIN"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Continue scope boundary; no general automotive advice.",
+      "state": {
+        "last_intent": "OUT_OF_DOMAIN"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 62,
+    "text": "didnt understand",
+    "input_state": {
+      "last_intent": "JOIN_QUEUE"
+    },
+    "expected_mode": "EXPLAIN_PREVIOUS",
+    "required_intents": [
+      "JOIN_QUEUE"
+    ],
+    "actual": {
+      "mode": "EXPLAIN_PREVIOUS",
+      "intents": [
+        "JOIN_QUEUE"
+      ],
+      "entities": {},
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Explain prior intent without replaying actions.",
+      "state": {
+        "last_intent": "JOIN_QUEUE"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 69,
+    "text": "how to access",
+    "input_state": {
+      "last_intent": "BAY_AVAILABILITY"
+    },
+    "expected_mode": "EXPLAIN_PREVIOUS",
+    "required_intents": [
+      "BAY_AVAILABILITY"
+    ],
+    "actual": {
+      "mode": "EXPLAIN_PREVIOUS",
+      "intents": [
+        "BAY_AVAILABILITY"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Guide user to previous feature, without replaying an action.",
+      "state": {
+        "last_intent": "BAY_AVAILABILITY"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 73,
+    "text": "car wash",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "SERVICE_LIST",
+        "SERVICE_COMPATIBILITY",
+        "BOOK_APPOINTMENT"
+      ],
+      "entities": {
+        "service_candidates": [
+          "car wash"
+        ]
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Ask whether user needs service information, suitability or a booking.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 74,
+    "text": "car repair",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "SERVICE_LIST",
+        "SERVICE_COMPATIBILITY",
+        "BOOK_APPOINTMENT"
+      ],
+      "entities": {
+        "service_candidates": [
+          "car repair"
+        ]
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Ask whether user needs service information, suitability or a booking.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 75,
+    "text": "broken mirrors",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "SERVICE_LIST",
+        "SERVICE_COMPATIBILITY",
+        "BOOK_APPOINTMENT"
+      ],
+      "entities": {
+        "service_candidates": [
+          "mirrors"
+        ]
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Ask whether user needs service information, suitability or a booking.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 80,
+    "text": "book appointments of car repair check availabl services by 4 in evening",
+    "input_state": {},
+    "expected_mode": "MULTI_PLAN",
+    "required_intents": [
+      "SLOT_AVAILABILITY",
+      "BOOK_APPOINTMENT"
+    ],
+    "actual": {
+      "mode": "MULTI_PLAN",
+      "intents": [
+        "SLOT_AVAILABILITY",
+        "BOOK_APPOINTMENT"
+      ],
+      "entities": {
+        "service_candidates": [
+          "car repair"
+        ],
+        "time_candidates": [
+          "16:00"
+        ]
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Check actual availability; date and service selection required.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 81,
+    "text": "which appointments close by 6 pm or opn at 2am",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [
+      "OPENING_HOURS",
+      "SLOT_AVAILABILITY"
+    ],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "OPENING_HOURS",
+        "SLOT_AVAILABILITY"
+      ],
+      "entities": {
+        "time_candidates": [
+          "18:00",
+          "02:00"
+        ]
+      },
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Distinguish business hours from appointment availability.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 82,
+    "text": "i wasnt able to rach on time",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [
+      "TOKEN_STATUS",
+      "APPOINTMENT_STATUS"
+    ],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "TOKEN_STATUS",
+        "APPOINTMENT_STATUS"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Ask which visit or token was missed.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 83,
+    "text": "my token has experid how to renew",
+    "input_state": {},
+    "expected_mode": "MULTI_PLAN",
+    "required_intents": [
+      "TOKEN_STATUS",
+      "JOIN_QUEUE"
+    ],
+    "actual": {
+      "mode": "MULTI_PLAN",
+      "intents": [
+        "TOKEN_STATUS",
+        "JOIN_QUEUE"
+      ],
+      "entities": {},
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Verify status first; a new token may be required, not an automatic renewal.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 87,
+    "text": "my car is damaged",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "SERVICE_LIST",
+        "SERVICE_COMPATIBILITY",
+        "BOOK_APPOINTMENT"
+      ],
+      "entities": {},
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Ask whether user needs service information, suitability or a booking.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 92,
+    "text": "date change karni ha",
+    "input_state": {
+      "last_intent": "VIEW_VEHICLES"
+    },
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "EDIT_VEHICLE",
+        "RESCHEDULE_APPOINTMENT"
+      ],
+      "entities": {},
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Which date? Official vehicle registration date may not be editable.",
+      "state": {
+        "last_intent": "VIEW_VEHICLES"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 94,
+    "text": "model 2021 karo",
+    "input_state": {
+      "last_intent": "EDIT_VEHICLE"
+    },
+    "expected_mode": "DRAFT_ACTION",
+    "required_intents": [
+      "EDIT_VEHICLE"
+    ],
+    "actual": {
+      "mode": "DRAFT_ACTION",
+      "intents": [
+        "EDIT_VEHICLE"
+      ],
+      "entities": {
+        "requested_model_year": 2021
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Model year candidate; choose vehicle, validate and confirm before editing.",
+      "state": {
+        "last_intent": "EDIT_VEHICLE"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 95,
+    "text": "maine konsa color rakkhnay ka bola tha",
+    "input_state": {
+      "last_intent": "EDIT_VEHICLE",
+      "requested_color": "black"
+    },
+    "expected_mode": "RECALL_REQUEST",
+    "required_intents": [
+      "EDIT_VEHICLE"
+    ],
+    "actual": {
+      "mode": "RECALL_REQUEST",
+      "intents": [
+        "EDIT_VEHICLE"
+      ],
+      "entities": {
+        "previously_requested_color": "black"
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Recall requested value only; not evidence of a saved change.",
+      "state": {
+        "last_intent": "EDIT_VEHICLE",
+        "requested_color": "black"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 96,
+    "text": "vehicle registration update ho gai ha ya ni",
+    "input_state": {
+      "last_intent": "EDIT_VEHICLE"
+    },
+    "expected_mode": "VERIFY_RECORD",
+    "required_intents": [
+      "VIEW_VEHICLES"
+    ],
+    "actual": {
+      "mode": "VERIFY_RECORD",
+      "intents": [
+        "VIEW_VEHICLES"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Check authorized backend record; cannot infer write success from chat.",
+      "state": {
+        "last_intent": "VIEW_VEHICLES"
+      }
+    },
+    "passed": true
+  },
+  {
+    "id": 97,
+    "text": "book appointment for vehicl modification analyze token and tell me my turn",
+    "input_state": {},
+    "expected_mode": "MULTI_PLAN",
+    "required_intents": [
+      "BOOK_APPOINTMENT",
+      "TOKEN_STATUS"
+    ],
+    "actual": {
+      "mode": "MULTI_PLAN",
+      "intents": [
+        "BOOK_APPOINTMENT",
+        "TOKEN_STATUS"
+      ],
+      "entities": {
+        "service_candidates": [
+          "modification"
+        ]
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Keep booking draft separate from authorized token lookup; ask missing date, vehicle and center.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 98,
+    "text": "when is my turn",
+    "input_state": {},
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "WAITING_TIME",
+        "TOKEN_STATUS",
+        "SERVICE_DURATION"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Clarify whether waiting, turn status or repair duration.",
+      "state": {}
+    },
+    "passed": true
+  },
+  {
+    "id": 100,
+    "text": "how much time",
+    "input_state": {
+      "last_intent": "QUEUE_POSITION"
+    },
+    "expected_mode": "CLARIFY",
+    "required_intents": [],
+    "actual": {
+      "mode": "CLARIFY",
+      "intents": [
+        "WAITING_TIME",
+        "TOKEN_STATUS",
+        "SERVICE_DURATION"
+      ],
+      "entities": {},
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Clarify whether waiting, turn status or repair duration.",
+      "state": {
+        "last_intent": "QUEUE_POSITION"
+      }
+    },
+    "passed": true
+  },
+  {
+    "text": "latest 5 to 10 tokens",
+    "expected_entity": {
+      "history_count_range": [
+        5,
+        10
+      ]
+    },
+    "actual": {
+      "mode": "READ_OR_EXPLAIN",
+      "intents": [
+        "TOKEN_HISTORY"
+      ],
+      "entities": {
+        "history_count_range": [
+          5,
+          10
+        ]
+      },
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Plan only; no network or write executed.",
+      "state": {
+        "last_intent": "TOKEN_HISTORY"
+      }
+    },
+    "passed": true
+  },
+  {
+    "text": "open at 2am and close at 6 pm",
+    "expected_entity": {
+      "time_candidates": [
+        "02:00",
+        "18:00"
+      ]
+    },
+    "actual": {
+      "mode": "READ_OR_EXPLAIN",
+      "intents": [
+        "OPENING_HOURS"
+      ],
+      "entities": {
+        "time_candidates": [
+          "02:00",
+          "18:00"
+        ]
+      },
+      "confirmation_required": false,
+      "execution_performed": false,
+      "note": "Plan only; no network or write executed.",
+      "state": {
+        "last_intent": "OPENING_HOURS"
+      }
+    },
+    "passed": true
+  },
+  {
+    "text": "vehicle color black kar do",
+    "expected_entity": {
+      "requested_color": "black"
+    },
+    "actual": {
+      "mode": "DRAFT_ACTION",
+      "intents": [
+        "EDIT_VEHICLE"
+      ],
+      "entities": {
+        "requested_color": "black"
+      },
+      "confirmation_required": true,
+      "execution_performed": false,
+      "note": "Requested color only; choose vehicle and confirm before editing.",
+      "state": {
+        "requested_color": "black",
+        "last_intent": "EDIT_VEHICLE"
+      }
+    },
+    "passed": true
+  }
+]

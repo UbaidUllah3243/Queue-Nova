@@ -77,10 +77,12 @@ public final class NovaWorkspaceUi {
         String lower=title.toLowerCase(Locale.ROOT);
         boolean pending=lower.startsWith("loading")||lower.startsWith("checking")||lower.startsWith("verifying");
         b.cardProgress.setVisibility(pending?View.VISIBLE:View.GONE);
-        b.cardIcon.setImageResource(icon(label));
+        boolean aiCard=tag.equals("NOVA AI")||tag.equals("AI");
+        b.cardIcon.setImageResource(aiCard?R.drawable.ic_v2_ai_signature:icon(label));
         int[] tone=tone(tag);int fill=color(c,tone[0]),ink=color(c,tone[1]);
         if(hero){fill=Color.rgb(60,64,125);ink=Color.rgb(165,243,252);}
-        b.cardIcon.setBackground(rounded(c,fill,13));b.cardIcon.setImageTintList(ColorStateList.valueOf(ink));
+        b.cardIcon.setBackground(rounded(c,fill,13));
+        b.cardIcon.setImageTintList(aiCard?null:ColorStateList.valueOf(ink));
         b.cardEyebrow.setBackground(rounded(c,fill,8));
         b.cardPanel.setBackground(hero?ContextCompat.getDrawable(c,R.drawable.bg_nova_hero):null);
         int padding=dp(c,hero?19:16);b.cardPanel.setPadding(padding,padding,padding,padding);
@@ -170,7 +172,13 @@ public final class NovaWorkspaceUi {
     }
     public static void setting(LinearLayout parent,String title,String body,int icon,Runnable action){
         com.ubaid.queuepilot.databinding.ItemNovaSettingBinding b=com.ubaid.queuepilot.databinding.ItemNovaSettingBinding.inflate(LayoutInflater.from(parent.getContext()),parent,false);
-        b.settingTitle.setText(title);b.settingBody.setText(body);b.settingIcon.setImageResource(icon);b.getRoot().setOnClickListener(v->action.run());parent.addView(b.getRoot());
+        b.settingTitle.setText(title);b.settingBody.setText(body);b.settingIcon.setImageResource(icon);
+        if(icon==R.drawable.ic_v2_ai_signature){
+            b.settingIcon.setImageTintList(null);
+            int pad=dp(parent.getContext(),4);
+            b.settingIcon.setPadding(pad,pad,pad,pad);
+        }
+        b.getRoot().setOnClickListener(v->action.run());parent.addView(b.getRoot());
     }
     public static void secondary(ItemDashboardCardBinding row,String label,Runnable action){
         row.cardActionSecondary.setText(label);row.cardActionSecondary.setVisibility(View.VISIBLE);row.cardActionSecondary.setOnClickListener(v->action.run());

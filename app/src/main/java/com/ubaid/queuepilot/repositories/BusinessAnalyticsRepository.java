@@ -18,7 +18,16 @@ public final class BusinessAnalyticsRepository extends BaseRepository {
         if(!Objects.equals(user,uid())){out.setResult(sessionResult(user,null));return;}
         if(index==COLLECTIONS.length){out.setResult(sessionResult(user,report));return;}
         try {
-            Query q=collection(COLLECTIONS[index]).whereEqualTo("organizationId",org).orderBy(FieldPath.documentId()).limit(PAGE_LIMIT);
+            Query q=collection(COLLECTIONS[index]).whereEqualTo("organizationId",org);
+            String timeField=index==0?"createdAt":index==1?"startTime":index==3?"completedAt":null;
+            if(timeField!=null){
+                q=q.whereGreaterThanOrEqualTo(timeField,new Timestamp(new java.util.Date(report.window.start)))
+                    .whereLessThan(timeField,new Timestamp(new java.util.Date(report.window.end))).orderBy(timeField);
+            }else if(index==4){
+                q=q.whereGreaterThanOrEqualTo("serviceDate",report.window.days.get(0))
+                    .whereLessThanOrEqualTo("serviceDate",report.window.days.get(report.window.days.size()-1)).orderBy("serviceDate");
+            }else q=q.orderBy(FieldPath.documentId());
+            q=q.limit(PAGE_LIMIT);
             if(last!=null)q=q.startAfter(last);
             q.get(Source.SERVER).addOnCompleteListener(done->{
                 if(!Objects.equals(user,uid())){out.setResult(sessionResult(user,null));return;}

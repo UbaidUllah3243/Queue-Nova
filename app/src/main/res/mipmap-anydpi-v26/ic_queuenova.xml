@@ -7,4 +7,7 @@
     <foreground
         android:drawable="@drawable/ic_queuenova_logo" />
 
+    <monochrome
+        android:drawable="@drawable/ic_queuenova_monochrome" />
+
 </adaptive-icon>

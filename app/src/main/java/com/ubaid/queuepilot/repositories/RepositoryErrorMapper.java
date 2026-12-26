@@ -45,7 +45,9 @@ public final class RepositoryErrorMapper {
                 case UNAVAILABLE:
                 case DEADLINE_EXCEEDED: return fail(RepositoryError.NETWORK, "Unable to confirm the operation. Check your connection and refresh before retrying.");
                 case RESOURCE_EXHAUSTED: return fail(RepositoryError.RATE_LIMITED, "Service limit reached. Try again later.");
-                case FAILED_PRECONDITION: return fail(RepositoryError.PRECONDITION_FAILED, "The operation requires a valid database state or index.");
+                case FAILED_PRECONDITION:
+                    android.util.Log.w("QueueNovaFirestore", "Firestore precondition failed; inspect deployed indexes and rules.", error);
+                    return fail(RepositoryError.PRECONDITION_FAILED, "This section is temporarily unavailable. Ask your service center administrator to verify the database configuration.");
                 case INVALID_ARGUMENT: return fail(RepositoryError.INVALID_INPUT, "Invalid request.");
                 case CANCELLED: return fail(RepositoryError.CANCELLED, "Operation cancelled.");
                 case DATA_LOSS: return fail(RepositoryError.INVALID_DATA, "Unable to read the stored data.");

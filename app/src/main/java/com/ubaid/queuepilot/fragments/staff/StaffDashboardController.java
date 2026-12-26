@@ -46,7 +46,6 @@ public final class StaffDashboardController {
     private final com.ubaid.queuepilot.fragments.shared.PassScannerDialogs scanner;
     private final com.ubaid.queuepilot.fragments.shared.NovaPassDialogs passes;
     private String chosenQueueDay;
-    private final TokenRepository tokens = new TokenRepository();
     private final AppointmentRepository appointments = new AppointmentRepository();
     private final CounterRepository counters = new CounterRepository();
     private final NotificationRepository notifications = new NotificationRepository();
@@ -148,11 +147,6 @@ public final class StaffDashboardController {
         row.cardAction.setOnClickListener(v -> { if (click != null && valid(request)) click.run(); });
         NovaWorkspaceUi.primary(row);
     }
-    private void searchable(ItemDashboardCardBinding row, String... fields) {
-        StringBuilder combined = new StringBuilder();
-        for (String field : fields) if (field != null) combined.append(field).append(' ');
-        searchRows.put(row.getRoot(), combined.toString()); filter();
-    }
     private void registerRow(View view,String status,Timestamp start,String... fields) {
         StringBuilder combined=new StringBuilder();
         for(String field:fields)if(field!=null)combined.append(field).append(' ');
@@ -215,7 +209,8 @@ public final class StaffDashboardController {
         }
         card("UNAVAILABLE", "Couldn't load these records", error(result), "Retry", () -> open(page));
     }
-    private void open(Page next) {
+    private void open(Page requested) {
+        final Page next = requested == Page.AI && !com.ubaid.queuepilot.constants.NovaFeatures.AI_READY ? Page.HOME : requested;
         scanner.close(); walkIns.close(); passes.close();
         visitDialogs.close();
         queueDialogs.close();
@@ -226,8 +221,8 @@ public final class StaffDashboardController {
         if(primary) { lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.staff_home;break;case QUEUES: id=R.id.staff_queues;break;case VISITS: id=R.id.staff_visits;break;case BAYS: id=R.id.staff_bays;break;case MORE: id=R.id.staff_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
         ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
         ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
-        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
-        ui.dashAi.setVisibility(next==Page.AI?View.GONE:View.VISIBLE);
+        ui.dashTheme.setVisibility(View.GONE);
+        ui.dashAi.setVisibility(com.ubaid.queuepilot.constants.NovaFeatures.AI_READY && next != Page.AI ? View.VISIBLE : View.GONE);
         if(page!=next){statusFilter="All";visitDateFilter="All dates";}
         page = next; generation++; clear();
         suppressSearch = true; ui.dashSearch.setText(""); suppressSearch = false;
@@ -237,17 +232,20 @@ public final class StaffDashboardController {
         heading("Staff workspace", "Checking your service center access…");
         card("SECURE WORKSPACE", "Verifying access…", "Loading server-confirmed records.", null, null);
         if (!StaffDashboardPolicy.validId(org)) { unavailable("Invalid service center ID."); return; }
-        request(users.getMyProfile(), profile -> {
+        Task<RepositoryResult<UserModel>> profileTask=users.getMyProfile();
+        Task<RepositoryResult<MembershipModel>> membershipTask=memberships.getMyMembership(org);
+        Task<RepositoryResult<OrganizationModel>> organizationTask=organizations.getOrganization(org);
+        request(profileTask, profile -> {
             if (!uid.equals(profile.getUid()) || !"STAFF".equals(profile.getRole()) || !"ACTIVE".equals(profile.getAccountStatus())) {
                 unavailable("Your staff account is not active."); return;
             }
-            request(memberships.getMyMembership(org), member -> {
+            request(membershipTask, member -> {
                 if (!AccountAccessPolicy.membershipAllowed(uid, org, "STAFF", member.getUserId(), member.getOrganizationId(), member.getRole(), member.getIsActive())) {
                     unavailable("No matching active staff membership."); return;
                 }
                 assigned = StaffDashboardPolicy.visibleAssignments(member.getAssignedServiceIds());
                 if (!StaffDashboardPolicy.assigned(assigned, selectedService)) { selectedService = assigned.isEmpty()?null:assigned.get(0); serviceName = null; queueId = null; queueDay = null; }
-                request(organizations.getOrganization(org), organization -> {
+                request(organizationTask, organization -> {
                     if (!org.equals(organization.getOrganizationId()) || !Boolean.TRUE.equals(organization.getIsActive()) || !"AUTOMOTIVE".equals(organization.getIndustry())) {
                         unavailable("This service center is not active."); return;
                     }
@@ -370,7 +368,7 @@ public final class StaffDashboardController {
                 for (TokenModel t : list) {
                     if (!org.equals(t.getOrganizationId()) || !selectedService.equals(t.getServiceId()) || !queueId.equals(t.getQueueId())) continue;
                     String number = text(t.getTokenNumber(), "Token"), status = text(t.getStatus(), "Unknown status");
-                    String body=text(t.getVehicleLabel(),"Vehicle not specified")+" • "+("WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay reference: "+t.getCounterId());
+                    String body=text(t.getVehicleLabel(),"Vehicle not specified")+" • "+("WALK_IN".equals(t.getSource())?"Walk-in":"Online")+"\nCreated: "+date(t.getCreatedAt())+(t.getCounterId()==null?"":"\nBay assigned");
                     ItemDashboardCardBinding row=card(status,number,body,QueueOperatorPolicy.processing(q.getStatus())?"Manage token":null,()->queueDialogs.token(org,selectedService,queueId,t,()->open(Page.TOKENS)));compact(row);
                     if("WALK_IN".equals(t.getSource())&&com.ubaid.queuepilot.utils.PassPolicy.tokenActive(t.getStatus())&&StaffDashboardPolicy.validId(t.getTokenId())){final int req=generation;NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(req))passes.show("T",t.getTokenId(),number);});}
                     registerRow(row.getRoot(),status,null,status,number,body);
@@ -419,11 +417,11 @@ public final class StaffDashboardController {
             boolean narrow=owner.getResources().getConfiguration().screenWidthDp<360||owner.getResources().getConfiguration().fontScale>1.2f;int columns=narrow?1:2;
             for(CounterModel c:list){if(!scopedBay(c,selectedService))continue;
                 if(count%columns==0){line=new LinearLayout(owner.requireContext());line.setOrientation(LinearLayout.HORIZONTAL);line.setWeightSum(columns);ui.dashContent.addView(line,new LinearLayout.LayoutParams(-1,-2));bayRows.add(line);}
-                String title=text(c.getCounterName(),"Service bay"),status=bayStatus(c),type=text(c.getCounterType(),"Bay type unavailable");
+                String title=text(c.getCounterName(),"Service bay"),status=bayStatus(c),type="Service bay";
                 View tile=owner.getLayoutInflater().inflate(R.layout.item_staff_bay_tile,line,false);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);lp.setMargins(dp(3),0,dp(3),dp(8));line.addView(tile,lp);count++;
                 android.widget.TextView nameView=tile.findViewById(R.id.staffBayName),state=tile.findViewById(R.id.staffBayState),detail=tile.findViewById(R.id.staffBayDetail);
-                nameView.setText(title);state.setText(status);detail.setText(type+(uid.equals(c.getAssignedStaffId())?" • Assigned to you":""));
+                nameView.setText(title);state.setText(status);detail.setText(uid.equals(c.getAssignedStaffId())?owner.getString(R.string.staff_bay_assigned,type):type);
                 int tone="Available".equals(status)?R.color.nova_good:"Occupied".equals(status)?R.color.nova_secondary:R.color.nova_warn;
                 int ink=androidx.core.content.ContextCompat.getColor(owner.requireContext(),tone);state.setTextColor(ink);((com.google.android.material.card.MaterialCardView)tile).setStrokeColor(ink);
                 final int req=generation;tile.setOnClickListener(v->{if(valid(req))new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle(title).setMessage(status+"\n"+type+"\n"+(Boolean.TRUE.equals(c.getIsActive())?"Active":"Inactive")+(uid.equals(c.getAssignedStaffId())?" • Assigned to you":"")+"\n"+(c.getCurrentTokenId()==null?"No reserved token":"Reserved token: "+c.getCurrentTokenId())+"\nUpdated: "+date(c.getUpdatedAt())).setPositiveButton("Close",null).show();});
@@ -452,7 +450,7 @@ public final class StaffDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
         NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
-        NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+org,R.drawable.ic_nova_wrench,changeOrganization);
+        NovaWorkspaceUi.setting(ui.dashContent,"Service center","Authorized center: "+text(orgName,org),R.drawable.ic_nova_wrench,changeOrganization);
         NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
         NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
@@ -467,14 +465,25 @@ public final class StaffDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Workspace");
         NovaWorkspaceUi.setting(ui.dashContent,"Queues","Manage assigned queues",R.drawable.ic_staff_queue,()->{if(valid(request))open(Page.QUEUES);});
         NovaWorkspaceUi.setting(ui.dashContent,"Visits","View assigned appointments",R.drawable.ic_nova_bookings,()->{if(valid(request))open(Page.VISITS);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your workspace assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
+        if (com.ubaid.queuepilot.constants.NovaFeatures.AI_READY) NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your workspace assistant",R.drawable.ic_v2_ai_signature,()->{if(valid(request))open(Page.AI);});
         NovaWorkspaceUi.section(ui.dashContent,"Account");
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
         NovaWorkspaceUi.setting(ui.dashContent,"Staff account","Profile and workspace settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.ACCOUNT);});
     }
     private void ai() {
         heading("Nova AI", "Your service assistant");
-        View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);
-        ui.dashContent.addView(chat);
+        final int req = generation;
+        com.ubaid.queuepilot.ai.NovaChat.show(owner, ui.dashContent, uid, "STAFF", org, selectedService, () -> valid(req), destination -> {
+            if (!valid(req)) return;
+            switch (destination) {
+                case "BAYS": open(Page.BAYS); break;
+                case "QUEUES":
+                case "OPERATIONS": open(Page.QUEUES); break;
+                case "VISITS": open(Page.VISITS); break;
+                case "NOTIFICATIONS": open(Page.NOTIFICATIONS); break;
+                case "ACCOUNT": open(Page.ACCOUNT); break;
+                default: open(Page.HOME);
+            }
+        });
     }
 }

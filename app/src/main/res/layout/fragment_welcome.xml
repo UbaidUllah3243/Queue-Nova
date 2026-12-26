@@ -201,6 +201,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
 
+                    android:visibility="gone"
                     android:text="@string/welcome_feature_ai" />
 
             </com.google.android.material.chip.ChipGroup>

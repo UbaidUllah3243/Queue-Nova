@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+    android:orientation="vertical" android:padding="16dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/history_title"
+        android:textAppearance="@style/TextAppearance.QueueNova.HeadingLarge" android:textColor="?attr/colorOnSurface"/>
+    <TextView android:id="@+id/historyStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:layout_marginBottom="12dp" android:textColor="?attr/colorOnSurfaceVariant"
+        android:accessibilityLiveRegion="polite" android:text="@string/history_loading"/>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/historyList" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/historyLoad" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/history_load_more" android:textAllCaps="false"/>
+</LinearLayout>

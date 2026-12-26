@@ -101,7 +101,32 @@ service cloud.firestore {
       match /memberships/{uid} {
         allow get: if active() && (own(uid) || admin(org));
         allow list: if limited() && admin(org);
-        // Privileged provisioning is console/trusted-admin only at this stage.
+        // Only service permissions of an existing active staff member may change.
+        // Append exactly one existing, active, same-organization service; revoke
+        // exactly one existing permission. No role, identity or status changes.
+        function oldAssignments() { return resource.data.get('assignedServiceIds', []); }
+        function newAssignments() { return request.resource.data.assignedServiceIds; }
+        function validAddedService(id) {
+          let path = /databases/$(database)/documents/services/$(id);
+          return id is string && exists(path) && get(path).data.serviceId == id
+            && get(path).data.organizationId == org && get(path).data.isActive == true;
+        }
+        function assignmentChange() {
+          let old = oldAssignments();
+          let next = newAssignments();
+          return old is list && next is list && next.size() <= 50
+            && next.toSet().size() == next.size()
+            && ((next.size() == old.size() + 1
+                && next == old.concat([next[old.size()]])
+                && validAddedService(next[old.size()]))
+              || (next.size() == old.size() - 1 && old.hasAll(next)));
+        }
+        allow update: if catalogAdmin(org) && resource.data.role == 'STAFF'
+          && resource.data.isActive == true && resource.data.userId == uid
+          && resource.data.organizationId == org
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assignedServiceIds'])
+          && assignmentChange();
+        // Account provisioning and role changes remain trusted-admin only.
       }
     }
     match /services/{id} {
@@ -331,7 +356,7 @@ service cloud.firestore {
           || (t.status == 'SERVING' && n.status == 'COMPLETED'
             && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount + 1
             && next.currentServingNumber == old.currentServingNumber
-            && !exists(recordPath(t.tokenId)) && (t.source == 'WALK_IN' ? !existsAfter(recordPath(t.tokenId)) : existsAfter(recordPath(t.tokenId))))
+            && !exists(recordPath(t.tokenId)) && existsAfter(recordPath(t.tokenId)))
           || (t.status == 'CALLED' && n.status == 'NO_SHOW' && next.waitingCount == old.waitingCount && next.completedCount == old.completedCount
             && next.currentServingNumber == old.currentServingNumber))
         && (t.source == 'WALK_IN' || (matchingLock(id,t)
@@ -362,19 +387,23 @@ service cloud.firestore {
         && ((t.status == 'SERVING' && n.status == 'COMPLETED') || (t.status == 'CALLED' && n.status == 'NO_SHOW')
           || (t.status == 'WAITING' && n.status == 'CANCELLED'));
     }
+    function validOdometer(km) {
+      return km == null || (km is int && km >= 0 && km <= 10000000);
+    }
     function completionRecord(id,r) {
       let t = get(tokenPath(id)).data;
       let n = getAfter(tokenPath(id)).data;
       let q = getAfter(queuePath(t.queueId)).data;
       let keys = ['recordId','userId','vehicleId','organizationId','serviceId','tokenId','appointmentId','staffId','counterId','serviceName','serviceNotes','odometerKm','startedAt','completedAt','createdAt'];
-      return r.keys().hasAll(keys) && r.keys().hasOnly(keys)
-        && t.source == 'ONLINE' && t.userId is string && t.vehicleId is string && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
+      return r.keys().hasAll(keys) && r.keys().hasOnly(keys.concat(['vehicleLabel']))
+        && (guestToken(t) || (t.source == 'ONLINE' && t.userId is string && t.vehicleId is string))
+        && r.get('vehicleLabel',t.vehicleLabel) == t.vehicleLabel && operator(t.organizationId,t.serviceId) && t.status == 'SERVING' && n.status == 'COMPLETED'
         && q.mutationTokenId == id && q.updatedAt == request.time && n.completedAt == request.time
         && r.recordId == id && r.tokenId == id && r.userId == t.userId && r.vehicleId == t.vehicleId
         && r.organizationId == t.organizationId && r.serviceId == t.serviceId && r.appointmentId == t.appointmentId
         && r.counterId == t.counterId && r.staffId == request.auth.uid
         && r.serviceName == get(servicePath(t.serviceId)).data.name && textBetween(r.serviceNotes,0,1000)
-        && r.odometerKm == null && t.serviceStartedAt is timestamp && r.startedAt == t.serviceStartedAt && r.completedAt == request.time && r.createdAt == request.time;
+        && validOdometer(r.odometerKm) && t.serviceStartedAt is timestamp && r.startedAt == t.serviceStartedAt && r.completedAt == request.time && r.createdAt == request.time;
     }
 
     match /queues/{id} {
@@ -458,7 +487,7 @@ service cloud.firestore {
         return operator(d.organizationId,d.serviceId) && n.diff(d).affectedKeys().hasOnly(['status','updatedAt'])
           && ((d.status == 'CONFIRMED' && n.status == 'CHECKED_IN' && request.time >= d.startTime - duration.value(15,'m') && request.time < d.endTime)
           || (d.status == 'CONFIRMED' && n.status == 'NO_SHOW' && request.time >= d.endTime)
-          || (d.status == 'CHECKED_IN' && n.status == 'COMPLETED'));
+          || (d.status == 'CHECKED_IN' && n.status == 'COMPLETED' && !exists(recordPath(id)) && existsAfter(recordPath(id))));
       }
       function block(d,n) {
         return catalogAdmin(d.organizationId) && d.startTime > request.time && emptyVisit(d)
@@ -530,12 +559,35 @@ service cloud.firestore {
       allow update: if occupancyChange(resource.data,request.resource.data);
       allow update: if catalogAdmin(resource.data.organizationId) && resource.data.counterId == id
         && resource.data.currentTokenId == null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counterName','assignedStaffId','status','isActive','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counterName','assignedStaffId','status','isActive','updatedAt','supportedVehicleTypes'])
         && idleFields(request.resource.data)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['supportedVehicleTypes'])
+          || (!resource.data.isActive && request.resource.data.isActive && validService(request.resource.data)))
         && (!request.resource.data.isActive || resource.data.isActive || validService(request.resource.data));
     }
+    function visitCompletionRecord(id,r) {
+      let visitRef = /databases/$(database)/documents/scheduled_visits/$(id);
+      let d = get(visitRef).data;
+      let n = getAfter(visitRef).data;
+      let keys = ['recordId','userId','vehicleId','organizationId','serviceId','tokenId','appointmentId','staffId','counterId','serviceName','serviceNotes','odometerKm','startedAt','completedAt','createdAt'];
+      return r.keys().hasAll(keys) && r.keys().hasOnly(keys.concat(['vehicleLabel']))
+        && operator(d.organizationId,d.serviceId) && d.status == 'CHECKED_IN'
+        && n.status == 'COMPLETED' && n.updatedAt == request.time
+        && d.userId is string && d.vehicleId is string && d.appointmentId == id
+        && r.recordId == id && r.appointmentId == id && r.tokenId == null
+        && r.userId == d.userId && r.vehicleId == d.vehicleId
+        && r.organizationId == d.organizationId && r.serviceId == d.serviceId
+        && r.get('vehicleLabel',d.vehicleLabel) == d.vehicleLabel
+        && r.staffId == request.auth.uid && r.counterId == d.counterId
+        && r.serviceName == get(servicePath(d.serviceId)).data.name
+        && textBetween(r.serviceNotes,0,1000) && validOdometer(r.odometerKm)
+        && d.updatedAt is timestamp && r.startedAt == d.updatedAt
+        && r.completedAt == request.time && r.createdAt == request.time;
+    }
     match /service_records/{id} {
-      allow create: if completionRecord(id,request.resource.data);
+      allow create: if request.resource.data.tokenId == null
+        ? visitCompletionRecord(id,request.resource.data)
+        : completionRecord(id,request.resource.data);
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }
@@ -547,6 +599,17 @@ service cloud.firestore {
         && request.resource.data.isRead == true;
     }
     match /feedback/{id} {
+      function review(d) {
+        let r = get(recordPath(id)).data;
+        let keys = ['feedbackId','userId','organizationId','serviceId','referenceId','rating','comment','createdAt'];
+        return customer() && d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+          && r.recordId == id && r.userId == request.auth.uid && r.completedAt is timestamp
+          && d.feedbackId == id && d.referenceId == id && d.userId == request.auth.uid
+          && d.organizationId == r.organizationId && d.serviceId == r.serviceId
+          && d.rating is int && d.rating >= 1 && d.rating <= 5
+          && textBetween(d.comment,0,500) && d.createdAt == request.time;
+      }
+      allow create: if review(request.resource.data);
       allow get: if ownRecord() || serviceOperator();
       allow list: if limited() && (ownRecord() || serviceOperator());
     }

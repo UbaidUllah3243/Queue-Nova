@@ -30,7 +30,7 @@ public final class AppointmentOperationsDialogs {
     }
     public void visit(AppointmentModel a,Runnable refresh){
         close();if(!active())return;
-        if("CHECKED_IN".equals(a.getStatus())){confirm("Complete visit?","Confirm the scheduled vehicle service is finished.",()->repo.complete(a.getOrganizationId(),a.getServiceId(),a.getAppointmentId()),refresh);return;}
+        if("CHECKED_IN".equals(a.getStatus())){current=JobCompletionDialog.show(owner,String.valueOf(a.getVehicleLabel()),(notes,km)->repo.complete(a.getOrganizationId(),a.getServiceId(),a.getAppointmentId(),notes,km),refresh);return;}
         if(!"CONFIRMED".equals(a.getStatus()))return;
         String[] actions={"Check in customer","Mark no-show"};
         AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Manage appointment").setItems(actions,(x,i)->{

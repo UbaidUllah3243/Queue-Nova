@@ -1,0 +1,756 @@
+[
+  {
+    "name": "Queue context in English",
+    "passed": true,
+    "turns": [
+      {
+        "text": "check my token status",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "TOKEN_STATUS"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "TOKEN_STATUS"
+          ],
+          "message": "Open the relevant feature or retrieve authorized information.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "how many are ahead of me",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "QUEUE_POSITION"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CONTEXT_QUERY",
+          "intents": [
+            "QUEUE_POSITION"
+          ],
+          "message": "Check live queue position.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "how much longer",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CONTEXT_QUERY",
+          "intents": [
+            "WAITING_TIME"
+          ],
+          "message": "Check live queue estimate for the relevant token.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "start over",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "RESET",
+          "intents": [],
+          "message": "Conversation context cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Vehicle updates accumulate and reset",
+    "passed": true,
+    "turns": [
+      {
+        "text": "show my registered vehicles",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "VIEW_VEHICLES"
+          ],
+          "message": "Open the relevant feature or retrieve authorized information.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "make its color blue",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue"
+        },
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "Draft only. Select the correct record, verify details and review before submitting. Nothing has changed.",
+          "entities": {
+            "requested_color": "blue"
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "model year bhi 2022 krdo",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue",
+          "requested_model_year": 2022
+        },
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "Draft only. Select the correct record, verify details and review before submitting. Nothing has changed.",
+          "entities": {
+            "requested_color": "blue",
+            "requested_model_year": 2022
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "RECALL_REQUEST"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "previously_requested_color": "blue"
+        },
+        "actual": {
+          "mode": "RECALL_REQUEST",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "You previously requested blue. This is not a verified saved change.",
+          "entities": {
+            "previously_requested_color": "blue"
+          },
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "REVIEW_REQUIRED"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue",
+          "requested_model_year": 2022
+        },
+        "actual": {
+          "mode": "REVIEW_REQUIRED",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "Review the verified record and required details in the app before submitting. Nothing has been changed.",
+          "entities": {
+            "requested_color": "blue",
+            "requested_model_year": 2022
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "RESET",
+          "intents": [],
+          "message": "Conversation context cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "No such requested value in this session.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Availability and explicit draft",
+    "passed": true,
+    "turns": [
+      {
+        "text": "any slots available friday",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_day_text": "friday"
+        },
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "SLOT_AVAILABILITY"
+          ],
+          "message": "Retrieve authorized information for slot availability. Live records are not connected.",
+          "entities": {
+            "requested_day_text": "friday"
+          },
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "evening please",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_period": "evening"
+        },
+        "actual": {
+          "mode": "CONTEXT_QUERY",
+          "intents": [
+            "SLOT_AVAILABILITY"
+          ],
+          "message": "Check actual slots matching the requested date and time period.",
+          "entities": {
+            "requested_day_text": "friday",
+            "requested_period": "evening"
+          },
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "book but do not confirm",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Draft only. Select the correct record, verify details and review before submitting. Nothing has changed.",
+          "entities": {
+            "requested_day_text": "friday",
+            "requested_period": "evening"
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "do not book",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "DISCARD",
+          "intents": [],
+          "message": "No request will be submitted. Any pending draft is cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "yes",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Combined read requests",
+    "passed": true,
+    "turns": [
+      {
+        "text": "brake service price and workshop phone number",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "SERVICE_PRICE",
+          "CENTER_CONTACT"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "MULTI_PLAN",
+          "intents": [
+            "SERVICE_PRICE",
+            "CENTER_CONTACT"
+          ],
+          "message": "Retrieve authorized information for service price, center contact. Live records are not connected.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "appointment status and center address",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "APPOINTMENT_STATUS",
+          "CENTER_ADDRESS"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "MULTI_PLAN",
+          "intents": [
+            "APPOINTMENT_STATUS",
+            "CENTER_ADDRESS"
+          ],
+          "message": "Retrieve authorized information for appointment status, center address. Live records are not connected.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "External scope and reset",
+    "passed": true,
+    "turns": [
+      {
+        "text": "which laptop is best",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "REDIRECT",
+          "intents": [
+            "OUT_OF_DOMAIN"
+          ],
+          "message": "I can help with QueueNova services, vehicles, queues and appointments, not that external topic.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "especially a gaming one",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "REDIRECT",
+          "intents": [
+            "OUT_OF_DOMAIN"
+          ],
+          "message": "I can help with QueueNova services, vehicles, queues and appointments, not that external topic.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "show my token status",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "TOKEN_STATUS"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "TOKEN_STATUS"
+          ],
+          "message": "Open the relevant feature or retrieve authorized information.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "how many minutes",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CONTEXT_QUERY",
+          "intents": [
+            "WAITING_TIME"
+          ],
+          "message": "Check live queue estimate for the relevant token.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "No unintended writes",
+    "passed": true,
+    "turns": [
+      {
+        "text": "car wash",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "SERVICE_LIST",
+            "SERVICE_COMPATIBILITY",
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Which request do you mean?",
+          "entities": {
+            "service_candidates": [
+              "car wash"
+            ]
+          },
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "option 3",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "DRAFT_ACTION",
+          "intents": [
+            "BOOK_APPOINTMENT"
+          ],
+          "message": "Select the relevant record and review required details before confirmation.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": true
+        },
+        "passed": true
+      },
+      {
+        "text": "never mind",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "DISCARD",
+          "intents": [],
+          "message": "Pending request discarded. No changes made.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "do not cancel my appointment",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "DISCARD",
+          "intents": [],
+          "message": "No request will be submitted. Any pending draft is cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [],
+          "message": "What would you like to confirm? No action is pending.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous vehicle color",
+    "passed": true,
+    "turns": [
+      {
+        "text": "show my registered vehicles",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "READ_OR_EXPLAIN",
+          "intents": [
+            "VIEW_VEHICLES"
+          ],
+          "message": "Open the relevant feature or retrieve authorized information.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "change color to blue or green",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "Which single color should be requested?",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "actual": {
+          "mode": "RESET",
+          "intents": [],
+          "message": "Conversation context cleared.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {},
+        "actual": {
+          "mode": "CLARIFY",
+          "intents": [
+            "EDIT_VEHICLE"
+          ],
+          "message": "No such requested value in this session.",
+          "entities": {},
+          "execution_performed": false,
+          "confirmation_required": false
+        },
+        "passed": true
+      }
+    ]
+  }
+]

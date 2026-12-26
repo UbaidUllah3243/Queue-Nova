@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:padding="20dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/feedback_question" android:textColor="?attr/colorOnSurface"/>
+    <RadioGroup android:id="@+id/feedbackRating" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <RadioButton android:id="@+id/rating1" android:text="@string/feedback_rating_1" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <RadioButton android:id="@+id/rating2" android:text="@string/feedback_rating_2" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <RadioButton android:id="@+id/rating3" android:text="@string/feedback_rating_3" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <RadioButton android:id="@+id/rating4" android:text="@string/feedback_rating_4" android:layout_width="match_parent" android:layout_height="48dp"/>
+        <RadioButton android:id="@+id/rating5" android:text="@string/feedback_rating_5" android:layout_width="match_parent" android:layout_height="48dp"/>
+    </RadioGroup>
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.QueueNova.Input"
+        android:hint="@string/feedback_comment_hint" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/feedbackComment" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="textCapSentences|textMultiLine" android:maxLength="500" android:maxLines="3"/>
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

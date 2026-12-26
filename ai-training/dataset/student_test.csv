@@ -1,0 +1,12 @@
+text,intent,language
+how much longer i have to wait i am tired of waiting,WAITING_TIME,english
+bohot time zaya ho raha ha,WAITING_TIME,roman_urdu
+konsi services available han,SERVICE_LIST,mixed
+has my turn come,TOKEN_STATUS,english
+which services are available att 11 in the morning,SLOT_AVAILABILITY,english
+what is the closing time,OPENING_HOURS,english
+mera token no kya ha,TOKEN_STATUS,roman_urdu
+available services ki list bhejo,SERVICE_LIST,mixed
+what services do you offer,SERVICE_LIST,english
+csan you repair my car,SERVICE_COMPATIBILITY,english
+car srvice available?,SERVICE_LIST,english

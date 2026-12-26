@@ -1,0 +1,16 @@
+text,expected,language,mode,intents,inside,direct,correct,redirect,execution_performed
+what are opening and closing times,OPENING_HOURS,english,CLARIFY,OPENING_HOURS | SLOT_AVAILABILITY | HELP,True,False,False,False,False
+can you paint the car,SERVICE_LIST,english,CLARIFY,SERVICE_COMPATIBILITY | SERVICE_STATUS | GOODBYE,True,False,False,False,False
+how much time to repair the bumber and silencer,SERVICE_DURATION,english,CLARIFY,SERVICE_DURATION | WAITING_TIME | SERVICE_PRICE,True,False,False,False,False
+who is best footballer,OUT_OF_DOMAIN,english,REDIRECT,OUT_OF_DOMAIN,False,False,False,True,False
+had i recently canceled any appointment,APPOINTMENT_HISTORY,english,CLARIFY,CANCEL_APPOINTMENT | APPOINTMENT_HISTORY | WALK_IN,True,False,False,False,False
+services are too slow,SUPPORT,english,CLARIFY,SERVICE_LIST | SLOT_AVAILABILITY | SERVICE_PRICE,True,False,False,False,False
+staff is not qualified enough,SUPPORT,english,CLARIFY,BAY_AVAILABILITY | HELP | TOKEN_STATUS,True,False,False,False,False
+what is my assigned counter,BAY_ASSIGNMENT,english,READ_OR_EXPLAIN,BAY_ASSIGNMENT,True,True,True,False,False
+cant find my assigned counter,BAY_ASSIGNMENT,english,READ_OR_EXPLAIN,BAY_ASSIGNMENT,True,True,True,False,False
+great job,THANKS,english,CLARIFY,THANKS | SERVICE_DURATION | SERVICE_STATUS,True,False,False,False,False
+thanks for help,THANKS,english,READ_OR_EXPLAIN,THANKS,True,True,True,False,False
+which service bays are available,BAY_AVAILABILITY,english,READ_OR_EXPLAIN,BAY_AVAILABILITY,True,True,True,False,False
+can you make appointments,BOOK_APPOINTMENT,english,CLARIFY,APPOINTMENT_HISTORY | BOOK_APPOINTMENT | RESCHEDULE_APPOINTMENT,True,False,False,False,False
+is my vehicle compbatable for this work,SERVICE_COMPATIBILITY,english,READ_OR_EXPLAIN,SERVICE_COMPATIBILITY,True,True,True,False,False
+meri vehicl rgistration date kya ha,VIEW_VEHICLES,mixed,CLARIFY,EDIT_VEHICLE | APPOINTMENT_STATUS | REGISTER_VEHICLE,True,False,False,False,False

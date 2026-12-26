@@ -1,0 +1,126 @@
+QUEUENOVA — NOVA AI V17
+100 NATURAL USER MESSAGE DRAFTS
+
+AI-assisted rewrites for user revision and robustness testing.
+These are not independent human-authored test questions.
+Review and edit in your own words before use. Do not add real personal
+information, passwords or registration numbers. Keep the question numbers.
+No intent labels or answers are included.
+
+PART A — STANDALONE MESSAGES (80)
+
+1. where do i check the phone no on my account
+2. yar meri profile pe konsi email add hai?
+3. can i see the appointments i missed last month
+4. meri old bookings kidr milengi?
+5. my friday booking is still confirmed right?
+6. kal ki appointment abhi bhi active he?
+7. when the mechanic calls where do i park my car
+8. mujy konsa service bay allot hua hai
+9. Any repair bays free rn?
+10. abhi workshop me koi bay khali hai ya sab busy hain
+11. need to book a brake check for my civic this saturday
+12. kal subha alignment ki apointment krdo pls
+13. cant make it tomorrow, cancel my booking please
+14. friday wali booking cancel krni h
+15. i'm going home, remove me from the queue
+16. aj ka token cancel krdo yar
+17. where exactly is that workshop near the main road?
+18. center ki location send krna google map wali
+19. got a number i can call the workshop on?
+20. workshop ka contact no mil skta h?
+21. which of your workshops does AC servicing?
+22. mere qareeb konsa konsa service center hai
+23. my car is grey not silver, can u update that on my account
+24. meri gari ka model year 2020 kr do profile me
+25. alright thats it for today, see ya
+26. chalo theek hai phir milty Allah hafiz
+27. hey nova good evening
+28. Salam Nova kia haal hai
+29. what all can you help me with?
+30. tumse me kya kya krwa skta hun?
+31. put me in the queue for a tyre check pls
+32. bhai abhi queue me add krdo muje
+33. did i get any update from the workshop this morning
+34. jo notifications nai dekhi wo dikhao
+35. is the workshop closed at lunch time too?
+36. sunday ko kitne bje khulta hai center
+37. who won the last football worldcup
+38. dollar aj kitne ka chal rha hai
+39. forgot my passwrd and now i cant log in
+40. password bhool gya reset kesy kru
+41. where's the QR i need to show at reception?
+42. checkin wala qr kidr hai
+43. how many cars are before mine in the queue?
+44. ab line me mera konsa number hai?
+45. got another car recently, how do i add it here
+46. bike b register hoti hai is app me? kese
+47. can u notify me 10 mins before its my turn
+48. appointment reminders band krdo
+49. sold my old car so remove it from my vehicles pls
+50. meri corolla account se del krni hai
+51. can you shift my monday booking to wednesday afternoon
+52. meri apointment 3 bje se 5 bje wali krdo
+53. do you guys fix cooling systems on hybrid cars?
+54. automatic gari ki transmission bhi repair krty ho?
+55. wheel alignment me usually how long does it take?
+56. brake pads change krny me kitna time lge ga
+57. what work did you guys do on my car last time? can i see it
+58. last visit pe jo repair hui thi uska record chahiye
+59. do u guys do engine tuning as well
+60. denting painting bhi hoti hai yahan?
+61. how much just for changing the air filter, not including the part
+62. full car detailing ka kitna kharcha ayga
+63. is my car fixed yet or not?
+64. meri gari pe kaam shuru hua h abhi tak?
+65. any slots available tommorow after 5?
+66. saturday ko kis time ki booking mil skti hai
+67. check in bar bar fail ho raha hai, who do i contact?
+68. staff meri complaint sun hi nai rha me kis se baat kru ab
+69. thanks that actually helped alot
+70. boht shukria masla solve ho gya
+71. can u show my tokens from this week that ive used
+72. ab tak jo tokens liye hain unki history dikhao
+73. my token is still valid isnt it?
+74. aj ka token no yad nai aa rha bta do
+75. what cars have i got saved on my account
+76. meri kitni garian add hain account me?
+77. any idea how many more mins till my turn?
+78. yar meri bari me or kitni dair h
+79. do i really need to book or can i just come over?
+80. booking nhi ki hui direct workshop ajaun?
+
+PART B — CONVERSATION SCENARIOS (20 USER MESSAGES)
+Each group is a separate conversation. Preserve the order of turns.
+
+Scenario 1 — Ambiguous service request and booking
+81. yar gari ka ac theek nai chal rha
+82. hawa ati hai lekin cooling bilkul ni
+83. kal dopahar me koi slot free hai?
+84. book krna hai but abhi confirm mat krna
+
+Scenario 2 — Queue context and cancellation
+85. token zra check krna mera
+86. ab kitne log agay hain?
+87. acha or kitni dair
+88. choro yar queue se nikal do muje
+
+Scenario 3 — Vehicle editing and context recall
+89. meri saved gari dikhao zra
+90. uska colour white krdo
+91. model year b 2019 krna hai
+92. konsa colour btaya tha mene?
+
+Scenario 4 — Multiple requests and change of plan
+93. tyre service ka rate kya hai aur center ka number b send krna
+94. saturday ko kya kya slots free hain
+95. subha ka chahiye mujy
+96. actually rehne do abhi book na krna
+
+Scenario 5 — Out-of-domain and return to service context
+97. whats a good laptop for gaming
+98. gaming k liye processor konsa best rhega
+99. acha choro meri car ki booking pe wapis ao
+100. booking ka status btao aur workshop ki location bhi send krdo
+
+END — For genuinely independent evaluation, collect new human-authored questions without consulting these drafts or the training dataset. Keep the independent evaluation set separate from training.

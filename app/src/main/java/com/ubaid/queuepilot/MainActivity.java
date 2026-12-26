@@ -66,6 +66,11 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         configureWindowInsets();
+        boolean night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat bars=WindowCompat.getInsetsController(getWindow(),binding.getRoot());
+        bars.setAppearanceLightStatusBars(!night);
+        bars.setAppearanceLightNavigationBars(!night);
 
         // Avoid replaying the splash animation
         // when the Activity is recreated.
@@ -73,8 +78,8 @@ public class MainActivity extends AppCompatActivity {
 
             prepareSplashScreen();
             // The system exit callback is not guaranteed for every launch path.
-            binding.getRoot().postDelayed(this::startFormationAnimation, 400L);
-            binding.getRoot().postDelayed(splashTimeout, 3500L);
+            binding.getRoot().postDelayed(this::startFormationAnimation, 80L);
+            binding.getRoot().postDelayed(splashTimeout, 700L);
 
             splashScreen.setOnExitAnimationListener(
                     splashScreenViewProvider -> {
@@ -186,7 +191,7 @@ public class MainActivity extends AppCompatActivity {
         formationAnimator =
                 ValueAnimator.ofFloat(0f, 1f);
 
-        formationAnimator.setDuration(1250);
+        formationAnimator.setDuration(320);
 
         formationAnimator.setInterpolator(
                 new LinearInterpolator()
@@ -266,7 +271,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void finishSplashScreen() {
         if (splashOverlay == null) return;
-        splashOverlay.animate().alpha(0f).setDuration(180L).setStartDelay(250L)
+        splashOverlay.animate().alpha(0f).setDuration(100L).setStartDelay(0L)
                 .withEndAction(this::removeSplashImmediately).start();
     }
 

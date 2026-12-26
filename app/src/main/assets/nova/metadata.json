@@ -1,0 +1,11 @@
+{
+  "version": 15,
+  "model": "V15-contrast",
+  "threshold": 0.4,
+  "word_weight": 1.0,
+  "char_weight": 1.0,
+  "word_features": 10364,
+  "char_features": 13045,
+  "input_contract": "V7/V12 NFKC lowercase ASCII; 32 tokens, 48 chars per word; binary word uni/bigram and boundary char 2-5 grams; separate IDF/L2; concatenate; block weights folded into coefficients",
+  "tflite_exported": false
+}

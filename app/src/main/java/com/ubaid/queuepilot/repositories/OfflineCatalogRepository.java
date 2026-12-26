@@ -20,8 +20,8 @@ import java.util.function.Function;
 /** Explicit saved-catalog reads only. Never use saved data for access control or booking. */
 public final class OfflineCatalogRepository extends BaseRepository {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
-    private final Context context = manager.getFirebaseApp().getApplicationContext();
-    private final CatalogCache cache = new CatalogCache(context);
+    private final Context context = manager.getFirebaseApp() == null ? null : manager.getFirebaseApp().getApplicationContext();
+    private final CatalogCache cache = context == null ? null : new CatalogCache(context);
     private final OrganizationRepository organizations = new OrganizationRepository();
     private final ServiceRepository services = new ServiceRepository();
 

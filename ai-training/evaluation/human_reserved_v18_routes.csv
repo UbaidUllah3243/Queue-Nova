@@ -1,0 +1,22 @@
+text,expected,language,mode,intents,inside,direct,correct,redirect,execution_performed
+is the oil changing service availabe,SERVICE_LIST,english,CLARIFY,SERVICE_PRICE | SERVICE_LIST | CENTER_LIST,True,False,False,False,False
+i need to wash my car,SERVICE_LIST,english,CLARIFY,REGISTER_VEHICLE | BAY_ASSIGNMENT | RESCHEDULE_APPOINTMENT,True,False,False,False,False
+windshield is broken can you help,SERVICE_COMPATIBILITY,english,CLARIFY,HELP | THANKS | SUPPORT,True,False,False,False,False
+what is my token status,TOKEN_STATUS,english,READ_OR_EXPLAIN,TOKEN_STATUS,True,True,True,False,False
+can you tell me about weather,OUT_OF_DOMAIN,english,REDIRECT,OUT_OF_DOMAIN,False,False,False,True,False
+will it rain today,OUT_OF_DOMAIN,english,CLARIFY,WALK_IN | JOIN_QUEUE | WAITING_TIME,False,False,False,False,False
+car wash prices,SERVICE_PRICE,english,CLARIFY,SERVICE_LIST | SERVICE_COMPATIBILITY | BOOK_APPOINTMENT,True,False,False,False,False
+have i booked an appointment,APPOINTMENT_STATUS,english,CLARIFY,APPOINTMENT_STATUS | APPOINTMENT_HISTORY | CANCEL_APPOINTMENT,True,False,False,False,False
+token cancel karo,CANCEL_TOKEN,mixed,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+what is complain processs,SUPPORT,english,CLARIFY,HELP | SUPPORT | SERVICE_PRICE,True,False,False,False,False
+reschedule my current appointment,RESCHEDULE_APPOINTMENT,english,DRAFT_ACTION,RESCHEDULE_APPOINTMENT,True,True,True,False,False
+how much time till my work is finished,SERVICE_STATUS,english,CLARIFY,SERVICE_STATUS | SERVICE_DURATION | WAITING_TIME,True,False,False,False,False
+track my repair progress,SERVICE_STATUS,english,READ_OR_EXPLAIN,SERVICE_STATUS,True,True,True,False,False
+what is my profile info,ACCOUNT_PROFILE,english,READ_OR_EXPLAIN,ACCOUNT_PROFILE,True,True,True,False,False
+can you give me info about cars,OUT_OF_DOMAIN,english,CLARIFY,VIEW_VEHICLES | HELP | THANKS,False,False,False,False,False
+which vehicle is better one which use dieseelm or ptrol,OUT_OF_DOMAIN,english,CLARIFY,SERVICE_COMPATIBILITY | REMOVE_VEHICLE | SERVICE_STATUS,False,False,False,False,False
+bye,GOODBYE,english,READ_OR_EXPLAIN,GOODBYE,True,True,True,False,False
+show my registered vehicle,VIEW_VEHICLES,english,READ_OR_EXPLAIN,VIEW_VEHICLES,True,True,True,False,False
+kitni cars register han,VIEW_VEHICLES,mixed,CLARIFY,REGISTER_VEHICLE | VIEW_VEHICLES | WAITING_TIME,True,False,False,False,False
+can you cancel token,CANCEL_TOKEN,english,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+can you help m file a complain,SUPPORT,english,READ_OR_EXPLAIN,SUPPORT,True,True,True,False,False

@@ -1,0 +1,371 @@
+[
+  {
+    "name": "Queue context in English",
+    "turns": [
+      {
+        "text": "check my token status",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "TOKEN_STATUS"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "how many are ahead of me",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "QUEUE_POSITION"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "how much longer",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "start over",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Vehicle updates accumulate and reset",
+    "turns": [
+      {
+        "text": "show my registered vehicles",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "make its color blue",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue"
+        }
+      },
+      {
+        "text": "model year bhi 2022 krdo",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue",
+          "requested_model_year": 2022
+        }
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "RECALL_REQUEST"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "previously_requested_color": "blue"
+        }
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "REVIEW_REQUIRED"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "blue",
+          "requested_model_year": 2022
+        }
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Availability and explicit draft",
+    "turns": [
+      {
+        "text": "any slots available friday",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_day_text": "friday"
+        }
+      },
+      {
+        "text": "evening please",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_period": "evening"
+        }
+      },
+      {
+        "text": "book but do not confirm",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "do not book",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "yes",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Combined read requests",
+    "turns": [
+      {
+        "text": "brake service price and workshop phone number",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "SERVICE_PRICE",
+          "CENTER_CONTACT"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "appointment status and center address",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "APPOINTMENT_STATUS",
+          "CENTER_ADDRESS"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "External scope and reset",
+    "turns": [
+      {
+        "text": "which laptop is best",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "especially a gaming one",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "show my token status",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "TOKEN_STATUS"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "how many minutes",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "No unintended writes",
+    "turns": [
+      {
+        "text": "car wash",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "option 3",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "never mind",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "do not cancel my appointment",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {}
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous vehicle color",
+    "turns": [
+      {
+        "text": "show my registered vehicles",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "change color to blue or green",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {}
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {}
+      },
+      {
+        "text": "which color did i say",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {}
+      }
+    ]
+  }
+]

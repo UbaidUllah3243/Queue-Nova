@@ -1,0 +1,17 @@
+PASS Optional odometer
+PASS Zero odometer
+PASS Odometer upper boundary
+PASS Reject negative odometer
+PASS Reject excessive odometer
+PASS Reject null notes
+PASS Reject oversized notes
+PASS Serving can finish
+PASS Waiting cannot skip to completion
+PASS Terminal token cannot reopen
+PASS Capacity available
+PASS Capacity closed
+PASS One-day report
+PASS Half-open date range
+PASS Historic records excluded
+PASS Average timing
+16 checks passed

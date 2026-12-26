@@ -287,11 +287,13 @@ public final class AuthViewModel extends AndroidViewModel {
     }
     private void rejectRole() {
         com.ubaid.queuepilot.notifications.NovaAlerts.disable(getApplication());
+        com.ubaid.queuepilot.ai.NovaChat.clearSession();
         String oldUid=uid(); auth.signOut(); if(oldUid!=null)preferences.edit().remove("org_"+oldUid).apply(); profile=null; organizationId=""; organizationName=""; requestedRole=null; nextResendAt=0;
         publish(Mode.LOGIN,false,true,"This account is not authorized for the selected workspace. Choose the correct role and sign in again.","");
     }
     public void signOut() {
         if (busy()) return;
+        com.ubaid.queuepilot.ai.NovaChat.clearSession();
         String oldUid = uid();
         auth.signOut();
         if (oldUid != null) preferences.edit().remove("org_" + oldUid).apply();

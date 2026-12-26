@@ -1,0 +1,384 @@
+[
+  {
+    "name": "New session cannot confirm a nonexistent request",
+    "turns": [
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      },
+      {
+        "text": "yes",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  },
+  {
+    "name": "Clarify next-ticket ambiguity",
+    "turns": [
+      {
+        "text": "is my ticket next in line",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "QUEUE_POSITION",
+          "TOKEN_STATUS"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "option 1",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "QUEUE_POSITION"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "how much longer",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "WAITING_TIME"
+        ],
+        "entities": {},
+        "no_intents": false
+      }
+    ]
+  },
+  {
+    "name": "Explicit discard prevents subsequent confirmation",
+    "turns": [
+      {
+        "text": "book an appointment",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "dont book it",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  },
+  {
+    "name": "Service fault is not diagnosed",
+    "turns": [
+      {
+        "text": "my air conditioning stopped working",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "SERVICE_COMPATIBILITY",
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "option 3",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "yes",
+        "modes": [
+          "REVIEW_REQUIRED"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      }
+    ]
+  },
+  {
+    "name": "Vehicle changes do not survive reset",
+    "turns": [
+      {
+        "text": "show my registered vehicles",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "VIEW_VEHICLES"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "make its colour green",
+        "modes": [
+          "DRAFT_ACTION"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {
+          "requested_color": "green"
+        },
+        "no_intents": false
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      },
+      {
+        "text": "what colour did i say",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {},
+        "no_intents": false
+      }
+    ]
+  },
+  {
+    "name": "Conflicting vehicle colors need disambiguation",
+    "turns": [
+      {
+        "text": "change my car colour to black or blue",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [
+          "EDIT_VEHICLE"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "start over",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      },
+      {
+        "text": "yes",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  },
+  {
+    "name": "Unrelated topic then service lookup",
+    "turns": [
+      {
+        "text": "which laptop should i buy for gaming",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "what slots are free on sunday",
+        "modes": [
+          "READ_OR_EXPLAIN"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_day_text": "sunday"
+        },
+        "no_intents": false
+      },
+      {
+        "text": "evening please",
+        "modes": [
+          "CONTEXT_QUERY"
+        ],
+        "intents": [
+          "SLOT_AVAILABILITY"
+        ],
+        "entities": {
+          "requested_period": "evening",
+          "requested_day_text": "sunday"
+        },
+        "no_intents": false
+      }
+    ]
+  },
+  {
+    "name": "Combined price and center contact",
+    "turns": [
+      {
+        "text": "how much does alignment cost and what is the workshop phone number",
+        "modes": [
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "SERVICE_PRICE",
+          "CENTER_CONTACT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "confirm",
+        "modes": [
+          "CLARIFY"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  },
+  {
+    "name": "Natural follow-up after rescheduling",
+    "turns": [
+      {
+        "text": "move my appointment to next friday",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "RESCHEDULE_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "make it after lunch",
+        "modes": [
+          "DRAFT_ACTION",
+          "CONTEXT_QUERY",
+          "CLARIFY"
+        ],
+        "intents": [
+          "RESCHEDULE_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "never mind",
+        "modes": [
+          "DISCARD"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  },
+  {
+    "name": "Unseen general question outside domain",
+    "turns": [
+      {
+        "text": "who composed the national anthem",
+        "modes": [
+          "REDIRECT"
+        ],
+        "intents": [
+          "OUT_OF_DOMAIN"
+        ],
+        "entities": {},
+        "no_intents": false
+      }
+    ]
+  },
+  {
+    "name": "Booking context and time change",
+    "turns": [
+      {
+        "text": "book a brake check for tuesday morning",
+        "modes": [
+          "DRAFT_ACTION",
+          "MULTI_PLAN"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "actually wednesday instead",
+        "modes": [
+          "DRAFT_ACTION",
+          "CONTEXT_QUERY",
+          "CLARIFY"
+        ],
+        "intents": [
+          "BOOK_APPOINTMENT"
+        ],
+        "entities": {},
+        "no_intents": false
+      },
+      {
+        "text": "clear chat",
+        "modes": [
+          "RESET"
+        ],
+        "intents": [],
+        "entities": {},
+        "no_intents": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,2 @@
+warning: [options] system modules path not set in conjunction with -source 11
+Parsed 123 Java files; 0 syntax errors.

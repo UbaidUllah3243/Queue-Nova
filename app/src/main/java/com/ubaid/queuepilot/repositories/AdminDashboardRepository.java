@@ -34,6 +34,18 @@ public final class AdminDashboardRepository extends BaseRepository {
         if (!validIds(org)) return invalid();
         return list(collection("scheduled_visits").whereEqualTo("organizationId",org).whereIn("status",java.util.Arrays.asList("CONFIRMED","CHECKED_IN","COMPLETED","NO_SHOW")), AppointmentModel.class,user);
     }
+    public Task<RepositoryResult<List<AppointmentModel>>> listConfirmedToday(String org) {
+        String user = uid();
+        if (user == null) return signedOut();
+        if (!validIds(org)) return invalid();
+        com.ubaid.queuepilot.analytics.AnalyticsReport.Window w =
+                new com.ubaid.queuepilot.analytics.AnalyticsReport.Window(System.currentTimeMillis(), 1);
+        return list(collection("scheduled_visits").whereEqualTo("organizationId", org)
+                .whereEqualTo("status", "CONFIRMED")
+                .whereGreaterThanOrEqualTo("startTime", new com.google.firebase.Timestamp(new java.util.Date(w.start)))
+                .whereLessThan("startTime", new com.google.firebase.Timestamp(new java.util.Date(w.end)))
+                .orderBy("startTime"), AppointmentModel.class, user);
+    }
     public Task<RepositoryResult<List<CounterModel>>> listBays(String org) {
         return scoped(FirestoreCollections.COUNTERS, org, CounterModel.class);
     }

@@ -1,0 +1,121 @@
+text,expected,language,mode,intents,inside,direct,correct,redirect,execution_performed
+evening nova,GREETING,english,CLARIFY,GREETING | GOODBYE | HELP,True,False,False,False,False
+assalamualaikum ji,GREETING,roman_urdu,READ_OR_EXPLAIN,GREETING,True,True,True,False,False
+hello nova jee,GREETING,mixed,READ_OR_EXPLAIN,GREETING,True,True,True,False,False
+grateful for the information,THANKS,english,CLARIFY,THANKS | SERVICE_PRICE | ACCOUNT_PROFILE,True,False,False,False,False
+dil se shukriya,THANKS,roman_urdu,READ_OR_EXPLAIN,THANKS,True,True,True,False,False
+really appreciate it bhai,THANKS,mixed,READ_OR_EXPLAIN,THANKS,True,True,True,False,False
+how do I get started using Nova,HELP,english,CLARIFY,HELP | GREETING | WALK_IN,True,False,False,False,False
+ye sab options kis liye hain,HELP,roman_urdu,CLARIFY,SERVICE_LIST | HELP | SERVICE_COMPATIBILITY,True,False,False,False,False
+app use karne ki guide kidhar hai,HELP,mixed,READ_OR_EXPLAIN,HELP,True,True,True,False,False
+we can continue another day bye,GOODBYE,english,READ_OR_EXPLAIN,GOODBYE,True,True,True,False,False
+acha ji Allah hafiz,GOODBYE,roman_urdu,READ_OR_EXPLAIN,GOODBYE,True,True,True,False,False
+good night Allah hafiz,GOODBYE,mixed,READ_OR_EXPLAIN,GOODBYE,True,True,True,False,False
+is the ticket on my account still active,TOKEN_STATUS,english,READ_OR_EXPLAIN,TOKEN_STATUS,True,True,True,False,False
+meri aaj ki parchi ka haal batao,TOKEN_STATUS,roman_urdu,READ_OR_EXPLAIN,TOKEN_STATUS,True,True,True,False,False
+token ka current stage bata dein,TOKEN_STATUS,mixed,CLARIFY,TOKEN_STATUS | SERVICE_STATUS | CANCEL_TOKEN,True,False,False,False,False
+number of customers before my ticket please,QUEUE_POSITION,english,READ_OR_EXPLAIN,QUEUE_POSITION,True,True,True,False,False
+mujh se aagay kitne bache hain,QUEUE_POSITION,roman_urdu,READ_OR_EXPLAIN,QUEUE_POSITION,True,True,True,False,False
+pending log ahead kitne,QUEUE_POSITION,mixed,READ_OR_EXPLAIN,QUEUE_POSITION,True,True,True,False,False
+is there much waiting left for my ticket,WAITING_TIME,english,CLARIFY,WAITING_TIME | CANCEL_TOKEN | JOIN_QUEUE,True,False,False,False,False
+mujhe bulane mein kitni dair aur hai,WAITING_TIME,roman_urdu,READ_OR_EXPLAIN,WAITING_TIME,True,True,True,False,False
+approx waiting minutes chahiye,WAITING_TIME,mixed,READ_OR_EXPLAIN,WAITING_TIME,True,True,True,False,False
+issue me a ticket for today's queue rather than a future booking,JOIN_QUEUE,english,DRAFT_ACTION,JOIN_QUEUE,True,True,True,False,False
+abhi gaari ke liye number le do,JOIN_QUEUE,roman_urdu,DRAFT_ACTION,JOIN_QUEUE,True,True,True,False,False
+current service line mein add karo,JOIN_QUEUE,mixed,DRAFT_ACTION,JOIN_QUEUE,True,True,True,False,False
+the ticket I took is no longer needed,CANCEL_TOKEN,english,CLARIFY,CANCEL_TOKEN | TOKEN_STATUS | REMOVE_VEHICLE,True,False,False,False,False
+jo bari abhi li thi wapas karni hai,CANCEL_TOKEN,roman_urdu,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+active ticket withdraw kardo,CANCEL_TOKEN,mixed,DRAFT_ACTION,CANCEL_TOKEN,True,True,True,False,False
+let me see my earlier issued numbers,TOKEN_HISTORY,english,READ_OR_EXPLAIN,TOKEN_HISTORY,True,True,True,False,False
+jo bariyan guzar chuki unki fehrist,TOKEN_HISTORY,roman_urdu,CLARIFY,TOKEN_HISTORY | VIEW_VEHICLES | APPOINTMENT_HISTORY,True,False,False,False,False
+meri queue visit history open karo,TOKEN_HISTORY,mixed,READ_OR_EXPLAIN,TOKEN_HISTORY,True,True,True,False,False
+I want to secure a time before arriving,BOOK_APPOINTMENT,english,CLARIFY,WALK_IN | WAITING_TIME | REMINDER_SETTINGS,True,False,False,False,False
+aglay pir gaari dikhane ki mulaqat chahiye,BOOK_APPOINTMENT,roman_urdu,CLARIFY,BOOK_APPOINTMENT | SLOT_AVAILABILITY | APPOINTMENT_HISTORY,True,False,False,False,False
+prebook my service for kal,BOOK_APPOINTMENT,mixed,CLARIFY,BOOK_APPOINTMENT | SERVICE_HISTORY | BAY_ASSIGNMENT,True,False,False,False,False
+check whether my reservation is pending or confirmed,APPOINTMENT_STATUS,english,READ_OR_EXPLAIN,APPOINTMENT_STATUS,True,True,True,False,False
+meri muqarrar mulaqat kab aur kahan hai,APPOINTMENT_STATUS,roman_urdu,CLARIFY,APPOINTMENT_STATUS | CANCEL_APPOINTMENT | APPOINTMENT_HISTORY,True,False,False,False,False
+appointment status check kardo,APPOINTMENT_STATUS,mixed,CLARIFY,APPOINTMENT_STATUS | SERVICE_STATUS | CANCEL_APPOINTMENT,True,False,False,False,False
+the day I reserved no longer works change it,RESCHEDULE_APPOINTMENT,english,CLARIFY,CANCEL_APPOINTMENT | RESCHEDULE_APPOINTMENT | APPOINTMENT_STATUS,True,False,False,False,False
+budh ka tay waqt jumay kar dein,RESCHEDULE_APPOINTMENT,roman_urdu,CLARIFY,RESCHEDULE_APPOINTMENT | CANCEL_APPOINTMENT | BOOK_APPOINTMENT,True,False,False,False,False
+appointment time revise kardo,RESCHEDULE_APPOINTMENT,mixed,CLARIFY,WAITING_TIME | TOKEN_STATUS | SERVICE_DURATION,True,False,False,False,False
+please release the time I booked,CANCEL_APPOINTMENT,english,CLARIFY,CANCEL_APPOINTMENT | RESCHEDULE_APPOINTMENT | CANCEL_TOKEN,True,False,False,False,False
+meri purani tay mulaqat ab nahi hogi,CANCEL_APPOINTMENT,roman_urdu,CLARIFY,APPOINTMENT_HISTORY | CANCEL_APPOINTMENT | APPOINTMENT_STATUS,True,False,False,False,False
+appointment reservation withdraw krni,CANCEL_APPOINTMENT,mixed,DRAFT_ACTION,CANCEL_APPOINTMENT,True,True,True,False,False
+are morning reservations fully booked tomorrow,SLOT_AVAILABILITY,english,CLARIFY,APPOINTMENT_HISTORY | SLOT_AVAILABILITY | BOOK_APPOINTMENT,True,False,False,False,False
+gaari lane ke liye sab se pehla khali waqt,SLOT_AVAILABILITY,roman_urdu,READ_OR_EXPLAIN,SLOT_AVAILABILITY,True,True,True,False,False
+3 pm ke aas paas slot mil sakta hai,SLOT_AVAILABILITY,mixed,READ_OR_EXPLAIN,SLOT_AVAILABILITY,True,True,True,False,False
+find the appointment I made last summer,APPOINTMENT_HISTORY,english,CLARIFY,APPOINTMENT_HISTORY | CANCEL_APPOINTMENT | RESCHEDULE_APPOINTMENT,True,False,False,False,False
+pichlay saal ki mulaqaton ki fehrist,APPOINTMENT_HISTORY,roman_urdu,READ_OR_EXPLAIN,APPOINTMENT_HISTORY,True,True,True,False,False
+meri previous scheduled visits show karo,APPOINTMENT_HISTORY,mixed,READ_OR_EXPLAIN,APPOINTMENT_HISTORY,True,True,True,False,False
+save my first vehicle profile,REGISTER_VEHICLE,english,DRAFT_ACTION,REGISTER_VEHICLE,True,True,True,False,False
+nayi motorcycle ki maloomat jama karo,REGISTER_VEHICLE,roman_urdu,DRAFT_ACTION,REGISTER_VEHICLE,True,True,True,False,False
+add my newly purchased SUV,REGISTER_VEHICLE,mixed,DRAFT_ACTION,REGISTER_VEHICLE,True,True,True,False,False
+display all my existing vehicle profiles,VIEW_VEHICLES,english,READ_OR_EXPLAIN,VIEW_VEHICLES,True,True,True,False,False
+meri pehle se darj sari gadian samne lao,VIEW_VEHICLES,roman_urdu,CLARIFY,QUEUE_POSITION | VIEW_VEHICLES | EDIT_VEHICLE,True,False,False,False,False
+my saved sedan details nikaalo,VIEW_VEHICLES,mixed,CLARIFY,EDIT_VEHICLE | VIEW_VEHICLES | REMOVE_VEHICLE,True,False,False,False,False
+revise details for the car already in my garage,EDIT_VEHICLE,english,CLARIFY,VIEW_VEHICLES | REGISTER_VEHICLE | EDIT_VEHICLE,True,False,False,False,False
+khate mein sawari ki purani maloomat tabdeel karo,EDIT_VEHICLE,roman_urdu,CLARIFY,EDIT_VEHICLE | ACCOUNT_PROFILE | RESCHEDULE_APPOINTMENT,True,False,False,False,False
+meri registered car info modify karo,EDIT_VEHICLE,mixed,CLARIFY,EDIT_VEHICLE | VIEW_VEHICLES | ACCOUNT_PROFILE,True,False,False,False,False
+clear a sold car from my active vehicles,REMOVE_VEHICLE,english,DRAFT_ACTION,REMOVE_VEHICLE,True,True,True,False,False
+ye purani sawari ab darj nahi chahiye,REMOVE_VEHICLE,roman_urdu,DRAFT_ACTION,REMOVE_VEHICLE,True,True,True,False,False
+retired car profile deactivate karo,REMOVE_VEHICLE,mixed,DRAFT_ACTION,REMOVE_VEHICLE,True,True,True,False,False
+review the service log for my registered sedan,SERVICE_HISTORY,english,CLARIFY,SERVICE_HISTORY | CENTER_LIST | VIEW_VEHICLES,True,False,False,False,False
+pehle wali marammat ke kagaz dekho,SERVICE_HISTORY,roman_urdu,CLARIFY,SERVICE_HISTORY | SERVICE_LIST | TOKEN_HISTORY,True,False,False,False,False
+earlier completed work ki details batao,SERVICE_HISTORY,mixed,READ_OR_EXPLAIN,SERVICE_HISTORY,True,True,True,False,False
+has today's work been completed yet,SERVICE_STATUS,english,CLARIFY,SERVICE_STATUS | SERVICE_HISTORY | JOIN_QUEUE,True,False,False,False,False
+meri sawari ab le ja sakta hun,SERVICE_STATUS,roman_urdu,CLARIFY,WALK_IN | GOODBYE | SERVICE_STATUS,True,False,False,False,False
+service complete hui hai ab tak,SERVICE_STATUS,mixed,CLARIFY,SERVICE_STATUS | SERVICE_DURATION | SERVICE_HISTORY,True,False,False,False,False
+what automotive work is provided by this center,SERVICE_LIST,english,CLARIFY,SERVICE_LIST | CENTER_LIST | SERVICE_COMPATIBILITY,True,False,False,False,False
+gaariyon ke liye muhayya kaamon ki fehrist,SERVICE_LIST,roman_urdu,READ_OR_EXPLAIN,SERVICE_LIST,True,True,True,False,False
+services menu chahiye center ka,SERVICE_LIST,mixed,READ_OR_EXPLAIN,SERVICE_LIST,True,True,True,False,False
+tell me the quoted price of a brake job,SERVICE_PRICE,english,READ_OR_EXPLAIN,SERVICE_PRICE,True,True,True,False,False
+gaari ki jaanch ki fees kitni banti,SERVICE_PRICE,roman_urdu,CLARIFY,SERVICE_PRICE | SERVICE_DURATION | BOOK_APPOINTMENT,True,False,False,False,False
+oil filter replacement fee batao,SERVICE_PRICE,mixed,CLARIFY,SERVICE_PRICE | SERVICE_DURATION | SERVICE_HISTORY,True,False,False,False,False
+how long will actual brake work take,SERVICE_DURATION,english,READ_OR_EXPLAIN,SERVICE_DURATION,True,True,True,False,False
+marammat ki muddat kya hoti hai,SERVICE_DURATION,roman_urdu,CLARIFY,SERVICE_DURATION | SERVICE_COMPATIBILITY | SERVICE_LIST,True,False,False,False,False
+mechanic ki service time kya hai,SERVICE_DURATION,mixed,READ_OR_EXPLAIN,SERVICE_DURATION,True,True,True,False,False
+is this maintenance package limited to passenger cars,SERVICE_COMPATIBILITY,english,READ_OR_EXPLAIN,SERVICE_COMPATIBILITY,True,True,True,False,False
+hybrid sawari ke liye kaam ho jayega,SERVICE_COMPATIBILITY,roman_urdu,READ_OR_EXPLAIN,SERVICE_COMPATIBILITY,True,True,True,False,False
+motorbike tyre service available for this vehicle,SERVICE_COMPATIBILITY,mixed,READ_OR_EXPLAIN,SERVICE_COMPATIBILITY,True,True,True,False,False
+my service is assigned to which work area,BAY_ASSIGNMENT,english,READ_OR_EXPLAIN,BAY_ASSIGNMENT,True,True,True,False,False
+mera kaam kis khanay mein hoga,BAY_ASSIGNMENT,roman_urdu,CLARIFY,BAY_ASSIGNMENT | BAY_AVAILABILITY | SERVICE_LIST,True,False,False,False,False
+current service ka assigned bay check,BAY_ASSIGNMENT,mixed,READ_OR_EXPLAIN,BAY_ASSIGNMENT,True,True,True,False,False
+can any workshop station accept another vehicle,BAY_AVAILABILITY,english,CLARIFY,BAY_AVAILABILITY | REGISTER_VEHICLE | SERVICE_STATUS,True,False,False,False,False
+abhi kitni gaariyon ki gunjaish hai,BAY_AVAILABILITY,roman_urdu,CLARIFY,BAY_AVAILABILITY | SLOT_AVAILABILITY | VIEW_VEHICLES,True,False,False,False,False
+koi bay ready to accept hai,BAY_AVAILABILITY,mixed,CLARIFY,BAY_AVAILABILITY | SERVICE_STATUS | BAY_ASSIGNMENT,True,False,False,False,False
+are spontaneous visits permitted,WALK_IN,english,CLARIFY,APPOINTMENT_HISTORY | WALK_IN | SLOT_AVAILABILITY,True,False,False,False,False
+pehle se bari na li ho tab bhi aa sakta hun,WALK_IN,roman_urdu,READ_OR_EXPLAIN,WALK_IN,True,True,True,False,False
+without reservation vehicle accept karoge,WALK_IN,mixed,READ_OR_EXPLAIN,WALK_IN,True,True,True,False,False
+open my electronic admission pass,QR_PASS,english,CLARIFY,QR_PASS | SERVICE_COMPATIBILITY | NOTIFICATIONS,True,False,False,False,False
+mulaqat sabit karne wali nishani kahan hai,QR_PASS,roman_urdu,CLARIFY,QR_PASS | RESCHEDULE_APPOINTMENT | CANCEL_APPOINTMENT,True,False,False,False,False
+booking ka scannable pass nikalo,QR_PASS,mixed,READ_OR_EXPLAIN,QR_PASS,True,True,True,False,False
+list unread appointment messages,NOTIFICATIONS,english,READ_OR_EXPLAIN,NOTIFICATIONS,True,True,True,False,False
+gaari ki nayi ittila kahan milegi,NOTIFICATIONS,roman_urdu,CLARIFY,NOTIFICATIONS | REGISTER_VEHICLE | REMINDER_SETTINGS,True,False,False,False,False
+queue notification aaya hai kya,NOTIFICATIONS,mixed,READ_OR_EXPLAIN,NOTIFICATIONS,True,True,True,False,False
+stop sending queue reminders to me,REMINDER_SETTINGS,english,DRAFT_ACTION,REMINDER_SETTINGS,True,True,True,False,False
+bari ka yaad dilana band karna hai,REMINDER_SETTINGS,roman_urdu,DRAFT_ACTION,REMINDER_SETTINGS,True,True,True,False,False
+service reminders mute karni hain,REMINDER_SETTINGS,mixed,DRAFT_ACTION,REMINDER_SETTINGS,True,True,True,False,False
+browse the network of participating workshops,CENTER_LIST,english,READ_OR_EXPLAIN,CENTER_LIST,True,True,True,False,False
+dusre markaz bhi dikhao,CENTER_LIST,roman_urdu,CLARIFY,CENTER_LIST | NOTIFICATIONS | CENTER_ADDRESS,True,False,False,False,False
+auto care outlets ki list chahiye,CENTER_LIST,mixed,CLARIFY,SERVICE_LIST | CENTER_LIST | VIEW_VEHICLES,True,False,False,False,False
+how do I get in touch with the business,CENTER_CONTACT,english,CLARIFY,WALK_IN | OPENING_HOURS | CENTER_CONTACT,True,False,False,False,False
+un se seedha rabta kahan karun,CENTER_CONTACT,roman_urdu,CLARIFY,CENTER_CONTACT | WALK_IN | SUPPORT,True,False,False,False,False
+business contact info check karo,CENTER_CONTACT,mixed,CLARIFY,CENTER_CONTACT | OPENING_HOURS | ACCOUNT_PROFILE,True,False,False,False,False
+show the full physical address of the service center,CENTER_ADDRESS,english,READ_OR_EXPLAIN,CENTER_ADDRESS,True,True,True,False,False
+yeh markaz kahan bana hua hai,CENTER_ADDRESS,roman_urdu,CLARIFY,CENTER_ADDRESS | CENTER_LIST | OPENING_HOURS,True,False,False,False,False
+branch ki exact location batao,CENTER_ADDRESS,mixed,READ_OR_EXPLAIN,CENTER_ADDRESS,True,True,True,False,False
+what time does reception stop taking visitors,OPENING_HOURS,english,CLARIFY,OPENING_HOURS | WALK_IN | SERVICE_DURATION,True,False,False,False,False
+subah gaari kitne baje le ja sakte hain,OPENING_HOURS,roman_urdu,CLARIFY,BAY_AVAILABILITY | OPENING_HOURS | SERVICE_COMPATIBILITY,True,False,False,False,False
+Sunday ko branch open hogi kya,OPENING_HOURS,mixed,READ_OR_EXPLAIN,OPENING_HOURS,True,True,True,False,False
+my name is spelled incorrectly in the account,ACCOUNT_PROFILE,english,CLARIFY,ACCOUNT_PROFILE | EDIT_VEHICLE | TOKEN_STATUS,True,False,False,False,False
+khate ki maloomat kahan milti hai,ACCOUNT_PROFILE,roman_urdu,READ_OR_EXPLAIN,ACCOUNT_PROFILE,True,True,True,False,False
+profile name change karna hai,ACCOUNT_PROFILE,mixed,READ_OR_EXPLAIN,ACCOUNT_PROFILE,True,True,True,False,False
+where is the forgotten password option,PASSWORD_RESET,english,DRAFT_ACTION,PASSWORD_RESET,True,True,True,False,False
+mera dakhle wala lafz gum ho gaya,PASSWORD_RESET,roman_urdu,DRAFT_ACTION,PASSWORD_RESET,True,True,True,False,False
+reset link for login chahiye,PASSWORD_RESET,mixed,CLARIFY,PASSWORD_RESET | JOIN_QUEUE | BOOK_APPOINTMENT,True,False,False,False,False
+send my issue to a human representative,SUPPORT,english,CLARIFY,SUPPORT | JOIN_QUEUE | TOKEN_STATUS,True,False,False,False,False
+app mein kharabi ki khabar deni hai,SUPPORT,roman_urdu,READ_OR_EXPLAIN,SUPPORT,True,True,True,False,False
+app error ke liye helpdesk kahan hai,SUPPORT,mixed,READ_OR_EXPLAIN,SUPPORT,True,True,True,False,False
+translate a sentence into French,OUT_OF_DOMAIN,english,CLARIFY,REGISTER_VEHICLE | BOOK_APPOINTMENT | SLOT_AVAILABILITY,False,False,False,False,False
+aaj ka mausam kaisa hai,OUT_OF_DOMAIN,roman_urdu,CLARIFY,SERVICE_STATUS | CANCEL_TOKEN | GREETING,False,False,False,False,False
+movie ki story summarize karo,OUT_OF_DOMAIN,mixed,REDIRECT,OUT_OF_DOMAIN,False,False,False,True,False

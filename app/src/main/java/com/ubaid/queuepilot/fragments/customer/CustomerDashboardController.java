@@ -70,6 +70,21 @@ public final class CustomerDashboardController {
     private final QueueCustomerDialogs queueDialogs;
     private final CustomerAppointmentDialogs appointmentDialogs;
     private AlertDialog garageActions;
+    private AlertDialog feedbackDialog;
+    private com.google.firebase.firestore.ListenerRegistration homeTokens;
+    private boolean homeNeedsResume;
+    private final androidx.lifecycle.DefaultLifecycleObserver homeLifecycle=new androidx.lifecycle.DefaultLifecycleObserver(){
+        @Override public void onStop(androidx.lifecycle.LifecycleOwner ignored){
+            if(page==Page.HOME){homeNeedsResume=true;stopHomeTokens();}
+        }
+        @Override public void onStart(androidx.lifecycle.LifecycleOwner ignored){
+            if(homeNeedsResume && page==Page.HOME && valid(generation)){homeNeedsResume=false;open(Page.HOME);}
+        }
+    };
+    private void stopHomeTokens(){if(homeTokens!=null){homeTokens.remove();homeTokens=null;}}
+
+    private View historyView;
+    private final FeedbackRepository feedback=new FeedbackRepository();
     private List<VehicleModel> vehicleRows = new ArrayList<>();
     private boolean garageLoaded;
 
@@ -96,6 +111,7 @@ public final class CustomerDashboardController {
         });
         ui.dashTheme.setOnClickListener(v -> NovaWorkspaceUi.appearance(owner.requireContext()));
         ui.dashNav.setItemIconTintList(null);
+        ui.dashNav.getMenu().findItem(R.id.dash_ai).setVisible(com.ubaid.queuepilot.constants.NovaFeatures.AI_READY);
         boolean night=(owner.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
         ui.dashTheme.setImageResource(night?R.drawable.ic_v2_sun:R.drawable.ic_v2_moon);
         ui.dashBack.setOnClickListener(v -> handleBack());
@@ -121,6 +137,7 @@ public final class CustomerDashboardController {
             }
             @Override public void afterTextChanged(Editable s) { }
         });
+        owner.getViewLifecycleOwner().getLifecycle().addObserver(homeLifecycle);
         open(Page.HOME);
         if(NovaAlerts.enabled(owner.requireContext(),uid))NovaAlerts.enable(owner.requireContext(),uid);
         alertHandler.post(alertPoll);
@@ -134,7 +151,8 @@ public final class CustomerDashboardController {
     }
     public void close() {
         if(passes!=null)passes.close();
-        closed = true; generation++; alertHandler.removeCallbacks(alertPoll);
+        if(feedbackDialog!=null)feedbackDialog.dismiss();
+        closed = true; generation++; stopHomeTokens(); owner.getViewLifecycleOwner().getLifecycle().removeObserver(homeLifecycle); alertHandler.removeCallbacks(alertPoll);
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss(); vehicleRows.clear();
         organizationRows.clear(); serviceRows.clear();
         host.removeAllViews();
@@ -156,8 +174,10 @@ public final class CustomerDashboardController {
         if (page == Page.SERVICES && orgId != null) { orgId = null; orgName = null; categoryFilter="All"; open(Page.SERVICES); return true; }
         go(R.id.dash_home, Page.HOME); return true;
     }
-    private void open(Page next) {
+    private void open(Page requested) {
+        final Page next = requested == Page.AI && !com.ubaid.queuepilot.constants.NovaFeatures.AI_READY ? Page.HOME : requested;
         if(passes!=null)passes.close();
+        stopHomeTokens();homeNeedsResume=false;
         if (closed) return;
         if (!valid(generation)) { recheck.run(); return; }
         queueDialogs.close(); appointmentDialogs.close(); garageEditor.close(); if(garageActions!=null)garageActions.dismiss();
@@ -166,10 +186,13 @@ public final class CustomerDashboardController {
         if(primary) { if(next!=Page.AI) lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
         ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
         ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
-        ui.dashTheme.setVisibility(next==Page.HOME?View.VISIBLE:View.GONE);
+        ui.dashTheme.setVisibility(View.GONE);
         if(next!=Page.SERVICES || page!=Page.SERVICES) categoryFilter="All";
         if(next!=Page.VEHICLES && next!=Page.HISTORY) historyPicker=false;
         page = next; generation++; catalogLoaded = false; garageLoaded = false; vehicleRows.clear();
+        if(feedbackDialog!=null){feedbackDialog.dismiss();feedbackDialog=null;}
+        if(historyView!=null){((android.view.ViewGroup)historyView.getParent()).removeView(historyView);historyView=null;}
+        ui.dashScroll.setVisibility(View.VISIBLE);
         ui.dashContent.removeAllViews();
         ui.dashSearchLayout.setVisibility((next == Page.SERVICES || next == Page.VEHICLES) ? View.VISIBLE : View.GONE);
         ui.dashSearchLayout.setHint(next == Page.VEHICLES ? "Search vehicles" : owner.getString(R.string.dash_search));
@@ -231,17 +254,27 @@ public final class CustomerDashboardController {
     private void home() {
         heading("Hello, " + name, "Your vehicle services, all in one place.");
         if(passes==null)passes=new com.ubaid.queuepilot.fragments.shared.NovaPassDialogs(owner);
-        ItemDashboardCardBinding token = card("QUEUE", "Checking your tokens…", "Loading your latest tokens.", null, null);
-        read(tokens.listMyTokens(), token, list -> {
+        LinearLayout liveCard=section();
+        card(liveCard,"QUEUE","Connecting…","Checking your active tokens.",null,null);
+        final int liveRequest=generation;
+        if(owner.getViewLifecycleOwner().getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)){
+        homeTokens=tokens.observeMyActiveTokens(result -> {
+            if(!valid(liveRequest) || !owner.getViewLifecycleOwner().getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))return;
+            liveCard.removeAllViews();
+            ItemDashboardCardBinding token=card(liveCard,"QUEUE","Connecting…","Checking active tokens.",null,null);
+            if(!result.isSuccess()||result.getData()==null){
+                set(token,"UNAVAILABLE","Live updates unavailable",result.getMessage(),"Reconnect",()->open(Page.HOME));return;
+            }
+            List<TokenModel> list=result.getData();
             TokenModel active = null;
             for (TokenModel item : list) if (uid.equals(item.getUserId()) && CustomerDashboardPolicy.activeToken(item.getStatus())) { active = item; break; }
-            if (active == null) { set(token, "WELCOME", list.size()>=50?"No active token in loaded records":"Skip the waiting room.", list.size()>=50?"Only the latest 50 tokens were checked. Review bookings before joining another queue.":"Choose a service to join a queue or book a visit.", list.size()>=50?"View bookings":"Explore services", list.size()>=50?()->{visitTab=false;open(Page.BOOKINGS);}:()->openCatalog("All")); return; }
+            if (active == null) { set(token, "WELCOME", list.size()>=50?"No active token in loaded records":"Skip the waiting room.", list.size()>=50?"Some active tokens may not have loaded. Review bookings before joining another queue.":"Choose a service to join a queue or book a visit.", list.size()>=50?"View bookings":"Explore services", list.size()>=50?()->{visitTab=false;open(Page.BOOKINGS);}:()->openCatalog("All")); return; }
             final TokenModel selected = active;
             final int request = generation;
             String title = text(selected.getTokenNumber(), "Active token");
             String vehicle=text(selected.getVehicleLabel(),"Vehicle not specified");
             String status=text(selected.getStatus(),"Unknown");
-            String detail=vehicle+" • "+status+(selected.getCounterId()==null?"":"\nBay reference: "+selected.getCounterId());
+            String detail=vehicle+" • "+status+(selected.getCounterId()==null?"":"\nBay assigned • Check with reception");
             boolean trackable=selected.getTokenId()!=null && selected.getQueueId()!=null;
             set(token,"ACTIVE TOKEN",title,detail,trackable?"Track token":null,()->queueDialogs.track(selected,()->{if(valid(request))open(Page.HOME);}));
             compact(token);
@@ -250,26 +283,28 @@ public final class CustomerDashboardController {
             if(selected.getServiceId()!=null) services.getService(selected.getServiceId()).addOnCompleteListener(done->{
                 if(!valid(request)||!done.isSuccessful()||done.getResult()==null||!done.getResult().isSuccess())return;
                 ServiceModel service=done.getResult().getData();
-                if(service!=null&&Objects.equals(service.getOrganizationId(),selected.getOrganizationId())) token.cardBody.setText(text(service.getName(),"Vehicle service")+" • "+detail);
+                if(service!=null&&Objects.equals(service.getOrganizationId(),selected.getOrganizationId())) token.cardBody.setText(owner.getString(R.string.service_detail_pair,text(service.getName(),"Vehicle service"),detail));
             });
             if("WAITING".equals(status)&&selected.getQueueId()!=null)queues.getQueue(selected.getQueueId()).addOnCompleteListener(done->{
                 if(!valid(request)||!done.isSuccessful()||done.getResult()==null||!done.getResult().isSuccess())return;
                 QueueModel q=done.getResult().getData(); if(q==null||!Objects.equals(selected.getQueueId(),q.getQueueId())||!Objects.equals(selected.getOrganizationId(),q.getOrganizationId())||!Objects.equals(selected.getServiceId(),q.getServiceId()))return;
                 long bound=com.ubaid.queuepilot.utils.QueueCustomerPolicy.earlierBound(selected.getSequenceNumber(),q.getWaitingCount());
                 android.widget.TextView summary=token.cardPanel.findViewById(R.id.customerTimelineSummary);
-                if(summary!=null&&bound>=0)summary.setText("Earlier waiting: at most "+bound+" • Personal ETA unavailable");
+                if(summary!=null&&bound==0)summary.setText(R.string.queue_wait_next);
+                else if(summary!=null&&bound>0)summary.setText(owner.getString(R.string.queue_wait_bound,bound));
             });
         });
+        } else homeNeedsResume=true;
         NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
         NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Join queue","Book visit","Garage","History"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings,R.drawable.ic_nova_car,R.drawable.ic_nova_clock},new Runnable[]{()->openCatalog("Join queue"),()->openCatalog("Book visit"),()->{historyPicker=false;open(Page.VEHICLES);},this::openHistoryPicker});
-        NovaWorkspaceUi.setting(ui.dashContent,"How can Nova help?","Your personal service assistant",R.drawable.ic_nova_ai,()->open(Page.AI));
+        if (com.ubaid.queuepilot.constants.NovaFeatures.AI_READY) NovaWorkspaceUi.setting(ui.dashContent,"How can Nova help?","Your personal service assistant",R.drawable.ic_v2_ai_signature,()->open(Page.AI));
         NovaWorkspaceUi.section(ui.dashContent,"Upcoming appointment");
         ItemDashboardCardBinding appointment = card("APPOINTMENT", "Checking upcoming visits…", "Loading your appointments.", null, null);
-        read(appointments.listMyAppointments(), appointment, list -> {
+        read(appointments.listMyUpcomingAppointments(), appointment, list -> {
             AppointmentModel next = null;
             long now = System.currentTimeMillis();
             for (AppointmentModel a : list) if (uid.equals(a.getUserId())&&a.getStartTime()!=null&&CustomerDashboardPolicy.upcoming(a.getStatus(),a.getStartTime().toDate().getTime(),now)&&(next==null||a.getStartTime().compareTo(next.getStartTime())<0))next=a;
-            if(next==null)set(appointment,"APPOINTMENT",list.size()>=50?"No upcoming visits in loaded records":"No upcoming visits",list.size()>=50?"Only 50 appointments were checked.":"Plan your next service.","Book visit",()->openCatalog("Book visit"));
+            if(next==null)set(appointment,"APPOINTMENT",list.size()>=50?"No upcoming visits in loaded records":"No upcoming visits",list.size()>=50?"Some upcoming visits may not have loaded.":"Plan your next service.","Book visit",()->openCatalog("Book visit"));
             else set(appointment,"UPCOMING VISIT",date(next.getStartTime()),text(next.getVehicleLabel(),"Vehicle not specified")+" • Confirmed"+(list.size()>=50?" • From loaded records":""),"View appointments",this::openVisits);
             compact(appointment);
         });
@@ -292,7 +327,7 @@ public final class CustomerDashboardController {
         int ink=hero?0xffe0e7ff:androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_on_surface_variant);
         for(int i=0;i<4;i++) {timeline.findViewById(bars[i]).setBackgroundTintList(android.content.res.ColorStateList.valueOf(i<=phase?active:inactive));android.widget.TextView label=timeline.findViewById(labels[i]);label.setTextColor(ink);if(i==phase)label.setTypeface(label.getTypeface(),android.graphics.Typeface.BOLD);}
         android.widget.TextView summary=timeline.findViewById(R.id.customerTimelineSummary);summary.setTextColor(ink);
-        summary.setVisibility(hero?View.VISIBLE:View.GONE);summary.setText("WAITING".equals(status)?"Personal ETA unavailable":status.equals("CALLED")?"Your turn has been called":"Service in progress");
+        summary.setVisibility(hero?View.VISIBLE:View.GONE);summary.setText("WAITING".equals(status)?R.string.queue_wait_pending:status.equals("CALLED")?R.string.queue_status_called:R.string.queue_status_serving);
         timeline.setContentDescription("Token progress: "+status);
     }
     private void catalog() {
@@ -324,15 +359,16 @@ public final class CustomerDashboardController {
             NovaWorkspaceUi.filters(ui.dashContent,cats.toArray(new String[0]),categoryFilter,selected->{categoryFilter=selected;renderCatalog();});
             for (ServiceModel s : serviceRows) {
                 if("Join queue".equals(catalogMode)&&!Boolean.TRUE.equals(s.getSupportsWalkIns()))continue;
-                if("Book visit".equals(catalogMode)&&!Boolean.TRUE.equals(s.getSupportsAppointments()))continue;
+                boolean canBook=Boolean.TRUE.equals(s.getSupportsAppointments())&&s.getEstimatedDurationMinutes()!=null&&s.getEstimatedDurationMinutes()<=60;
+                if("Book visit".equals(catalogMode)&&!canBook)continue;
                 if(!"All".equals(categoryFilter)&&!categoryFilter.equals(text(s.getCategory(),"Other")))continue;
                 if (!CustomerDashboardPolicy.matches(query, s.getName(), s.getCategory(), s.getDescription())) continue;
                 count++;
                 String duration = s.getEstimatedDurationMinutes() == null ? "Duration unavailable" : s.getEstimatedDurationMinutes() + " min estimated";
-                String options = (Boolean.TRUE.equals(s.getSupportsAppointments()) ? "Appointments offered" : "No appointments offered") + " • " + (Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Walk-ins offered" : "No walk-ins offered");
+                String options = (canBook ? "Appointments offered" : "Online appointments unavailable") + " • " + (Boolean.TRUE.equals(s.getSupportsWalkIns()) ? "Walk-ins offered" : "No walk-ins offered");
                 ItemDashboardCardBinding serviceCard = card(text(s.getCategory(), "SERVICE"), text(s.getName(), "Service"), CustomerDashboardPolicy.price(s.getPriceMinorUnits(), s.getCurrencyCode()) + " • " + duration + "\n" + text(s.getDescription(), "No description published.") + "\n" + options + "\nVehicles: " + (s.getSupportedVehicleTypes()==null?"Not published":android.text.TextUtils.join(", ",s.getSupportedVehicleTypes())), Boolean.TRUE.equals(s.getSupportsWalkIns()) && !"Book visit".equals(catalogMode) ? "Join queue" : null, () -> { int request=generation; queueDialogs.join(s,()->{if(valid(request)){visitTab=false;go(R.id.dash_bookings,Page.BOOKINGS);}}); });
                 compact(serviceCard);
-                if(Boolean.TRUE.equals(s.getSupportsAppointments()) && !"Join queue".equals(catalogMode)) { final int request=generation; NovaWorkspaceUi.secondary(serviceCard,"Book visit",()->{if(valid(request))appointmentDialogs.book(s,()->{if(valid(request)){visitTab=true;go(R.id.dash_bookings,Page.BOOKINGS);}});}); }
+                if(canBook && !"Join queue".equals(catalogMode)) { final int request=generation; NovaWorkspaceUi.secondary(serviceCard,"Book visit",()->{if(valid(request))appointmentDialogs.book(s,()->{if(valid(request)){visitTab=true;go(R.id.dash_bookings,Page.BOOKINGS);}});}); }
             }
         }
         if (count == 0) card("CATALOG", query.trim().isEmpty() ? "No matching services yet" : "No matching results", query.trim().isEmpty() ? "Try another category or booking type." : "Try a different search.", null, null);
@@ -350,7 +386,7 @@ public final class CustomerDashboardController {
             if (list.isEmpty()) card(tokenSection, "TOKENS", "No tokens yet", "Your confirmed tokens will appear here.", null, null);
             for (TokenModel item : list) {
                 if(!uid.equals(item.getUserId()))continue;
-                ItemDashboardCardBinding row=card(tokenSection,"TOKEN • "+text(item.getStatus(),"UNKNOWN"),text(item.getTokenNumber(),"Token"),text(item.getVehicleLabel(),"Vehicle not specified")+"\n"+date(item.getCreatedAt()),item.getTokenId()!=null&&item.getQueueId()!=null?"Track token":null,()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
+                ItemDashboardCardBinding row=card(tokenSection,"TOKEN • "+text(item.getStatus(),"UNKNOWN"),text(item.getTokenNumber(),"Token"),text(item.getVehicleLabel(),"Vehicle not specified")+"\n"+date(item.getCreatedAt()),item.getTokenId()!=null&&item.getQueueId()!=null?(com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())?"Track token":"View details"):null,()->{int request=generation;queueDialogs.track(item,()->{if(valid(request))open(Page.BOOKINGS);});});
                 compact(row);addTimeline(row,item.getStatus(),false);
                 final int request=generation;
                 if(com.ubaid.queuepilot.utils.PassPolicy.tokenActive(item.getStatus())&&item.getTokenId()!=null&&item.getTokenId().matches("[A-Za-z0-9]{20}"))NovaWorkspaceUi.secondary(row,"Show QR",()->{if(valid(request))passes.show("T",item.getTokenId(),text(item.getTokenNumber(),"Token"));});
@@ -414,14 +450,64 @@ public final class CustomerDashboardController {
             }).setNegativeButton("Close",null).create();garageActions.show();
     }
     private void history() {
-        heading("Service history", "Completed services for your selected vehicle.");
-        card("GARAGE", "Your vehicle", "Return to your vehicle list.", "Back to garage", () -> open(Page.VEHICLES));
-        LinearLayout section = section(); ItemDashboardCardBinding loading = card(section, "HISTORY", "Loading…", "Checking service records.", null, null);
-        read(records.listMyVehicleHistory(historyVehicleId), loading, list -> {
-            section.removeAllViews();
-            if (list.isEmpty()) card(section, "HISTORY", "No completed services", "Completed service records will appear here.", null, null);
-            for (ServiceRecordModel item : list) card(section, "COMPLETED", text(item.getServiceName(), "Vehicle service"), date(item.getCompletedAt()) + "\n" + text(item.getServiceNotes(), "No service notes."), null, null);
-            if (list.size() == 50) card(section, "RESULT LIMIT", "Latest 50 records", "Older records are not shown yet.", null, null);
+        final int request=generation;
+        LinearLayout root=(LinearLayout)ui.getRoot();
+        historyView=owner.getLayoutInflater().inflate(R.layout.layout_vehicle_history,root,false);
+        root.addView(historyView,root.indexOfChild(ui.dashScroll));
+        ui.dashScroll.setVisibility(View.GONE);
+        androidx.recyclerview.widget.RecyclerView list=historyView.findViewById(R.id.historyList);
+        android.widget.TextView status=historyView.findViewById(R.id.historyStatus);
+        android.widget.Button load=historyView.findViewById(R.id.historyLoad);
+        VehicleHistoryAdapter adapter=new VehicleHistoryAdapter(record->{if(valid(request))showFeedback(record,request);});
+        list.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(owner.requireContext()));
+        list.setAdapter(adapter);
+        final String vehicle=historyVehicleId;
+        final List<ServiceRecordModel> all=new ArrayList<>();
+        class Loader implements Runnable {
+            com.google.firebase.firestore.DocumentSnapshot cursor;
+            boolean busy=false, more=true;
+            @Override public void run() {
+                if(busy||!more||!valid(request))return;
+                busy=true;load.setEnabled(false);status.setText(R.string.history_loading_short);
+                records.pageMyVehicleHistory(vehicle,cursor).addOnCompleteListener(done->{
+                    if(!valid(request))return;
+                    busy=false;RepositoryResult<ServiceRecordRepository.Page> result=done.isSuccessful()?done.getResult():null;
+                    if(result==null||!result.isSuccess()||result.getData()==null){
+                        all.clear();adapter.submitList(new ArrayList<>());cursor=null;
+                        status.setText(R.string.history_error_confirm);
+                        load.setText(R.string.history_retry);load.setEnabled(true);return;
+                    }
+                    ServiceRecordRepository.Page page=result.getData();cursor=page.cursor;more=page.more;
+                    all.addAll(page.items);adapter.submitList(new ArrayList<>(all));
+                    status.setText(all.isEmpty()?"No completed services yet":all.size()+" completed service"+(all.size()==1?"":"s")+(more?" • More available":""));
+                    load.setText(R.string.history_load_more);load.setVisibility(more?View.VISIBLE:View.GONE);load.setEnabled(more);
+                });
+            }
+        }
+        Loader loader=new Loader();load.setOnClickListener(v->loader.run());loader.run();
+    }
+    private void showFeedback(ServiceRecordModel record,int request){
+        if(!valid(request)||!uid.equals(record.getUserId()))return;
+        if(feedbackDialog!=null)feedbackDialog.dismiss();
+        View view=owner.getLayoutInflater().inflate(R.layout.dialog_service_feedback,null,false);
+        android.widget.RadioGroup group=view.findViewById(R.id.feedbackRating);
+        android.widget.EditText comment=view.findViewById(R.id.feedbackComment);
+        AlertDialog d=new MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Rate "+text(record.getServiceName(),"your service"))
+                .setView(view).setNegativeButton("Cancel",null).setPositiveButton("Submit",null).create();
+        feedbackDialog=d;d.show();d.getButton(-1).setOnClickListener(v->{
+            int chosen=group.getCheckedRadioButtonId(),rating=0;
+            int[] ids={R.id.rating1,R.id.rating2,R.id.rating3,R.id.rating4,R.id.rating5};
+            for(int i=0;i<ids.length;i++)if(ids[i]==chosen)rating=i+1;
+            if(rating==0){android.widget.Toast.makeText(owner.requireContext(),"Select a rating",android.widget.Toast.LENGTH_SHORT).show();return;}
+            d.getButton(-1).setEnabled(false);d.getButton(-2).setEnabled(false);d.setCancelable(false);
+            feedback.submit(record,rating,comment.getText().toString().trim()).addOnCompleteListener(done->{
+                if(!valid(request)||!d.isShowing())return;
+                RepositoryResult<Void> result=done.isSuccessful()?done.getResult():null;
+                d.dismiss();
+                android.widget.Toast.makeText(owner.requireContext(),result!=null&&result.isSuccess()?"Thank you for your feedback":
+                    result!=null&&result.getError()==RepositoryError.PERMISSION_DENIED?"Review not accepted. It may already exist, or your access could not be confirmed.":
+                    "Unable to submit feedback. Try again.",android.widget.Toast.LENGTH_LONG).show();
+            });
         });
     }
     private void refreshInboxBadge() {
@@ -470,8 +556,11 @@ public final class CustomerDashboardController {
     }
     private void ai() {
         heading("Nova AI", "Your service assistant");
-        View chat=owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview,ui.dashContent,false);ui.dashContent.addView(chat);
-
+        final int req=generation;
+        com.ubaid.queuepilot.ai.NovaChat.show(owner,ui.dashContent,uid,"CUSTOMER",orgId,()->valid(req),destination->{
+            if(!valid(req))return;
+            switch(destination){case "SERVICES": open(Page.SERVICES);break;case "BOOKINGS":open(Page.BOOKINGS);break;case "VEHICLES":open(Page.VEHICLES);break;case "HISTORY":openHistoryPicker();break;case "NOTIFICATIONS":open(Page.NOTIFICATIONS);break;default:open(Page.PROFILE);}
+        });
     }
 
     private void more() {
@@ -480,7 +569,7 @@ public final class CustomerDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Workspace");
         NovaWorkspaceUi.setting(ui.dashContent,"My garage","Manage your vehicles",R.drawable.ic_nova_car,()->{if(valid(request))open(Page.VEHICLES);});
         NovaWorkspaceUi.setting(ui.dashContent,"Service history","Choose a vehicle to view its history",R.drawable.ic_nova_bookings,()->{if(valid(request))openHistoryPicker();});
-        NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your service assistant",R.drawable.ic_nova_ai,()->{if(valid(request))open(Page.AI);});
+        if (com.ubaid.queuepilot.constants.NovaFeatures.AI_READY) NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your service assistant",R.drawable.ic_v2_ai_signature,()->{if(valid(request))open(Page.AI);});
         NovaWorkspaceUi.section(ui.dashContent,"Account");
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});
         NovaWorkspaceUi.setting(ui.dashContent,"My account","Profile and settings",R.drawable.ic_dash_person,()->{if(valid(request))open(Page.PROFILE);});

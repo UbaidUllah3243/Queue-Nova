@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nova AI chat UI -->
+    <string name="nova_ai_title">Nova AI</string>
+    <string name="nova_ai_badge_desc">Nova AI assistant logo</string>
+    <string name="nova_chat_intro">On-device V19 assistant • Instant guidance for services, queues, bookings, bays and vehicles.</string>
+    <string name="nova_chat_input_hint">Ask Nova anything about QueueNova</string>
+    <string name="nova_chat_send">Send</string>
+    <string name="nova_chat_clear">Clear conversation</string>
+
+    <!-- Job completion & feedback dialogs -->
+    <string name="job_odometer_hint">Odometer (km, optional)</string>
+    <string name="job_notes_hint">Service notes (optional)</string>
+    <string name="job_saving">Saving…</string>
+    <string name="feedback_question">How was your service?</string>
+    <string name="feedback_rating_1">1 — Very poor</string>
+    <string name="feedback_rating_2">2 — Poor</string>
+    <string name="feedback_rating_3">3 — Fair</string>
+    <string name="feedback_rating_4">4 — Good</string>
+    <string name="feedback_rating_5">5 — Excellent</string>
+    <string name="feedback_comment_hint">Comment (optional)</string>
+
+    <!-- Vehicle history -->
+    <string name="history_title">Service history</string>
+    <string name="history_loading">Loading completed services…</string>
+    <string name="history_loading_short">Loading service history…</string>
+    <string name="history_load_more">Load more</string>
+    <string name="history_retry">Retry</string>
+    <string name="history_rate_service">Rate service</string>
+    <string name="history_error_confirm">Unable to confirm service history. Check your connection and try again.</string>
+
+    <!-- Parameterized UI strings (fixes SetTextI18n warnings) -->
+    <string name="auth_sign_in_role">Sign in • %1$s</string>
+    <string name="pass_show_staff_note">%1$s\nShow this pass only to service center staff. The server verifies current status.</string>
+    <string name="account_details_summary">Name: %1$s\nEmail: %2$s\nPhone: %3$s\nRole: %4$s</string>
+    <string name="slot_summary_format">%1$s\nEnds: %2$s</string>
+    <string name="service_detail_pair">%1$s • %2$s</string>
+    <string name="line_pair">%1$s\n%2$s</string>
+    <string name="analytics_bar_with_total">%1$s  •  %2$d / %3$d</string>
+    <string name="analytics_bar_only">%1$s  •  %2$d</string>
+    <string name="staff_bay_assigned">%1$s • Assigned to you</string>
+    <string name="queue_wait_next">You\'re next in queue • Watch for your turn call</string>
+    <string name="queue_wait_bound">Up to %1$d earlier waiting • Wait estimate updates live</string>
+    <string name="queue_wait_pending">Wait estimate updates live as bays progress</string>
+    <string name="queue_status_called">Your turn has been called</string>
+    <string name="queue_status_serving">Service in progress</string>
+    <string name="default_service_duration">30</string>
+    <string name="default_service_capacity">20</string>
+    <string name="default_service_price">0</string>
+</resources>

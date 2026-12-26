@@ -1,0 +1,7 @@
+{
+  "scenarios": 10,
+  "passed": 10,
+  "turns": 29,
+  "turns_passed": 29,
+  "note": "Scripted state tests only, not end-to-end response accuracy."
+}
