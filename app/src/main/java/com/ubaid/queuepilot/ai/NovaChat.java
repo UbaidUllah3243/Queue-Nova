@@ -56,6 +56,9 @@ public final class NovaChat {
     private final BooleanSupplier pageValid;
     private final Consumer<String> navigate;
     private final LinearLayout messages;
+    private final LinearLayout suggestions;
+    private final View intro;
+    private final View hero;
     private final EditText input;
     private final MaterialButton send;
     private final AtomicInteger generation = new AtomicInteger();
@@ -76,6 +79,9 @@ public final class NovaChat {
         View root = owner.getLayoutInflater().inflate(R.layout.layout_nova_chat_preview, parent, false);
         parent.addView(root);
         messages = root.findViewById(R.id.novaChatMessages);
+        suggestions = root.findViewById(R.id.novaChatSuggestions);
+        intro = root.findViewById(R.id.novaChatIntro);
+        hero = root.findViewById(R.id.novaChatHero);
         input = root.findViewById(R.id.novaChatInput);
         send = root.findViewById(R.id.novaChatSend);
         send.setOnClickListener(v -> submit());
@@ -103,9 +109,28 @@ public final class NovaChat {
         if (restored.isEmpty()) {
             welcome();
         } else {
-            for (TranscriptItem item : restored) renderBubble(item.speaker, item.value);
-            renderStarterButtons();
+            boolean hasUser = false;
+            for (TranscriptItem item : restored) {
+                if ("You".equals(item.speaker)) hasUser = true;
+                renderBubble(item.speaker, item.value);
+            }
+            if (hasUser) {
+                setCompactHeader(true);
+                suggestions.setVisibility(View.GONE);
+            } else {
+                setCompactHeader(false);
+                renderStarterButtons();
+            }
         }
+    }
+
+    private void setCompactHeader(boolean compact) {
+        intro.setVisibility(compact ? View.GONE : View.VISIBLE);
+        float d = hero.getResources().getDisplayMetrics().density;
+        int padH = Math.round(14 * d);
+        int padEnd = Math.round(10 * d);
+        int padV = Math.round((compact ? 8 : 12) * d);
+        hero.setPadding(padH, padV, padEnd, padV);
     }
 
     private static SessionState obtainSession(String uid, String role) {
@@ -160,6 +185,9 @@ public final class NovaChat {
             if (session.dialogue != null) session.dialogue.reset();
         }
         messages.removeAllViews();
+        suggestions.removeAllViews();
+        suggestions.setVisibility(View.VISIBLE);
+        setCompactHeader(false);
         send.setEnabled(true);
         welcome();
     }
@@ -172,11 +200,14 @@ public final class NovaChat {
     }
 
     private void welcome() {
+        setCompactHeader(false);
         reply(NovaKnowledge.welcomeMessage(role));
         renderStarterButtons();
     }
 
     private void renderStarterButtons() {
+        suggestions.removeAllViews();
+        suggestions.setVisibility(View.VISIBLE);
         if ("CUSTOMER".equals(role)) {
             quickButton("What is my token status?", "TOKEN_STATUS");
             quickButton("Show my upcoming appointments", "APPOINTMENT_STATUS");
@@ -196,16 +227,42 @@ public final class NovaChat {
     }
 
     private void quickButton(String label, String intent) {
-        button(label, () -> {
+        Context ctx = suggestions.getContext();
+        float density = ctx.getResources().getDisplayMetrics().density;
+        MaterialButton b = new MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setTextAppearance(R.style.TextAppearance_QueueNova_Caption);
+        b.setCornerRadius(Math.round(12 * density));
+        b.setInsetTop(0);
+        b.setInsetBottom(0);
+        b.setMinHeight(Math.round(38 * density));
+        b.setMinimumHeight(Math.round(38 * density));
+        int padH = Math.round(12 * density);
+        int padV = Math.round(6 * density);
+        b.setPadding(padH, padV, padH, padV);
+        b.setStrokeWidth(Math.round(1 * density));
+        b.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.nova_outline_variant)));
+        b.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.nova_surface)));
+        b.setTextColor(ContextCompat.getColor(ctx, R.color.nova_primary));
+        b.setOnClickListener(v -> {
             if (!send.isEnabled()) return;
             int g = generation.incrementAndGet();
             pendingReads.set(0);
             bubble("You", label);
             resolveIntent(intent, Collections.emptyMap(), g);
         });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Math.round(5 * density);
+        suggestions.addView(b, lp);
     }
 
     private void bubble(String speaker, String value) {
+        if ("You".equals(speaker)) {
+            suggestions.setVisibility(View.GONE);
+            setCompactHeader(true);
+        }
         synchronized (SESSION_LOCK) {
             session.history.add(new TranscriptItem(speaker, value));
             if (session.history.size() > 60) {
@@ -252,8 +309,8 @@ public final class NovaChat {
 
         TextView speakerView = new TextView(ctx);
         speakerView.setText(user ? "You" : "Nova AI");
-        speakerView.setTextSize(12);
-        speakerView.setTypeface(speakerView.getTypeface(), Typeface.BOLD);
+        speakerView.setTextAppearance(R.style.TextAppearance_QueueNova_Caption);
+        speakerView.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.plus_jakarta_bold));
         speakerView.setTextColor(user
                 ? textColor
                 : ContextCompat.getColor(ctx, R.color.nova_primary));
@@ -262,7 +319,7 @@ public final class NovaChat {
 
         TextView bodyView = new TextView(ctx);
         bodyView.setText(value);
-        bodyView.setTextSize(14);
+        bodyView.setTextAppearance(R.style.TextAppearance_QueueNova_Body);
         bodyView.setLineSpacing(Math.round(2 * density), 1f);
         bodyView.setTextColor(textColor);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, -2);
@@ -348,7 +405,7 @@ public final class NovaChat {
                                         () -> navigate.accept(fallback.destination));
                             }
                         } else {
-                            reply("The on-device model could not run right now. " + NovaKnowledge.helpMessage(role));
+                            reply("Nova AI couldn't answer that right now. " + NovaKnowledge.helpMessage(role));
                         }
                     }
                 });
@@ -416,7 +473,7 @@ public final class NovaChat {
             }
             case DRAFT_ACTION: {
                 String draftSummary = formatEntities(r.entities);
-                String note = draftSummary.isEmpty() ? "" : "\nCaptured details (not saved): " + draftSummary;
+                String note = draftSummary.isEmpty() ? "" : "\nDetails noted: " + draftSummary;
                 if (!r.intents.isEmpty()) {
                     resolveWriteDraft(r.intents.get(0), note, g);
                 } else {
@@ -526,7 +583,7 @@ public final class NovaChat {
         if (!valid(g)) return;
         String guide = NovaKnowledge.explainIntent(intent, role);
         String dest = NovaKnowledge.destinationFor(intent, role);
-        link(guide + "\nNothing has been submitted yet — review and confirm in the app." + entityNote, dest);
+        link(guide + "\nReview and confirm this action in the app when you're ready." + entityNote, dest);
     }
 
     private void resolveIntent(String intent, Map<String, Object> entities, int g) {

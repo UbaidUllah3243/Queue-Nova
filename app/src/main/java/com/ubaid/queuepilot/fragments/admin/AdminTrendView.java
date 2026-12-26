@@ -28,12 +28,12 @@ final class AdminTrendView {
         caption.setText(max==0?"No issued tokens in the returned records.":group==1?"Tokens issued per day • busiest day: "+max:"Five-day totals • largest group: "+max);
         for(int i=0;i<counts.size();i++){
             int count=counts.get(i);LinearLayout col=new LinearLayout(c);col.setOrientation(LinearLayout.VERTICAL);col.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);columns.addView(col,new LinearLayout.LayoutParams(0,-2,1));
-            TextView value=text(c,String.valueOf(count),12,R.color.nova_on_surface);col.addView(value,new LinearLayout.LayoutParams(-1,-2));
+            TextView value=text(c,String.valueOf(count),R.style.TextAppearance_QueueNova_Caption,R.color.nova_on_surface);col.addView(value,new LinearLayout.LayoutParams(-1,-2));
             View bar=new View(c);GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{ContextCompat.getColor(c,R.color.nova_brand_indigo),ContextCompat.getColor(c,R.color.nova_secondary)});bg.setCornerRadius(dp(c,5));bar.setBackground(bg);int height=count==0?1:Math.max(2,Math.round(88f*count/Math.max(1,max)));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(c,22),dp(c,height));bp.topMargin=dp(c,4);col.addView(bar,bp);
-            TextView label=text(c,labels.get(i),10,R.color.nova_on_surface_variant);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,4);col.addView(label,lp);
+            TextView label=text(c,labels.get(i),R.style.TextAppearance_QueueNova_Label,R.color.nova_on_surface_variant);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,4);col.addView(label,lp);
             value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);col.setContentDescription(full.get(i)+": "+count+" tokens issued");col.setFocusable(true);
         }
         parent.addView(card);
     }
-    private static TextView text(Context c,String value,int sp,int color){TextView t=new TextView(c);t.setText(value);t.setTextSize(sp);t.setGravity(Gravity.CENTER);t.setTextColor(ContextCompat.getColor(c,color));return t;}
+    private static TextView text(Context c,String value,int textAppearance,int color){TextView t=new TextView(c);t.setText(value);t.setTextAppearance(textAppearance);t.setGravity(Gravity.CENTER);t.setTextColor(ContextCompat.getColor(c,color));return t;}
 }

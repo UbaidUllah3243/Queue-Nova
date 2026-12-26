@@ -1,14 +1,120 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false"><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
- <View android:id="@+id/customerStepWaiting" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
- <TextView android:id="@+id/customerLabelWaiting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_waiting" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
- </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
- <View android:id="@+id/customerStepCalled" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
- <TextView android:id="@+id/customerLabelCalled" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_called" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
- </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
- <View android:id="@+id/customerStepServing" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
- <TextView android:id="@+id/customerLabelServing" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_serving" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
- </LinearLayout><LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="3dp">
- <View android:id="@+id/customerStepDone" android:layout_width="match_parent" android:layout_height="4dp" android:background="@drawable/bg_customer_timeline_segment"/>
- <TextView android:id="@+id/customerLabelDone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="@string/qa_label_done" android:textSize="11sp" android:fontFamily="@font/plus_jakarta_regular"/>
- </LinearLayout></LinearLayout><TextView android:id="@+id/customerTimelineSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="12sp" android:fontFamily="@font/plus_jakarta_regular"/></LinearLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/customerStepWaiting"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:background="@drawable/bg_customer_timeline_segment" />
+
+            <TextView
+                android:id="@+id/customerLabelWaiting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/qa_label_waiting"
+                android:textAppearance="@style/TextAppearance.QueueNova.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/customerStepCalled"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:background="@drawable/bg_customer_timeline_segment" />
+
+            <TextView
+                android:id="@+id/customerLabelCalled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/qa_label_called"
+                android:textAppearance="@style/TextAppearance.QueueNova.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/customerStepServing"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:background="@drawable/bg_customer_timeline_segment" />
+
+            <TextView
+                android:id="@+id/customerLabelServing"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/qa_label_serving"
+                android:textAppearance="@style/TextAppearance.QueueNova.Label" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/customerStepDone"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:background="@drawable/bg_customer_timeline_segment" />
+
+            <TextView
+                android:id="@+id/customerLabelDone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/qa_label_done"
+                android:textAppearance="@style/TextAppearance.QueueNova.Label" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/customerTimelineSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="@style/TextAppearance.QueueNova.Caption" />
+</LinearLayout>

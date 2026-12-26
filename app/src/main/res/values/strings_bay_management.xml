@@ -1,6 +1,6 @@
 <resources>
  <string name="bay_name_label">Service bay name</string>
- <string name="bay_staff_label">Assigned staff membership</string>
+ <string name="bay_staff_label">Assigned technician</string>
  <string name="bay_active_label">Accept new appointment bookings</string>
- <string name="bay_note">Vehicle compatibility is inherited from the service when created. Deactivation prevents new bookings; existing confirmed visits must still be honored. Assignment does not grant access or reserve a queue lane.</string>
+ <string name="bay_note">Vehicle types follow the linked service. Turning bookings off pauses new reservations while keeping confirmed visits active.</string>
 </resources>

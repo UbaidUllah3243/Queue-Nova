@@ -1,24 +1,19 @@
-
+<?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-
     <item
         android:id="@+id/customerHomeFragment"
-        android:icon="@drawable/ic_nova_home"
+        android:icon="@drawable/ic_nova_home_v2"
         android:title="@string/nav_home" />
-
     <item
         android:id="@+id/customerServicesFragment"
-        android:icon="@drawable/ic_nova_services"
+        android:icon="@drawable/ic_nova_services_v2"
         android:title="@string/nav_services" />
-
     <item
         android:id="@+id/customerBookingsFragment"
-        android:icon="@drawable/ic_nova_bookings"
+        android:icon="@drawable/ic_nova_bookings_v2"
         android:title="@string/nav_bookings" />
-
     <item
         android:id="@+id/customerAiFragment"
-        android:icon="@drawable/ic_nova_ai"
+        android:icon="@drawable/ic_v2_ai_signature"
         android:title="@string/nav_ai" />
-
 </menu>

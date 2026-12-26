@@ -29,12 +29,12 @@
     <string name="auth_return_login">Back to sign in</string>
     <string name="auth_sign_out">Sign out</string>
     <string name="auth_welcome">Back to welcome</string>
-    <string name="auth_footer">Secure access • Email authentication</string>
-    <string name="auth_loading">Working…</string>
-    <string name="auth_busy_back">Please allow the current request to finish.</string>
+    <string name="auth_footer">Secure sign-in • QueueNova</string>
+    <string name="auth_loading">Just a moment…</string>
+    <string name="auth_busy_back">Please wait for the current request to finish.</string>
     <string name="auth_invalid_email">Enter a valid email address.</string>
     <string name="auth_invalid_password">Enter your password.</string>
     <string name="auth_password_policy_error">Meet all password requirements.</string>
     <string name="auth_password_mismatch">Passwords do not match.</string>
-    <string name="auth_logo_description">QueueNova Nova Spark logo</string>
+    <string name="auth_logo_description">QueueNova logo</string>
 </resources>

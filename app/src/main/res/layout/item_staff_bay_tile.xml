@@ -1,9 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="120dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:cardBackgroundColor="?attr/colorSurface">
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
-  <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:background="@drawable/bg_nova_tile" android:src="@drawable/ic_nova_car" app:tint="?attr/colorPrimary" android:contentDescription="@null"/>
-  <TextView android:id="@+id/staffBayName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:fontFamily="@font/plus_jakarta_bold" android:textSize="16sp" android:textColor="?attr/colorOnSurface"/>
-  <TextView android:id="@+id/staffBayState" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="@font/plus_jakarta_semibold" android:textSize="12sp" android:textColor="?attr/colorPrimary"/>
-  <TextView android:id="@+id/staffBayDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="@font/plus_jakarta_regular" android:textSize="12sp" android:textColor="?attr/colorOnSurfaceVariant"/>
- </LinearLayout>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="124dp"
+    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_nova_tile"
+            android:contentDescription="@null"
+            android:padding="7dp"
+            android:src="@drawable/ic_nova_car"
+            app:tint="?attr/colorPrimary" />
+
+        <TextView
+            android:id="@+id/staffBayName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.QueueNova.Title"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/staffBayState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.QueueNova.Caption"
+            android:textColor="?attr/colorPrimary" />
+
+        <TextView
+            android:id="@+id/staffBayDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.QueueNova.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

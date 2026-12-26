@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -11,13 +12,16 @@
         android:background="@drawable/bg_nova_hero"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="12dp">
 
         <ImageView
             android:id="@+id/novaChatLogo"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="14dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="12dp"
             android:contentDescription="@string/nova_ai_badge_desc"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_v2_ai_signature" />
@@ -32,21 +36,39 @@
                 android:id="@+id/novaChatBrand"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_bold"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/nova_ai_title"
-                android:textColor="@color/nova_hero_text"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.QueueNova.Title"
+                android:textColor="@color/nova_hero_text" />
 
             <TextView
                 android:id="@+id/novaChatIntro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
                 android:lineSpacingExtra="2dp"
                 android:text="@string/nova_chat_intro"
-                android:textColor="@color/nova_hero_muted"
-                android:textSize="13sp" />
+                android:textAppearance="@style/TextAppearance.QueueNova.Caption"
+                android:textColor="@color/nova_hero_muted" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/novaChatClear"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@string/nova_chat_clear"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/nova_chat_clear_short"
+            android:textAllCaps="false"
+            android:textAppearance="@style/TextAppearance.QueueNova.Caption"
+            android:textColor="@color/nova_hero_muted"
+            app:rippleColor="#33FFFFFF" />
     </LinearLayout>
 
     <LinearLayout
@@ -54,32 +76,44 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="10dp" />
+        android:paddingTop="8dp" />
 
     <LinearLayout
+        android:id="@+id/novaChatSuggestions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical" />
+
+    <LinearLayout
+        android:id="@+id/novaChatComposer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="bottom"
         android:orientation="horizontal">
 
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.QueueNova.Input"
+        <EditText
+            android:id="@+id/novaChatInput"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="@string/nova_chat_input_hint">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/novaChatInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionSend"
-                android:inputType="textCapSentences"
-                android:maxLength="1000"
-                android:maxLines="3"
-                android:saveEnabled="false" />
-        </com.google.android.material.textfield.TextInputLayout>
+            android:background="@drawable/bg_nova_inset"
+            android:hint="@string/nova_chat_input_hint"
+            android:imeOptions="actionSend"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLength="1000"
+            android:maxLines="3"
+            android:minHeight="48dp"
+            android:paddingStart="14dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp"
+            android:saveEnabled="false"
+            android:textAppearance="@style/TextAppearance.QueueNova.Body"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/novaChatSend"
@@ -87,14 +121,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:minWidth="72dp"
+            android:minHeight="48dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:text="@string/nova_chat_send" />
     </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/novaChatClear"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/nova_chat_clear" />
 </LinearLayout>

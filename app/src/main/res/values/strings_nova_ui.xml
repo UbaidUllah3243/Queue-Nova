@@ -3,10 +3,11 @@
     <!-- Nova AI chat UI -->
     <string name="nova_ai_title">Nova AI</string>
     <string name="nova_ai_badge_desc">Nova AI assistant logo</string>
-    <string name="nova_chat_intro">On-device V19 assistant • Instant guidance for services, queues, bookings, bays and vehicles.</string>
-    <string name="nova_chat_input_hint">Ask Nova anything about QueueNova</string>
+    <string name="nova_chat_intro">Your intelligent automotive assistant • Instant guidance for services, queues, bookings, bays and vehicles.</string>
+    <string name="nova_chat_input_hint">Ask Nova anything…</string>
     <string name="nova_chat_send">Send</string>
     <string name="nova_chat_clear">Clear conversation</string>
+    <string name="nova_chat_clear_short">Clear</string>
 
     <!-- Job completion & feedback dialogs -->
     <string name="job_odometer_hint">Odometer (km, optional)</string>
@@ -31,7 +32,7 @@
 
     <!-- Parameterized UI strings (fixes SetTextI18n warnings) -->
     <string name="auth_sign_in_role">Sign in • %1$s</string>
-    <string name="pass_show_staff_note">%1$s\nShow this pass only to service center staff. The server verifies current status.</string>
+    <string name="pass_show_staff_note">%1$s\nShow this pass to service center staff upon arrival.</string>
     <string name="account_details_summary">Name: %1$s\nEmail: %2$s\nPhone: %3$s\nRole: %4$s</string>
     <string name="slot_summary_format">%1$s\nEnds: %2$s</string>
     <string name="service_detail_pair">%1$s • %2$s</string>

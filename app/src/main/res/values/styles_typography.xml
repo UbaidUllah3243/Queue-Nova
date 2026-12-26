@@ -57,6 +57,17 @@
 
     </style>
 
+    <!-- Compact card/section title -->
+
+    <style name="TextAppearance.QueueNova.Title"
+        parent="TextAppearance.QueueNova">
+
+        <item name="fontFamily">@font/plus_jakarta_bold</item>
+        <item name="android:fontFamily">@font/plus_jakarta_bold</item>
+        <item name="android:textSize">@dimen/text_body_large</item>
+
+    </style>
+
     <!-- Large body -->
 
     <style name="TextAppearance.QueueNova.BodyLarge"

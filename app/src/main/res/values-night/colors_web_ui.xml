@@ -1,5 +1,5 @@
 <resources>
-    <color name="nova_button_fill">#6366F1</color>
+    <color name="nova_button_fill">#4F46E5</color>
     <color name="nova_button_ink">#FFFFFF</color>
     <color name="nova_tile_fill">#262B50</color>
     <color name="nova_cyan_tile">#123542</color>

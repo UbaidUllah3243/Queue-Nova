@@ -104,18 +104,27 @@ public class MainActivity extends AppCompatActivity {
 
                     Insets systemBars = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars()
-                                    |
-                                    WindowInsetsCompat.Type.displayCutout()
+                                    | WindowInsetsCompat.Type.displayCutout()
                     );
+                    Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
 
                     view.setPadding(
                             systemBars.left,
                             systemBars.top,
                             systemBars.right,
-                            Math.max(systemBars.bottom, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+                            Math.max(systemBars.bottom, ime.bottom)
                     );
 
-                    return insets;
+                    // Clear system bar and cutout insets so child views (such as
+                    // BottomNavigationView) never apply duplicate bottom padding.
+                    // Keep IME insets intact so workspace controllers can hide
+                    // BottomNavigationView cleanly when the soft keyboard opens.
+                    return new WindowInsetsCompat.Builder(insets)
+                            .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
+                            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.NONE)
+                            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.NONE)
+                            .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.NONE)
+                            .build();
                 }
         );
     }

@@ -41,7 +41,7 @@ public final class SharedInbox {
     private static void badge(View bell,TextView badge,List<Entry> rows,boolean complete){
         int unread=0;for(Entry e:rows)if(!e.read)unread++;
         badge.setText(unread>99?"99+":String.valueOf(unread));badge.setVisibility(unread>0?View.VISIBLE:View.GONE);
-        bell.setContentDescription("Notifications, "+unread+" unread in loaded inbox"+(complete?"":"; older or unavailable records not counted"));
+        bell.setContentDescription("Notifications, "+unread+" unread");
     }
     public static void refreshBadge(Fragment owner,String uid,NotificationRepository repo,boolean local,BooleanSupplier valid,View bell,TextView badge){
         if(!valid.getAsBoolean())return;
@@ -67,13 +67,13 @@ public final class SharedInbox {
         void load(){if(!active())return;busy=true;region.removeAllViews();card("INBOX","Loading notifications…","Checking your latest messages.");repo.listMyNotifications().addOnCompleteListener(t->{if(!active())return;busy=false;failed=!t.isSuccessful()||t.getResult()==null||!t.getResult().isSuccess();cloud=failed?Collections.emptyList():t.getResult().getData();render();});}
         void render(){if(!active())return;region.removeAllViews();List<Entry> all=rows(context(),uid,cloud,local);badge(bell,badge,all,!failed&&cloud.size()<50);
             int unread=0;List<Entry> read=new ArrayList<>(),unseen=new ArrayList<>();for(Entry e:all){if(e.read){if(e.actionable())read.add(e);}else{unread++;if(e.actionable())unseen.add(e);}}
-            NovaWorkspaceUi.section(region,"Inbox · "+unread+" unread"+((failed||cloud.size()>=50)?" in loaded messages":""));
+            NovaWorkspaceUi.section(region,"Inbox · "+unread+" unread");
             NovaWorkspaceUi.filters(region,new String[]{"All","Unread","Read"},filter,value->{if(active()&&!busy){filter=value;setFilter.accept(value);render();}});
-            if(failed){ItemDashboardCardBinding error=card("INBOX","Cloud inbox unavailable","Check your connection. Device alerts may still be visible.");action(error,"Retry",this::load);}
+            if(failed){ItemDashboardCardBinding error=card("INBOX","Messages unavailable","Check your connection. Device alerts may still be visible.");action(error,"Retry",this::load);}
             if(!read.isEmpty()||!unseen.isEmpty()){
-                ItemDashboardCardBinding tools=card("INBOX","Manage messages","Removal only hides messages on this device. Server records remain unchanged.");
-                if(!unseen.isEmpty())action(tools,"Mark loaded as read",()->mark(unseen));
-                if(!read.isEmpty()){if(unseen.isEmpty())action(tools,"Remove read",()->confirmHide(read));else NovaWorkspaceUi.secondary(tools,"Remove read",()->{if(active()&&!busy)confirmHide(read);});}
+                ItemDashboardCardBinding tools=card("INBOX","Manage messages","Removing messages hides them from this device.");
+                if(!unseen.isEmpty())action(tools,"Mark all as read",()->mark(unseen));
+                if(!read.isEmpty()){if(unseen.isEmpty())action(tools,"Clear read",()->confirmHide(read));else NovaWorkspaceUi.secondary(tools,"Clear read",()->{if(active()&&!busy)confirmHide(read);});}
             }
             Calendar today=Calendar.getInstance();boolean todayAdded=false,earlierAdded=false,any=false;
             for(Entry e:all){if(("Unread".equals(filter)&&e.read)||("Read".equals(filter)&&!e.read))continue;any=true;
@@ -83,13 +83,13 @@ public final class SharedInbox {
                 ItemDashboardCardBinding b=card((e.read?"READ":"UNREAD")+(e.device?" • DEVICE":""),e.title,body);
                 if(e.actionable()){if(!e.read){action(b,"Mark as read",()->mark(Collections.singletonList(e)));NovaWorkspaceUi.secondary(b,"Remove",()->{if(active()&&!busy)confirmHide(Collections.singletonList(e));});}else action(b,"Remove",()->confirmHide(Collections.singletonList(e)));}
             }
-            if(!any)card("INBOX",failed?"No matching loaded messages":"You're all caught up", "No messages match this filter.");
-            if(cloud.size()==50)card("INBOX","Latest 50 cloud messages","Older cloud messages are not included in this view or unread count.");
+            if(!any)card("INBOX",failed?"No matching messages":"You're all caught up", "No messages match this filter.");
+            if(cloud.size()==50)card("INBOX","Showing latest 50 messages","Older messages aren't included in this view or unread count.");
         }
-        void confirmHide(List<Entry> entries){new MaterialAlertDialogBuilder(context()).setTitle(entries.size()==1?"Remove message?":"Remove read messages?").setMessage("Hide "+entries.size()+" message(s) from this device only? Cloud records are not deleted.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{if(active()&&!busy){hide(context(),uid,entries);render();}}).show();}
+        void confirmHide(List<Entry> entries){new MaterialAlertDialogBuilder(context()).setTitle(entries.size()==1?"Remove message?":"Clear read messages?").setMessage("Hide "+entries.size()+" message(s) from this device?").setNegativeButton("Cancel",null).setPositiveButton("Remove",(d,w)->{if(active()&&!busy){hide(context(),uid,entries);render();}}).show();}
         void mark(List<Entry> entries){if(!active()||busy)return;List<String> ids=new ArrayList<>();for(Entry e:entries)if(!e.device)ids.add(e.id);
             if(ids.isEmpty()){for(Entry e:entries)NovaAlerts.markRead(context(),uid,e.id);render();return;}
-            busy=true;region.removeAllViews();card("INBOX","Updating notifications…","Confirming changes with the server.");
+            busy=true;region.removeAllViews();card("INBOX","Updating notifications…","Saving your changes.");
             repo.markAllRead(ids).addOnCompleteListener(t->{if(!active())return;busy=false;
                 if(t.isSuccessful()&&t.getResult()!=null&&t.getResult().isSuccess()){for(Entry e:entries)if(e.device)NovaAlerts.markRead(context(),uid,e.id);load();}
                 else{render();Snackbar.make(region,"Could not mark messages read. Try again.",Snackbar.LENGTH_LONG).show();}

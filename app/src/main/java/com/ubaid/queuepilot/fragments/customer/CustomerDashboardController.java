@@ -47,7 +47,7 @@ public final class CustomerDashboardController {
     private final QueueRepository queues = new QueueRepository();
     private Page page = Page.HOME;
     private Page lastPrimary=Page.HOME;
-    private boolean syncingNav;
+    private boolean syncingNav, imeVisible;
     private Page aiPrevious=Page.HOME;
     private boolean restoringPage;
     private String orgId, orgName, historyVehicleId;
@@ -98,6 +98,21 @@ public final class CustomerDashboardController {
         this.editProfile = editProfile; this.signOut = signOut; this.recheck = recheck;
         ui = LayoutCustomerWorkspaceBinding.inflate(owner.getLayoutInflater(), host, false);
         host.addView(ui.getRoot());
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(ui.dashNav, (v, insets) -> {
+            v.setPadding(0, 0, 0, 0);
+            return androidx.core.view.WindowInsetsCompat.CONSUMED;
+        });
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(ui.getRoot(), (v, insets) -> {
+            boolean open = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())
+                    || insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom > 0;
+            if (open != imeVisible) {
+                imeVisible = open;
+                updateNavVisibility(page);
+                if (open && page == Page.AI) ui.dashScroll.post(() -> ui.dashScroll.fullScroll(View.FOCUS_DOWN));
+            }
+            return insets;
+        });
+        androidx.core.view.ViewCompat.requestApplyInsets(ui.getRoot());
         ui.dashNav.setOnItemSelectedListener(item -> {
             if(syncingNav)return true;
             int id = item.getItemId();
@@ -184,7 +199,8 @@ public final class CustomerDashboardController {
         if(next==Page.AI && page!=Page.AI && !restoringPage) aiPrevious=page;
         boolean primary = next == Page.HOME || next == Page.SERVICES || next == Page.AI || next == Page.BOOKINGS || next == Page.MORE;
         if(primary) { if(next!=Page.AI) lastPrimary=next; int id=ui.dashNav.getSelectedItemId(); switch(next){case HOME: id=R.id.dash_home;break;case SERVICES: id=R.id.dash_services;break;case AI: id=R.id.dash_ai;break;case BOOKINGS: id=R.id.dash_bookings;break;case MORE: id=R.id.dash_more;break;default:break;} syncingNav=true; try { if(ui.dashNav.getSelectedItemId()!=id)ui.dashNav.setSelectedItemId(id); } finally { syncingNav=false; } }
-        ui.dashNav.setVisibility(primary?View.VISIBLE:View.GONE);
+        page = next;
+        updateNavVisibility(next);
         ui.dashBack.setVisibility(next==Page.HOME?View.GONE:View.VISIBLE);
         ui.dashTheme.setVisibility(View.GONE);
         if(next!=Page.SERVICES || page!=Page.SERVICES) categoryFilter="All";
@@ -211,6 +227,12 @@ public final class CustomerDashboardController {
             case PROFILE: profile(); break;
             case HISTORY: history(); break;
         }
+    }
+    private void updateNavVisibility(Page target) {
+        boolean primary = target == Page.HOME || target == Page.SERVICES || target == Page.AI || target == Page.BOOKINGS || target == Page.MORE;
+        int vis = (primary && !imeVisible) ? View.VISIBLE : View.GONE;
+        ui.dashNav.setVisibility(vis);
+        ui.dashNavDivider.setVisibility(vis);
     }
     private void heading(String title, String subtitle) { ui.dashTitle.setText(title); ui.dashSubtitle.setText(subtitle); }
     private ItemDashboardCardBinding card(LinearLayout parent, String eyebrow, String title, String body, String action, Runnable click) {
@@ -296,7 +318,7 @@ public final class CustomerDashboardController {
         });
         } else homeNeedsResume=true;
         NovaWorkspaceUi.section(ui.dashContent,"Quick actions");
-        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Join queue","Book visit","Garage","History"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings,R.drawable.ic_nova_car,R.drawable.ic_nova_clock},new Runnable[]{()->openCatalog("Join queue"),()->openCatalog("Book visit"),()->{historyPicker=false;open(Page.VEHICLES);},this::openHistoryPicker});
+        NovaWorkspaceUi.shortcuts(ui.dashContent,new String[]{"Join queue","Book visit","Garage","History"},new int[]{R.drawable.ic_nova_ticket,R.drawable.ic_nova_bookings_v2,R.drawable.ic_nova_car,R.drawable.ic_nova_clock},new Runnable[]{()->openCatalog("Join queue"),()->openCatalog("Book visit"),()->{historyPicker=false;open(Page.VEHICLES);},this::openHistoryPicker});
         if (com.ubaid.queuepilot.constants.NovaFeatures.AI_READY) NovaWorkspaceUi.setting(ui.dashContent,"How can Nova help?","Your personal service assistant",R.drawable.ic_v2_ai_signature,()->open(Page.AI));
         NovaWorkspaceUi.section(ui.dashContent,"Upcoming appointment");
         ItemDashboardCardBinding appointment = card("APPOINTMENT", "Checking upcoming visits…", "Loading your appointments.", null, null);
@@ -304,8 +326,8 @@ public final class CustomerDashboardController {
             AppointmentModel next = null;
             long now = System.currentTimeMillis();
             for (AppointmentModel a : list) if (uid.equals(a.getUserId())&&a.getStartTime()!=null&&CustomerDashboardPolicy.upcoming(a.getStatus(),a.getStartTime().toDate().getTime(),now)&&(next==null||a.getStartTime().compareTo(next.getStartTime())<0))next=a;
-            if(next==null)set(appointment,"APPOINTMENT",list.size()>=50?"No upcoming visits in loaded records":"No upcoming visits",list.size()>=50?"Some upcoming visits may not have loaded.":"Plan your next service.","Book visit",()->openCatalog("Book visit"));
-            else set(appointment,"UPCOMING VISIT",date(next.getStartTime()),text(next.getVehicleLabel(),"Vehicle not specified")+" • Confirmed"+(list.size()>=50?" • From loaded records":""),"View appointments",this::openVisits);
+            if(next==null)set(appointment,"APPOINTMENT","No upcoming visits",list.size()>=50?"Check your bookings tab for additional visits.":"Plan your next service.","Book visit",()->openCatalog("Book visit"));
+            else set(appointment,"UPCOMING VISIT",date(next.getStartTime()),text(next.getVehicleLabel(),"Vehicle not specified")+" • Confirmed","View appointments",this::openVisits);
             compact(appointment);
         });
     }
@@ -325,14 +347,14 @@ public final class CustomerDashboardController {
         int inactive=hero?0xff505584:androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_outline_variant);
         int active=hero?0xff22d3ee:androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_secondary);
         int ink=hero?0xffe0e7ff:androidx.core.content.ContextCompat.getColor(owner.requireContext(),R.color.nova_on_surface_variant);
-        for(int i=0;i<4;i++) {timeline.findViewById(bars[i]).setBackgroundTintList(android.content.res.ColorStateList.valueOf(i<=phase?active:inactive));android.widget.TextView label=timeline.findViewById(labels[i]);label.setTextColor(ink);if(i==phase)label.setTypeface(label.getTypeface(),android.graphics.Typeface.BOLD);}
+        for(int i=0;i<4;i++) {timeline.findViewById(bars[i]).setBackgroundTintList(android.content.res.ColorStateList.valueOf(i<=phase?active:inactive));android.widget.TextView label=timeline.findViewById(labels[i]);label.setTextColor(ink);if(i==phase){android.graphics.Typeface bold=androidx.core.content.res.ResourcesCompat.getFont(owner.requireContext(),R.font.plus_jakarta_bold);if(bold!=null)label.setTypeface(bold);}}
         android.widget.TextView summary=timeline.findViewById(R.id.customerTimelineSummary);summary.setTextColor(ink);
         summary.setVisibility(hero?View.VISIBLE:View.GONE);summary.setText("WAITING".equals(status)?R.string.queue_wait_pending:status.equals("CALLED")?R.string.queue_status_called:R.string.queue_status_serving);
         timeline.setContentDescription("Token progress: "+status);
     }
     private void catalog() {
         heading(orgId == null ? "Service centers" : "Services", orgId == null ? "Choose an automotive service center." : orgName + " • " + ("All".equals(catalogMode)?"Find the right care":catalogMode));
-        ItemDashboardCardBinding loading = card("CATALOG", "Loading…", "Checking published records.", null, null);
+        ItemDashboardCardBinding loading = card("CATALOG", "Loading…", "Checking available services.", null, null);
         if (orgId == null) read(organizations.listActiveAutomotiveOrganizations(), loading, list -> {
             organizationRows = new ArrayList<>(list); catalogLoaded = true; renderCatalog();
         }); else read(services.listActiveServices(orgId), loading, list -> {
@@ -547,11 +569,11 @@ public final class CustomerDashboardController {
         NovaWorkspaceUi.section(ui.dashContent,"Account & preferences");
         NovaWorkspaceUi.setting(ui.dashContent,"Personal information","Edit your name and contact number",R.drawable.ic_dash_person,editProfile);
         NovaWorkspaceUi.setting(ui.dashContent,"Password management","Send a secure password reset email",R.drawable.ic_nova_shield,()->com.ubaid.queuepilot.fragments.shared.SharedAccount.resetPassword(owner,uid,()->valid(profileRequest)));
-        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_nova_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
+        NovaWorkspaceUi.setting(ui.dashContent,"Appearance","Light, dark or system default",R.drawable.ic_v2_moon,()->NovaWorkspaceUi.appearance(owner.requireContext()));
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","Account messages and alerts",R.drawable.ic_dash_bell,()->open(Page.NOTIFICATIONS));
-        NovaWorkspaceUi.setting(ui.dashContent,"Account access","Revalidate your session",R.drawable.ic_nova_shield,recheck);
+        NovaWorkspaceUi.setting(ui.dashContent,"Account access","Refresh your session permissions",R.drawable.ic_nova_shield,recheck);
         NovaWorkspaceUi.section(ui.dashContent,"Workspace & session");
-        NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Authenticate with another authorized account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and private cached alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
+        NovaWorkspaceUi.setting(ui.dashContent,"Switch workspace","Sign in with a different account",R.drawable.ic_nova_switch,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Switch workspace?").setMessage("Your current session and local alerts will be cleared.").setPositiveButton("Continue",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
         NovaWorkspaceUi.setting(ui.dashContent,"Sign out","End your current session",R.drawable.ic_nova_shield,()->new com.google.android.material.dialog.MaterialAlertDialogBuilder(owner.requireContext()).setTitle("Sign out?").setPositiveButton("Sign out",(d,w)->signOut.run()).setNegativeButton("Cancel",null).show());
     }
     private void ai() {
@@ -568,7 +590,7 @@ public final class CustomerDashboardController {
         final int request = generation;
         NovaWorkspaceUi.section(ui.dashContent,"Workspace");
         NovaWorkspaceUi.setting(ui.dashContent,"My garage","Manage your vehicles",R.drawable.ic_nova_car,()->{if(valid(request))open(Page.VEHICLES);});
-        NovaWorkspaceUi.setting(ui.dashContent,"Service history","Choose a vehicle to view its history",R.drawable.ic_nova_bookings,()->{if(valid(request))openHistoryPicker();});
+        NovaWorkspaceUi.setting(ui.dashContent,"Service history","Choose a vehicle to view its history",R.drawable.ic_nova_bookings_v2,()->{if(valid(request))openHistoryPicker();});
         if (com.ubaid.queuepilot.constants.NovaFeatures.AI_READY) NovaWorkspaceUi.setting(ui.dashContent,"Nova AI","Your service assistant",R.drawable.ic_v2_ai_signature,()->{if(valid(request))open(Page.AI);});
         NovaWorkspaceUi.section(ui.dashContent,"Account");
         NovaWorkspaceUi.setting(ui.dashContent,"Notifications","View your inbox",R.drawable.ic_dash_bell,()->{if(valid(request))open(Page.NOTIFICATIONS);});

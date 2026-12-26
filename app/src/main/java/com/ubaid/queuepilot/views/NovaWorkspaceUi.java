@@ -32,14 +32,14 @@ public final class NovaWorkspaceUi {
         int[] modes={AppCompatDelegate.MODE_NIGHT_YES,AppCompatDelegate.MODE_NIGHT_NO,AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM};
         int mode=c.getSharedPreferences("nova_appearance",0).getInt("mode",modes[0]);
         int selected=mode==modes[1]?1:mode==modes[2]?2:0;
-        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Midnight Nova • Dark","Nova Light","System default"},selected,(d,i)->{
+        new MaterialAlertDialogBuilder(c).setTitle("Appearance").setSingleChoiceItems(new String[]{"Dark","Light","System default"},selected,(d,i)->{
             d.dismiss();c.getSharedPreferences("nova_appearance",0).edit().putInt("mode",modes[i]).apply();AppCompatDelegate.setDefaultNightMode(modes[i]);
         }).setNegativeButton("Cancel",null).show();
     }
     public static int icon(String label) {
         String s=label.toUpperCase(Locale.ROOT);
-        if(s.equals("NOVA AI")||s.equals("AI"))return R.drawable.ic_nova_ai;
-        if(s.contains("VISIT")||s.contains("APPOINTMENT"))return R.drawable.ic_nova_bookings;
+        if(s.equals("NOVA AI")||s.equals("AI"))return R.drawable.ic_v2_ai_signature;
+        if(s.contains("VISIT")||s.contains("APPOINTMENT"))return R.drawable.ic_nova_bookings_v2;
         if(s.contains("TOKEN")||s.contains("QUEUE")||s.contains("PASS"))return R.drawable.ic_nova_ticket;
         if(s.contains("VEHICLE")||s.contains("GARAGE"))return R.drawable.ic_nova_car;
         if(s.contains("INBOX")||s.contains("READ")||s.contains("ALERT")||s.contains("NOTIFICATION"))return R.drawable.ic_dash_bell;
@@ -51,7 +51,7 @@ public final class NovaWorkspaceUi {
         if(hasStatus(s,"WAITING","PAUSED","CALLED"))return R.drawable.ic_nova_clock;
         if(s.contains("ERROR")||s.contains("UNAVAILABLE"))return R.drawable.ic_nova_info;
         if(s.contains("BAY")||s.contains("SERVICE")||s.contains("REPAIR")||s.contains("MAINTENANCE")||s.contains("DIAGNOSTIC"))return R.drawable.ic_nova_wrench;
-        return R.drawable.ic_nova_services;
+        return R.drawable.ic_nova_services_v2;
     }
     private static int color(Context c,int res) { return ContextCompat.getColor(c,res); }
     private static int dp(Context c,int value) { return Math.round(value*c.getResources().getDisplayMetrics().density); }
@@ -91,14 +91,17 @@ public final class NovaWorkspaceUi {
         b.cardTitle.setTextColor(hero?color(c,R.color.nova_hero_text):color(c,R.color.nova_on_surface));
         b.cardBody.setTextColor(hero?color(c,R.color.nova_hero_muted):color(c,R.color.nova_on_surface_variant));
         b.cardEyebrow.setTextColor(ink);
-        b.cardTitle.setTextSize(tag.equals("ACTIVE TOKEN")?34:hero?25:16);
+        b.cardTitle.setTextAppearance(tag.equals("ACTIVE TOKEN")?R.style.TextAppearance_QueueNova_Token:hero?R.style.TextAppearance_QueueNova_HeadingLarge:R.style.TextAppearance_QueueNova_HeadingSmall);
+        if(!tag.equals("ACTIVE TOKEN")&&!hero)b.cardTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,16);
+        b.cardTitle.setTextColor(hero?color(c,R.color.nova_hero_text):color(c,R.color.nova_on_surface));
         // Emphasize the actual published price and never introduce synthetic data.
         String body=b.cardBody.getText().toString();
         if(body.startsWith("PKR ")) {
             int end=body.indexOf(" • ");if(end<0)end=body.indexOf('\n');if(end<0)end=body.length();
             SpannableString styled=new SpannableString(body);
             styled.setSpan(new ForegroundColorSpan(color(c,R.color.nova_primary)),0,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            styled.setSpan(new StyleSpan(Typeface.BOLD),0,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            android.graphics.Typeface bold=androidx.core.content.res.ResourcesCompat.getFont(c,R.font.plus_jakarta_bold);
+            styled.setSpan(bold!=null?new android.text.style.MetricAffectingSpan(){@Override public void updateMeasureState(@androidx.annotation.NonNull android.text.TextPaint tp){tp.setTypeface(bold);}@Override public void updateDrawState(@androidx.annotation.NonNull android.text.TextPaint tp){tp.setTypeface(bold);}}:new StyleSpan(Typeface.BOLD),0,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             styled.setSpan(new RelativeSizeSpan(1.25f),0,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);b.cardBody.setText(styled);
         }
     }
@@ -109,10 +112,14 @@ public final class NovaWorkspaceUi {
         Context c=button.getContext();String label=button.getText().toString().toLowerCase(Locale.ROOT);
         boolean danger=label.startsWith("cancel")||label.startsWith("archive")||label.startsWith("remove")||label.startsWith("delete")||label.startsWith("sign out")||label.startsWith("no-show")||label.startsWith("close queue");
         int background=hero?(secondary?Color.rgb(60,64,125):Color.WHITE):color(c,secondary?R.color.nova_surface_container:R.color.nova_button_fill);
-        int foreground=hero?(secondary?Color.WHITE:Color.rgb(48,43,128)):color(c,secondary?R.color.nova_on_surface:R.color.nova_button_ink);
-        if(danger){background=color(c,R.color.nova_red_tile);foreground=color(c,R.color.nova_red);}
-        button.setBackgroundTintList(enabledColors(c,background,color(c,R.color.nova_surface_highest)));
-        button.setTextColor(enabledColors(c,foreground,color(c,R.color.nova_on_surface_variant)));
+        int foreground=hero?(secondary?Color.WHITE:color(c,R.color.nova_brand_navy)):color(c,secondary?R.color.nova_on_surface:R.color.nova_button_ink);
+        int disabledFg=(hero&&!secondary)?Color.rgb(71,85,105):color(c,R.color.nova_on_surface_variant);
+        int disabledBg=(hero&&!secondary)?Color.rgb(226,232,240):color(c,R.color.nova_surface_highest);
+        if(danger){background=color(c,R.color.nova_red_tile);foreground=color(c,R.color.nova_red);disabledFg=color(c,R.color.nova_on_surface_variant);disabledBg=color(c,R.color.nova_surface_highest);}
+        ColorStateList textColors=enabledColors(c,foreground,disabledFg);
+        button.setBackgroundTintList(enabledColors(c,background,disabledBg));
+        button.setTextColor(textColors);
+        button.setIconTint(textColors);
         button.setStrokeWidth(dp(c,secondary||danger?1:0));button.setStrokeColor(ColorStateList.valueOf(hero?color(c,R.color.nova_hero_border):color(c,R.color.nova_outline_variant)));
         button.setMinHeight(dp(c,48));button.setAllCaps(false);button.setSingleLine(false);
     }
