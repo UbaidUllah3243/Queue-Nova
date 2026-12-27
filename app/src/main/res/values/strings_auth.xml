@@ -37,4 +37,10 @@
     <string name="auth_password_policy_error">Meet all password requirements.</string>
     <string name="auth_password_mismatch">Passwords do not match.</string>
     <string name="auth_logo_description">QueueNova logo</string>
+    <string name="auth_or">or</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_google_cancelled">Google sign-in was cancelled.</string>
+    <string name="auth_google_no_account">No Google account found on this device. Add one in Settings or sign in with email.</string>
+    <string name="auth_google_unavailable">Google sign-in is not available right now. Please sign in with email and password.</string>
+    <string name="auth_google_failed">Unable to sign in with Google right now. Please try again.</string>
 </resources>

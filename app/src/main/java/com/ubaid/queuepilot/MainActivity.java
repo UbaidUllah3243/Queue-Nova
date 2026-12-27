@@ -29,10 +29,21 @@ import com.ubaid.queuepilot.views.NovaFormationView;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final long SPLASH_MIN_DURATION_MS = 1800L;
+    private static final long SPLASH_ANIMATION_DURATION_MS = 750L;
+    private static final long SPLASH_FALLBACK_TIMEOUT_MS = SPLASH_MIN_DURATION_MS + 1200L;
+
     private ActivityMainBinding binding;
 
     private View splashOverlay;
     private boolean formationStarted;
+    private boolean formationCompleted;
+    private boolean minHoldElapsed;
+    private boolean keepSystemSplash;
+    private final android.os.Handler splashHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable splashStartRunnable = this::startFormationAnimation;
+    private final Runnable splashMinHoldRunnable = this::onSplashMinHoldElapsed;
     private final Runnable splashTimeout = this::removeSplashImmediately;
 
     private ValueAnimator formationAnimator;
@@ -76,10 +87,16 @@ public class MainActivity extends AppCompatActivity {
         // when the Activity is recreated.
         if (savedInstanceState == null) {
 
+            keepSystemSplash = true;
+            splashScreen.setKeepOnScreenCondition(() -> keepSystemSplash);
+
             prepareSplashScreen();
-            // The system exit callback is not guaranteed for every launch path.
-            binding.getRoot().postDelayed(this::startFormationAnimation, 80L);
-            binding.getRoot().postDelayed(splashTimeout, 700L);
+            binding.getRoot().post(() -> keepSystemSplash = false);
+
+            // Hold splash for at least SPLASH_MIN_DURATION_MS (1.8s) non-blockingly.
+            splashHandler.postDelayed(splashStartRunnable, 80L);
+            splashHandler.postDelayed(splashMinHoldRunnable, SPLASH_MIN_DURATION_MS);
+            splashHandler.postDelayed(splashTimeout, SPLASH_FALLBACK_TIMEOUT_MS);
 
             splashScreen.setOnExitAnimationListener(
                     splashScreenViewProvider -> {
@@ -200,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
         formationAnimator =
                 ValueAnimator.ofFloat(0f, 1f);
 
-        formationAnimator.setDuration(320);
+        formationAnimator.setDuration(SPLASH_ANIMATION_DURATION_MS);
 
         formationAnimator.setInterpolator(
                 new LinearInterpolator()
@@ -241,8 +258,10 @@ public class MainActivity extends AppCompatActivity {
                     public void onAnimationEnd(
                             Animator animation) {
 
+                        formationCompleted = true;
                         if (!isFinishing()
-                                && !isDestroyed()) {
+                                && !isDestroyed()
+                                && minHoldElapsed) {
 
                             finishSplashScreen();
                         }
@@ -251,6 +270,13 @@ public class MainActivity extends AppCompatActivity {
         );
 
         formationAnimator.start();
+    }
+
+    private void onSplashMinHoldElapsed() {
+        minHoldElapsed = true;
+        if (!isFinishing() && !isDestroyed() && formationCompleted) {
+            finishSplashScreen();
+        }
     }
 
     private void applyBrandText(TextView textView) {
@@ -280,17 +306,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void finishSplashScreen() {
         if (splashOverlay == null) return;
-        splashOverlay.animate().alpha(0f).setDuration(100L).setStartDelay(0L)
+        splashOverlay.animate().alpha(0f).setDuration(180L).setStartDelay(0L)
                 .withEndAction(this::removeSplashImmediately).start();
     }
 
     private void removeSplashImmediately() {
+        splashHandler.removeCallbacksAndMessages(null);
         if (splashOverlay == null || binding == null) return;
         View old = splashOverlay;
         splashOverlay = null;
         old.animate().cancel();
         binding.getRoot().removeView(old);
-        binding.getRoot().removeCallbacks(splashTimeout);
         binding.getRoot().setBackground(previousBackground);
         insetsController.setAppearanceLightStatusBars(previousLightStatusBars);
         insetsController.setAppearanceLightNavigationBars(previousLightNavigationBars);
@@ -300,7 +326,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
 
-        if (binding != null) binding.getRoot().removeCallbacks(splashTimeout);
+        keepSystemSplash = false;
+        splashHandler.removeCallbacksAndMessages(null);
         if (formationAnimator != null) {
 
             formationAnimator.removeAllListeners();

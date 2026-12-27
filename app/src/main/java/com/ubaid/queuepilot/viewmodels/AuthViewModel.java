@@ -48,6 +48,19 @@ public final class AuthViewModel extends AndroidViewModel {
     }
     public String profileName() { return profile == null ? "" : profile.getFullName(); }
     public String profilePhone() { return profile == null ? "" : profile.getPhoneNumber(); }
+    public String suggestedDisplayName() {
+        FirebaseUser u = auth.getCurrentUser();
+        String display = u == null ? null : u.getDisplayName();
+        return display == null ? "" : display.trim();
+    }
+    private boolean isGoogleSignedIn() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null) return false;
+        for (com.google.firebase.auth.UserInfo info : u.getProviderData()) {
+            if ("google.com".equals(info.getProviderId())) return true;
+        }
+        return false;
+    }
     public String selectedOrganization() { return organizationId; }
     public boolean hasSession() { return auth.getCurrentUser() != null; }
     private String uid() { FirebaseUser u = auth.getCurrentUser(); return u == null ? null : u.getUid(); }
@@ -87,7 +100,20 @@ public final class AuthViewModel extends AndroidViewModel {
                 if (result.getError() == RepositoryError.NOT_FOUND) {
                     if (requestedRole != null && !"CUSTOMER".equals(requestedRole)) { rejectRole(); return; }
                     profile = null;
-                    publish(Mode.PROFILE, false, false, "Your email is verified. Complete your customer profile.", accountEmail());
+                    String displayName = suggestedDisplayName();
+                    if (isGoogleSignedIn() && InputValidator.isValidFullName(displayName)) {
+                        publish(Mode.SESSION, true, false, "Setting up your customer profile…", accountEmail());
+                        observeTask(users.initializeCustomerProfile(displayName, ""), created -> {
+                            if (!validSession(expected)) return;
+                            if (created.isSuccess()) {
+                                loadProfile();
+                            } else {
+                                publish(Mode.PROFILE, false, false, "Complete your customer profile to continue.", accountEmail());
+                            }
+                        });
+                    } else {
+                        publish(Mode.PROFILE, false, false, "Your email is verified. Complete your customer profile.", accountEmail());
+                    }
                 } else sessionFailure(result.getMessage());
                 return;
             }
@@ -255,6 +281,44 @@ public final class AuthViewModel extends AndroidViewModel {
             publish(Mode.VERIFY, false, false, "", accountEmail());
             if (mode == Mode.REGISTER) resendVerification();
             else refreshVerification();
+        });
+    }
+    public boolean beginGoogleSignIn() {
+        if (busy() || current() == null) return false;
+        Mode mode = current().mode;
+        if (mode != Mode.LOGIN && mode != Mode.REGISTER) return false;
+        if (hasSession()) return false;
+        publish(mode, true, false, "", current().email);
+        return true;
+    }
+    public void finishGoogleSignInError(String message, boolean isError) {
+        if (current() == null) return;
+        Mode mode = current().mode;
+        if (mode != Mode.LOGIN && mode != Mode.REGISTER) return;
+        publish(mode, false, isError, message == null ? "" : message, current().email);
+    }
+    public void completeGoogleSignIn(String idToken) {
+        if (current() == null) return;
+        Mode mode = current().mode;
+        if (mode != Mode.LOGIN && mode != Mode.REGISTER) return;
+        publish(mode, true, false, "", current().email);
+        observeTask(auth.signInWithGoogle(idToken), result -> {
+            if (!result.isSuccess()) {
+                if (auth.getCurrentUser() != null) {
+                    publish(Mode.VERIFY, false, true, "Account signed in. Check verification to continue.", accountEmail());
+                } else {
+                    publish(mode, false, true, result.getMessage(), current().email);
+                }
+                return;
+            }
+            nextResendAt = 0;
+            FirebaseUser user = auth.getCurrentUser();
+            if (user != null && user.isEmailVerified()) {
+                loadProfile();
+            } else {
+                publish(Mode.VERIFY, false, false, "", accountEmail());
+                refreshVerification();
+            }
         });
     }
     public void resendVerification() {

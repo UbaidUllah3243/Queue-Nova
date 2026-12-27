@@ -18,6 +18,8 @@ splashscreen = "1.2.0"
 litert = "1.4.2"
 workRuntime = "2.10.1"
 zxingEmbedded = "4.3.0"
+credentials = "1.6.0"
+googleid = "1.2.1"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -50,6 +52,11 @@ core-splashscreen = { group = "androidx.core", name = "core-splashscreen", versi
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 work-runtime = { group = "androidx.work", name = "work-runtime", version.ref = "workRuntime" }
 zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
+
+# Credential Manager & Sign in with Google
+credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
+googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

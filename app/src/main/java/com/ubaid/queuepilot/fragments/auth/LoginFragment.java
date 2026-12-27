@@ -38,6 +38,7 @@ public final class LoginFragment extends Fragment {
     private AdminDashboardController adminDashboard;
     private boolean firstResume = true;
     private Bundle pendingWorkspace;
+    private android.os.CancellationSignal googleSignInSignal;
 
     public LoginFragment() { super(R.layout.fragment_login); }
 
@@ -52,6 +53,7 @@ public final class LoginFragment extends Fragment {
         binding.roleAdmin.setOnClickListener(v -> chooseRole("ADMIN"));
         binding.btnBack.setOnClickListener(v -> back());
         binding.btnPrimary.setOnClickListener(v -> primary());
+        binding.btnGoogle.setOnClickListener(v -> launchGoogleSignIn());
         binding.btnSecondary.setOnClickListener(v -> secondary());
         binding.btnForgot.setOnClickListener(v -> switchMode(Mode.RESET));
         binding.btnSignOut.setOnClickListener(v -> { hideKeyboard(); signOut(); });
@@ -255,7 +257,8 @@ public final class LoginFragment extends Fragment {
         if (changed) {
             rendered = mode;
             binding.etEmail.setText(form ? state.email : "");
-            binding.etFullName.setText(mode == Mode.EDIT_PROFILE ? model.profileName() : "");
+            binding.etFullName.setText(mode == Mode.EDIT_PROFILE ? model.profileName()
+                    : (mode == Mode.PROFILE ? model.suggestedDisplayName() : ""));
             binding.etPhone.setText(mode == Mode.EDIT_PROFILE ? model.profilePhone() : "");
             binding.etOrganization.setText(organizationForm ? model.selectedOrganization() : "");
             binding.nameLayout.setError(null); binding.phoneLayout.setError(null); binding.organizationLayout.setError(null);
@@ -289,6 +292,9 @@ public final class LoginFragment extends Fragment {
         if (picker) { binding.tvAuthTitle.setText(com.ubaid.queuepilot.R.string.qa_message_choose_your_workspace); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_select_the_role_for_your_authorized_account); }
         else if(mode==Mode.LOGIN) { binding.tvAuthTitle.setText(getString(R.string.auth_sign_in_role, "ADMIN".equals(model.requestedRole())?"Admin":"STAFF".equals(model.requestedRole())?"Staff":"Customer")); binding.tvAuthSubtitle.setText(com.ubaid.queuepilot.R.string.qa_message_use_the_credentials_for_this_workspace); }
         visible(binding.btnPrimary,!picker);
+        boolean showGoogle = (mode == Mode.LOGIN || register) && !picker;
+        visible(binding.googleDivider, showGoogle);
+        visible(binding.btnGoogle, showGoogle);
         visible(binding.authForm, form && !picker);
         visible(binding.profileForm, profileForm);
         visible(binding.organizationLayout, organizationForm);
@@ -312,11 +318,75 @@ public final class LoginFragment extends Fragment {
         binding.phoneLayout.setEnabled(!state.busy);
         binding.organizationLayout.setEnabled(!state.busy);
         binding.btnPrimary.setEnabled(!state.busy);
+        binding.btnGoogle.setEnabled(!state.busy);
         binding.btnSecondary.setEnabled(!state.busy);
         binding.btnForgot.setEnabled(!state.busy);
         binding.btnSignOut.setEnabled(!state.busy);
         binding.btnBack.setEnabled(!state.busy);
         updateStrength();
+    }
+    private void launchGoogleSignIn() {
+        hideKeyboard();
+        if (!model.beginGoogleSignIn()) return;
+        Context ctx = requireContext();
+        int webClientIdRes = ctx.getResources().getIdentifier(
+                "default_web_client_id", "string", ctx.getPackageName());
+        String webClientId = webClientIdRes != 0 ? ctx.getString(webClientIdRes).trim() : "";
+        if (webClientId.isEmpty()) {
+            model.finishGoogleSignInError(getString(R.string.auth_google_unavailable), true);
+            return;
+        }
+        com.google.android.libraries.identity.googleid.GetGoogleIdOption googleIdOption =
+                new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId)
+                        .setAutoSelectEnabled(false)
+                        .build();
+        androidx.credentials.GetCredentialRequest request =
+                new androidx.credentials.GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build();
+        if (googleSignInSignal != null) googleSignInSignal.cancel();
+        googleSignInSignal = new android.os.CancellationSignal();
+        androidx.credentials.CredentialManager.create(ctx).getCredentialAsync(
+                ctx,
+                request,
+                googleSignInSignal,
+                ContextCompat.getMainExecutor(ctx),
+                new androidx.credentials.CredentialManagerCallback<>() {
+                    @Override
+                    public void onResult(@NonNull androidx.credentials.GetCredentialResponse result) {
+                        if (!isAdded() || binding == null) return;
+                        androidx.credentials.Credential cred = result.getCredential();
+                        if (cred instanceof androidx.credentials.CustomCredential
+                                && com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+                                        .TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(cred.getType())) {
+                            try {
+                                com.google.android.libraries.identity.googleid.GoogleIdTokenCredential token =
+                                        com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+                                                .createFrom(cred.getData());
+                                model.completeGoogleSignIn(token.getIdToken());
+                            } catch (RuntimeException e) {
+                                model.finishGoogleSignInError(getString(R.string.auth_google_failed), true);
+                            }
+                        } else {
+                            model.finishGoogleSignInError(getString(R.string.auth_google_failed), true);
+                        }
+                    }
+
+                    @Override
+                    public void onError(@NonNull androidx.credentials.exceptions.GetCredentialException e) {
+                        if (!isAdded() || binding == null) return;
+                        if (e instanceof androidx.credentials.exceptions.GetCredentialCancellationException) {
+                            model.finishGoogleSignInError(getString(R.string.auth_google_cancelled), false);
+                        } else if (e instanceof androidx.credentials.exceptions.NoCredentialException) {
+                            model.finishGoogleSignInError(getString(R.string.auth_google_no_account), true);
+                        } else {
+                            model.finishGoogleSignInError(getString(R.string.auth_google_failed), true);
+                        }
+                    }
+                }
+        );
     }
     private void labels(int title, int subtitle, int primary, int secondary) {
         binding.tvAuthTitle.setText(title); binding.tvAuthSubtitle.setText(subtitle);
@@ -351,6 +421,7 @@ public final class LoginFragment extends Fragment {
         if (adminDashboard != null) { adminDashboard.close(); adminDashboard = null; }
     }
     @Override public void onDestroyView() {
+        if (googleSignInSignal != null) { googleSignInSignal.cancel(); googleSignInSignal = null; }
         closeAdminDashboard();
         closeStaffDashboard();
         closeCustomerDashboard();

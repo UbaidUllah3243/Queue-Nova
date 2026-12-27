@@ -28,6 +28,18 @@ public final class AuthRepository extends BaseRepository {
                     : sessionResult(user.getUid(), user);
         });
     }
+    public Task<RepositoryResult<FirebaseUser>> signInWithGoogle(String idToken) {
+        if (!manager.isConfigured()) return failure(RepositoryError.PRECONDITION_FAILED, FIREBASE_NOT_CONFIGURED);
+        if (idToken == null || idToken.trim().isEmpty()) return invalid();
+        if (uid() != null) return failure(RepositoryError.CONFLICT, "Sign out before switching accounts.");
+        com.google.firebase.auth.AuthCredential credential =
+                com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken.trim(), null);
+        return adapt(manager.getAuth().signInWithCredential(credential), result -> {
+            FirebaseUser user = result.getUser();
+            return user == null ? RepositoryResult.failure(RepositoryError.INVALID_DATA, "Account response unavailable.")
+                    : sessionResult(user.getUid(), user);
+        });
+    }
     public Task<RepositoryResult<Void>> sendPasswordReset(String email) {
         if (!manager.isConfigured()) return failure(RepositoryError.PRECONDITION_FAILED, FIREBASE_NOT_CONFIGURED);
         if (!InputValidator.isValidEmail(email)) return invalid();
